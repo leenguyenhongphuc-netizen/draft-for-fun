@@ -328,10 +328,19 @@ function makeCharacter(emoji) {
 export function createScene(canvas) {
   // Điện thoại: giảm độ phân giải, bóng đổ và chạy 30 khung/giây cho mượt, đỡ nóng máy
   const MOBILE = matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, alpha: false, powerPreference: MOBILE ? 'low-power' : 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOBILE ? 1.5 : 2));
+  const DPR = window.devicePixelRatio || 1;
+  // Màn PC độ phân giải cao (2K/4K, phóng 150–200%) không cần khử răng cưa, chỉ tốn sức card đồ hoạ
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE && DPR < 1.5, alpha: false, powerPreference: MOBILE ? 'low-power' : 'high-performance' });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // bóng đổ cập nhật cách khung cho nhẹ
+  // Giới hạn tổng số điểm ảnh phải vẽ (màn to cũng chỉ vẽ ~2 triệu điểm), rồi tự hạ thêm nếu máy chạy không kịp
+  const BUDGET = MOBILE ? 1.1e6 : 2.1e6;
+  let quality = 1;
+  const pixelRatio = () => {
+    const cap = Math.sqrt(BUDGET / Math.max(1, window.innerWidth * window.innerHeight));
+    return Math.max(0.5, Math.min(DPR, 1.5, cap) * quality);
+  };
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -926,6 +935,7 @@ export function createScene(canvas) {
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -951,6 +961,20 @@ export function createScene(canvas) {
     }
   }
   let lastT = 0, frameNo = 0, active = true;
+  // Tự điều chỉnh: đo thời gian giữa các khung, chậm thì giảm độ nét, nhanh ổn định thì tăng lại
+  let perfN = 0, perfSum = 0, good = 0;
+  function adapt(dt) {
+    if (dt <= 0 || dt > 0.25) return;
+    perfSum += dt; perfN++;
+    if (perfN < 60) return;
+    const ms = (perfSum / perfN) * 1000;
+    perfSum = 0; perfN = 0;
+    // Điện thoại cố ý vẽ 20–30 khung/giây, nên so với nhịp mong muốn chứ không so cứng 60 khung
+    const expect = 16.7 * (MOBILE ? (mode === 'lobby' ? 3 : 2) : 1);
+    const slow = expect * 1.45, fast = expect * 1.12;
+    if (ms > slow && quality > 0.55) { quality = Math.max(0.55, quality - 0.15); good = 0; resize(); if (quality < 0.75 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } }
+    else if (ms < fast && quality < 1 && ++good >= 3) { quality = Math.min(1, quality + 0.1); good = 0; resize(); }
+  }
 
   const camTarget = new THREE.Vector3();
   const camPos = new THREE.Vector3();
@@ -965,6 +989,8 @@ export function createScene(canvas) {
     if (document.hidden) return;
     const t = clock.getElapsedTime();
     const dt = Math.min(0.1, t - lastT); lastT = t;
+    adapt(dt);
+    if (frameNo % 2 === 0) renderer.shadowMap.needsUpdate = true;
     for (let i = bursts.length - 1; i >= 0; i--) {
       const sp = bursts[i], u = sp.userData;
       u.v.y -= 7 * dt;

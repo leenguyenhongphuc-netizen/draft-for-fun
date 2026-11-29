@@ -337,7 +337,8 @@ function frame() {
 
 function fit() {
   const r = ui.wrap.getBoundingClientRect();
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // Giới hạn ~1.3 triệu điểm ảnh: màn PC to cũng không bị nặng
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(1.3e6 / Math.max(1, r.width * r.height)));
   const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
   if (ui.cv.width !== w || ui.cv.height !== h) { ui.cv.width = w; ui.cv.height = h; }
 }
