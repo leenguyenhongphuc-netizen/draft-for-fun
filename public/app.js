@@ -1082,7 +1082,7 @@ function renderRules() {
   if ((state.game || 'tienlen') === 'tienlen') {
     const lbl = (v) => v.split(',').map((x, i) => ['Nhất ', 'Nhì ', 'Bét '][i] + (+x > 0 ? '+' : '') + x).join(' · ');
     const cm = row('🧮 Cách tính tiền', st.scoring === 'cards'
-      ? 'Đếm lá: người về nhất ăn tất, ai còn bao nhiêu lá trả bấy nhiêu phần (cóng 13 lá ×2). Luật chặt, thối heo vẫn tính thêm.'
+      ? 'Đếm lá: có người về nhất là dừng ván ngay, ai còn bao nhiêu lá trả người nhất bấy nhiêu phần (cóng 13 lá ×2). Luật chặt, thối heo vẫn tính thêm.'
       : 'Theo hạng: nhất +3 · nhì +1 · ba −1 · bét −3 (bàn 4 người).', seg(['rank', 'cards'], st.scoring || 'rank', (v) => (v === 'cards' ? '🃏 Đếm lá' : '🏅 Theo hạng'), (v) => setRule({ scoring: v })));
     cm.classList.add('rule-stack');
     if (st.scoring !== 'cards') {
@@ -1324,7 +1324,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261129-2019';
+const APP_VERSION = '20261129-2022';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

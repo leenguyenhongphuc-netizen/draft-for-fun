@@ -183,6 +183,7 @@ test('tiến lên đếm lá: nhất ăn tất, mỗi lá còn lại 1 phần', 
     const sum = r.results.reduce((a, x) => a + x.parts, 0);
     assert.equal(sum, 0);
     const w = r.results[0];
+    assert.equal(r.results.filter((x) => x.cardsLeft.length === 0 && !x.bad).length, 1, 'chỉ người nhất hết bài, ván dừng ngay');
     r.results.slice(1).forEach((x) => assert.equal(x.parts + x.cardsLeft.length, 0));
     assert.equal(w.parts, r.results.slice(1).reduce((a, x) => a + x.cardsLeft.length, 0));
   }

@@ -290,6 +290,11 @@ export class Room {
           this.hooks.emitEvent(this, { kind: 'cong', seats: cong, winner: seat });
         }
       }
+      // 🃏 Đếm lá: có người về nhất (về hợp lệ) là dừng ván ngay, đếm lá những người còn lại
+      if (this.settings.scoring === 'cards' && !forcedBad) {
+        this.finishGame();
+        return null;
+      }
       const remaining = this.activeSeats();
       if (remaining.length <= 1) {
         if (remaining.length === 1) g.finished.push(remaining[0]);
