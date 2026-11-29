@@ -6,6 +6,8 @@ import {
 import { createNet } from './net.js';
 import * as audio from './audio.js';
 import * as fx from './fx.js';
+import { openShop, refreshShop, equipped } from './shopui.js';
+import { BASE_AVATARS, BASE_ACCS, BASE_EMOTES, ITEMS, TITLE } from './shop.js';
 import { avaHTML } from './ava.js';
 import * as uiXiDach from './ui/xidach.js';
 import * as uiBaiCao from './ui/baicao.js';
@@ -38,8 +40,11 @@ const GAMES = {
 const $ = (s) => document.querySelector(s);
 // Số có dấu chấm ngăn cách hàng nghìn: 125760 -> 125.760
 const fmtN = (n) => (Math.round(Number(n) * 100) / 100).toLocaleString('vi-VN');
-const AVATARS = ['🐱', '🐶', '🐰', '🐼', '🦊', '🐸', '🐷', '🐹', '🐨', '🐯', '🐻', '🐧', '💕', '🌷'];
-const EMOTES = ['😂', '😭', '😡', '🥰', '👍', '🔥', '🐷', '🎉', '😎'];
+const AVATARS = BASE_AVATARS;
+const PREM_AVATARS = ITEMS.filter((x) => x.cat === 'avatar');
+const PREM_ACCS = ITEMS.filter((x) => x.cat === 'acc');
+const ownedIds = () => (store.get('shop', { owned: [] }).owned || []);
+const EMOTES = BASE_EMOTES;
 const MEDALS = ['🥇', '🥈', '🥉', '🥔'];
 const RANK_TXT = ['Nhất', 'Nhì', 'Ba', 'Bét'];
 
@@ -89,8 +94,11 @@ const LOCAL = new URLSearchParams(location.search).has('local');
 const pageUrl = (code) => location.pathname + (code || LOCAL ? '?' : '') + (code ? 'room=' + code : '') + (code && LOCAL ? '&' : '') + (LOCAL ? 'local=1' : '');
 
 let lixiPrompted = false;
+let myCoins = 1000;
 function syncCoins(coins) {
+  myCoins = coins;
   $('#myCoins').textContent = fmtN(coins);
+  if (document.querySelector('.shop-modal')) refreshShop();
   $('#lixiBtn').classList.toggle('hidden', coins >= 500);
   // Dưới 500 xu: vòng quay lì xì tự bật lên (một lần mỗi lần mở game)
   if (coins < 500 && !lixiPrompted && !state) { lixiPrompted = true; setTimeout(() => openLixi(), 700); }
@@ -120,9 +128,9 @@ function randomName() {
 }
 
 // ---------- Sảnh 3 bước ----------
-const ACCS = ['', '🎀', '🎩', '👑', '🕶️', '🌸', '🧢', '🎧', '🧣', '⭐'];
+const ACCS = BASE_ACCS;
 let myAcc = store.get('acc', '');
-const profile = () => ({ name: myName, avatar: myAvatar, acc: myAcc });
+const profile = () => ({ name: myName, avatar: myAvatar, acc: myAcc, cos: equipped(store) });
 const syncProfile = () => socket.emit('profile', profile());
 
 const HOWTO = {
@@ -195,6 +203,10 @@ function renderMeChip() {
   c.querySelector('.e').textContent = myAvatar;
   c.querySelector('.a').textContent = myAcc;
   c.querySelector('.n').textContent = myName || 'Bạn';
+  const t = TITLE(equipped(store).title || '');
+  let tt = c.querySelector('.me-title');
+  if (!tt) { tt = document.createElement('span'); tt.className = 'me-title'; c.querySelector('.who').appendChild(tt); }
+  tt.textContent = t ? `${t.icon} ${t.name}` : '';
 }
 function renderGameHero() {
   const g = GAMES[pickedGame];
@@ -207,34 +219,59 @@ function renderGameHero() {
 }
 
 let lastRooms = [];
+// Chọn nhân vật / phụ kiện: đồ thường + đồ hiếm (chưa mua thì có ổ khoá, chạm để mở cửa hàng)
+function renderPickers() {
+  const own = ownedIds();
+  const grid = $('#avatarGrid'); grid.innerHTML = '';
+  const add = (box, val, label, locked, onPick, sel, shopTab) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.className = (sel ? 'sel' : '') + (locked ? ' locked' : '');
+    b.onclick = () => { if (locked) return openShopUI(shopTab); onPick(val); sfx.pop(); };
+    box.appendChild(b);
+  };
+  const pickAva = (a) => { myAvatar = a; store.set('avatar', a); renderPickers(); renderHero(); renderMeChip(); syncProfile(); };
+  const pickAcc = (a) => { myAcc = a; store.set('acc', a); renderPickers(); renderHero(); renderMeChip(); syncProfile(); };
+  AVATARS.forEach((a) => add(grid, a, a, false, pickAva, a === myAvatar));
+  PREM_AVATARS.forEach((x) => add(grid, x.key, x.key, !own.includes(x.id), pickAva, x.key === myAvatar, 'avatar'));
+  const ag = $('#accGrid'); ag.innerHTML = '';
+  ACCS.forEach((a) => add(ag, a, a || '🚫', false, pickAcc, a === myAcc));
+  PREM_ACCS.forEach((x) => add(ag, x.key, x.key, !own.includes(x.id), pickAcc, x.key === myAcc, 'acc'));
+}
+function renderEmoteBar() {
+  const bar = $('#emoteBar'); bar.innerHTML = '';
+  const own = ownedIds();
+  const list = [...EMOTES, ...ITEMS.filter((x) => x.cat === 'emote' && own.includes(x.id)).map((x) => x.key)];
+  let lastEmo = 0;
+  list.forEach((e) => {
+    const b = document.createElement('button');
+    b.textContent = e;
+    b.onclick = () => { if (Date.now() - lastEmo < 700) return; lastEmo = Date.now(); socket.emit('emote', { emoji: e }); };
+    bar.appendChild(b);
+  });
+  bar.classList.toggle('many', list.length > 9);
+}
+function openShopUI(tab) {
+  openShop({
+    store, socket, sfx, toast, THEMES, confetti: () => confetti(),
+    getCoins: () => myCoins, state: () => state, playerId: () => playerId,
+    getAvatar: () => myAvatar, getAcc: () => myAcc,
+    setAvatar: (a) => { myAvatar = a; store.set('avatar', a); },
+    setAcc: (a) => { myAcc = a; store.set('acc', a); },
+    onChange: () => {
+      document.body.dataset.back = equipped(store).back || '';
+      renderPickers(); renderHero(); renderMeChip(); renderEmoteBar(); syncProfile();
+      if (state) renderSeats();
+    },
+  }, tab);
+}
+$('#shopBtn').onclick = () => openShopUI();
+$('#shopBtn2').onclick = () => openShopUI();
+
 function initLobby() {
   $('#nameInput').value = myName;
   renderHero();
-  const grid = $('#avatarGrid');
-  AVATARS.forEach((a) => {
-    const b = document.createElement('button');
-    b.textContent = a;
-    b.className = a === myAvatar ? 'sel' : '';
-    b.onclick = () => {
-      myAvatar = a; store.set('avatar', a);
-      grid.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
-      renderHero(); sfx.pop();
-    };
-    grid.appendChild(b);
-  });
-  const ag = $('#accGrid');
-  ACCS.forEach((a) => {
-    const b = document.createElement('button');
-    b.textContent = a || '🚫';
-    b.title = a ? 'Phụ kiện' : 'Không đeo gì';
-    b.className = a === myAcc ? 'sel' : '';
-    b.onclick = () => {
-      myAcc = a; store.set('acc', a);
-      ag.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
-      renderHero(); sfx.pop();
-    };
-    ag.appendChild(b);
-  });
+  renderPickers();
   $('#toHubBtn').onclick = () => {
     myName = $('#nameInput').value.trim().slice(0, 16) || randomName();
     store.set('name', myName); store.set('profileDone', true);
@@ -417,6 +454,8 @@ function renderSeats() {
       ${p.id === s.hostId ? '<div class="host" title="Chủ phòng">👑</div>' : ''}
       ${active ? '<div class="timer"></div>' : ''}`;
     tag.querySelector('.nm').textContent = (p.isBot ? '🤖 ' : '') + p.name + (pos === 0 ? ' (bạn)' : '');
+    const ttl = p.cos && TITLE(p.cos.title || '');
+    if (ttl) { const t = document.createElement('div'); t.className = 'ttl'; t.textContent = `${ttl.icon} ${ttl.name}`; tag.querySelector('.nm').after(t); }
     if (isHost && pos !== 0 && s.state !== 'playing') {
       const k = document.createElement('button');
       k.className = 'kick'; k.textContent = '✕'; k.title = 'Mời ra';
@@ -774,13 +813,7 @@ $('#chatForm').onsubmit = (e) => {
   if (t) socket.emit('chat', { text: t });
   $('#chatInput').value = '';
 };
-EMOTES.forEach((e) => {
-  const b = document.createElement('button');
-  b.textContent = e;
-  let lastEmo = 0;
-  b.onclick = () => { if (Date.now() - lastEmo < 700) return; lastEmo = Date.now(); socket.emit('emote', { emoji: e }); };
-  $('#emoteBar').appendChild(b);
-});
+renderEmoteBar();
 document.addEventListener('keydown', (e) => {
   if (!state || document.activeElement.tagName === 'INPUT') return;
   if (e.key === 'Enter' && !$('#playBtn').disabled) $('#playBtn').click();
@@ -928,6 +961,10 @@ function onEvent(ev) {
       confetti();
       break;
     case 'end': {
+      // ✨ Hiệu ứng thắng đã mua của người về nhất
+      const top = [...ev.results].sort((a, b) => (a.rank ?? 9) - (b.rank ?? 9) || b.delta - a.delta)[0];
+      const wp = top && state.seats[top.seat];
+      if (wp && wp.cos && wp.cos.win && top.delta >= 0) setTimeout(() => fx.winFx(wp.cos.win, wp.name), 400);
       const meRow = ev.results.find((r) => r.seat === state.mySeat);
       if (meRow) (meRow.rank === 1 ? sfx.win : meRow.delta < 0 ? sfx.lose : sfx.play)();
       break;
@@ -945,6 +982,10 @@ function onEvent(ev) {
       sfx.pop();
       break;
     }
+    case 'gift':
+      if (ev.to === state.mySeat) { bigText('Được tặng xu! 🧧', true); confetti(); sfx.win(); }
+      fx.emote('🧧', seatPoint(ev.to));
+      break;
     case 'emote': {
       const name = state.seats[ev.seat] ? state.seats[ev.seat].name : '';
       fx.emote(ev.emoji, seatPoint(ev.seat));
@@ -1327,7 +1368,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261129-2055';
+const APP_VERSION = '20261129-2105';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
@@ -1344,4 +1385,5 @@ async function checkUpdate() {
 }
 setInterval(checkUpdate, 90000);
 setTimeout(checkUpdate, 5000);
-socket.emit('hello', { name: myName || randomName(), avatar: myAvatar, acc: myAcc });
+document.body.dataset.back = equipped(store).back || '';
+socket.emit('hello', { name: myName || randomName(), avatar: myAvatar, acc: myAcc, cos: equipped(store) });

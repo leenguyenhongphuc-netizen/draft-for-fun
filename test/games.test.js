@@ -271,3 +271,12 @@ test('đua thú: đường chạy hợp lệ, chọn thú, người có thú v�
   }
 });
 
+
+import { ITEMS, cleanCos, ALL_AVATARS, ALL_ACCS } from '../public/shop.js';
+test('cửa hàng: mã món không trùng, làm sạch đồ đang dùng', () => {
+  assert.equal(new Set(ITEMS.map((x) => x.id)).size, ITEMS.length);
+  assert.ok(ITEMS.every((x) => x.price > 0 && x.name && x.icon));
+  assert.deepEqual(cleanCos({ back: 'gold', title: 'than', win: 'dragon', room: 'castle', hack: 1 }), { back: 'gold', title: 'than', win: 'dragon', room: 'castle' });
+  assert.deepEqual(cleanCos({ back: 'xx', title: '<b>', room: 'A B' }), {});
+  assert.ok(ALL_AVATARS.includes('🦄') && ALL_ACCS.includes('💎'));
+});

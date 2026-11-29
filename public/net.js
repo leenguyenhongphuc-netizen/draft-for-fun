@@ -22,9 +22,10 @@ const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, ca
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const THEMES = ['candy', 'garden', 'night', 'tet', 'ocean', 'winter', 'sakura', 'cafe', 'rainbow', 'space', 'icecream', 'jungle', 'autumn', 'midautumn', 'bakery', 'disco', 'farm', 'castle', 'milktea', 'halloween', 'christmas', 'pirate', 'circus', 'cinema', 'gaming', 'school', 'hotpot', 'dino', 'library'];
-const ACCS = ['', '🎀', '🎩', '👑', '🕶️', '🌸', '🧢', '🎧', '🧣', '⭐'];
+import { ALL_AVATARS, ALL_ACCS, cleanCos } from './shop.js';
+const ACCS = ALL_ACCS;
 const randTheme = (not) => { const t = THEMES.filter((x) => x !== not); return t[Math.floor(Math.random() * t.length)]; };
-const AVATARS = ['🐱', '🐶', '🐰', '🐼', '🦊', '🐸', '🐷', '🐹', '🐨', '🐯', '🐻', '🐧', '💕', '🌷'];
+const AVATARS = ALL_AVATARS;
 const PREFIX = 'tlc-v1';
 const clean = (s, max) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, max);
 
@@ -208,7 +209,7 @@ export function createNet(playerId) {
       case 'join': {
         clearTimeout(host.dropTimers.get(from));
         host.members.set(from, { coins: Number.isFinite(Number(p.coins)) ? Number(p.coins) : 1000 });
-        const s = room.join({ id: from, name: clean(p.name, 16) || 'Bạn Nhỏ', avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], acc: ACCS.includes(p.acc) ? p.acc : '' });
+        const s = room.join({ id: from, name: clean(p.name, 16) || 'Bạn Nhỏ', avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], acc: ACCS.includes(p.acc) ? p.acc : '', cos: cleanCos(p.cos) });
         if (s < 0) { roomCh.send({ t: 'full', to: from }); return; }
         if (room.state === 'playing' && room.seats[s] && !room.seats[s].isBot) room.scheduleAuto();
         hostHooks.emitState(room);
@@ -224,9 +225,29 @@ export function createNet(playerId) {
           room.seats[seat].name = clean(p.name, 16) || room.seats[seat].name;
           if (AVATARS.includes(p.avatar)) room.seats[seat].avatar = p.avatar;
           if (ACCS.includes(p.acc)) room.seats[seat].acc = p.acc;
+          room.seats[seat].cos = cleanCos(p.cos);
           hostHooks.emitState(room);
         }
         return;
+      case 'syncCoins': { // người chơi vừa tiêu xu ở cửa hàng
+        const m = host.members.get(from);
+        if (m && Number.isFinite(Number(p.coins))) { m.coins = Math.max(0, Number(p.coins)); hostHooks.emitState(room); }
+        return;
+      }
+      case 'gift': { // 🧧 tặng xu cho người khác trong phòng
+        const to = room.seatOf(p.to);
+        const amt = Math.floor(Number(p.amount));
+        const m = host.members.get(from);
+        if (seat < 0 || to < 0 || to === seat || !room.seats[to] || room.seats[to].isBot) return reply('Không tặng được người này');
+        if (!(amt >= 1 && amt <= 10000000)) return reply('Số xu không hợp lệ');
+        if (!m || m.coins < amt) return reply('Không đủ xu để tặng 🥲');
+        hostHooks.addCoins(from, -amt); hostHooks.addCoins(p.to, amt);
+        hostHooks.emitEvent(room, { kind: 'coins', results: [{ seat, delta: -amt }, { seat: to, delta: amt }], debt: false });
+        hostHooks.emitEvent(room, { kind: 'chat', seat, name: '🧧', text: `${room.seats[seat].name} tặng ${room.seats[to].name} ${amt.toLocaleString('vi-VN')} xu 🎁` });
+        hostHooks.emitEvent(room, { kind: 'gift', from: seat, to, amount: amt });
+        hostHooks.emitState(room);
+        return;
+      }
       case 'addBot': if (hostOnly()) { reply(room.addBot(p.seat)); hostHooks.emitState(room); } return;
       case 'removeSeat': {
         if (!hostOnly()) return;
@@ -240,7 +261,7 @@ export function createNet(playerId) {
       case 'start':
         if (!hostOnly()) return;
         // Mỗi ván mới: tự đổi phòng ngẫu nhiên cho vui mắt
-        if (room.state !== 'playing') room.theme = randTheme(room.theme);
+        if (room.state !== 'playing') { const hs = room.seats[room.seatOf(room.hostId)]; const pref = hs && hs.cos && hs.cos.room; room.theme = THEMES.includes(pref) ? pref : randTheme(room.theme); }
         reply(room.start());
         return;
       case 'setSettings': if (hostOnly()) { reply(room.setSettings(p.settings || {})); hostHooks.emitState(room); } return;
@@ -310,10 +331,10 @@ export function createNet(playerId) {
     try { await openRoomChannel(code); } catch { return toast('Không kết nối được máy chủ 🥲 Thử lại nha'); }
     const room = new RoomClass({
       code, name: clean(name, 24) || `Phòng của ${profile.name}`,
-      theme: THEMES.includes(theme) ? theme : randTheme(), isPublic: !!isPublic, hooks: hostHooks,
+      theme: THEMES.includes(theme) ? theme : THEMES.includes(profile.cos && profile.cos.room) ? profile.cos.room : randTheme(), isPublic: !!isPublic, hooks: hostHooks,
     });
     becomeHost(room);
-    room.join({ id: playerId, name: profile.name, avatar: profile.avatar, acc: profile.acc });
+    room.join({ id: playerId, name: profile.name, avatar: profile.avatar, acc: profile.acc, cos: profile.cos || {} });
     for (let i = 0; i < Math.min(3, bots | 0); i++) room.addBot();
     hostHooks.emitState(room);
   }
@@ -322,7 +343,7 @@ export function createNet(playerId) {
     try { await openRoomChannel(snap.code); } catch { return toast('Không kết nối được máy chủ 🥲'); }
     const room = (GAME_CLASSES[snap.room.game] || Room).restore(snap.room, hostHooks);
     becomeHost(room, snap.members);
-    room.join({ id: playerId, name: profile.name, avatar: profile.avatar, acc: profile.acc });
+    room.join({ id: playerId, name: profile.name, avatar: profile.avatar, acc: profile.acc, cos: profile.cos || {} });
     hostHooks.emitState(room);
     setTimeout(hostPresence, 6000); // cho mọi người kịp vào lại
     toast('Đã khôi phục phòng của bạn 🏠');
@@ -425,7 +446,7 @@ export function createNet(playerId) {
   function emit(type, p = {}) {
     switch (type) {
       case 'hello':
-        profile = { name: clean(p.name, 16) || 'Bạn Nhỏ', avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], acc: ACCS.includes(p.acc) ? p.acc : '' };
+        profile = { name: clean(p.name, 16) || 'Bạn Nhỏ', avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], acc: ACCS.includes(p.acc) ? p.acc : '', cos: cleanCos(p.cos) };
         start().then(() => {
           fire('welcome', { coins });
           // Tự vào lại phòng cũ khi tải lại trang
@@ -447,11 +468,22 @@ export function createNet(playerId) {
         return;
       }
       case 'coins': fire('welcome', { coins }); return;
+      case 'spend': { // 🛍️ mua đồ ở cửa hàng (xu lưu trên máy)
+        const amt = Math.floor(Number(p.amount));
+        if (!(amt > 0) || coins < amt) { fire('toast', 'Không đủ xu rồi 🥲'); p.cb && p.cb(false); return; }
+        coins -= amt; store.set('coins', coins);
+        fire('welcome', { coins });
+        p.cb && p.cb(true);
+        if (roomCh) { if (host) { const m = host.members.get(playerId); if (m) m.coins = coins; hostHooks.emitState(host.room); } else roomCh.send({ t: 'act', from: playerId, type: 'syncCoins', p: { coins } }); }
+        return;
+      }
+      case 'refund': { const amt = Math.floor(Number(p.amount)); if (amt > 0) { coins += amt; store.set('coins', coins); fire('welcome', { coins }); } return; }
+      case 'myCoins': return coins;
       case 'createRoom': createRoom(p); return;
       case 'joinRoom': joinRoom(p.code); return;
       case 'leaveRoom': leave(); return;
       case 'profile':
-        profile = { name: clean(p.name, 16) || profile.name, avatar: AVATARS.includes(p.avatar) ? p.avatar : profile.avatar, acc: ACCS.includes(p.acc) ? p.acc : profile.acc };
+        profile = { name: clean(p.name, 16) || profile.name, avatar: AVATARS.includes(p.avatar) ? p.avatar : profile.avatar, acc: ACCS.includes(p.acc) ? p.acc : profile.acc, cos: cleanCos(p.cos) };
         break;
     }
     if (!roomCh) return;

@@ -1,0 +1,165 @@
+// Giao diện 🛍️ Cửa hàng: các gian hàng, mua / dùng đồ, mở hộp quà, tặng xu.
+import { CATS, ITEMS, ITEM, BOX_PRICE, roomItems } from './shop.js';
+import { avaHTML } from './ava.js';
+import { fmtN } from './fmt.js';
+
+let ctx = null;
+let tab = 'back';
+let modal = null;
+
+const data = () => ctx.store.get('shop', { owned: [], eq: {} });
+const save = (d) => { ctx.store.set('shop', d); ctx.onChange(); };
+export const owned = (store, id) => store.get('shop', { owned: [] }).owned.includes(id);
+export const equipped = (store) => store.get('shop', { eq: {} }).eq || {};
+
+function allItems() { return [...ITEMS, ...roomItems(ctx.THEMES)]; }
+function itemsOf(cat) { return allItems().filter((x) => x.cat === cat); }
+
+function isUsing(x) {
+  const eq = data().eq || {};
+  if (x.cat === 'avatar') return ctx.getAvatar() === x.key;
+  if (x.cat === 'acc') return ctx.getAcc() === x.key;
+  if (x.cat === 'emote') return true;
+  return eq[x.cat] === x.key;
+}
+function use(x, on = true) {
+  const d = data();
+  d.eq ||= {};
+  if (x.cat === 'avatar') ctx.setAvatar(on ? x.key : '🐱');
+  else if (x.cat === 'acc') ctx.setAcc(on ? x.key : '');
+  else if (x.cat !== 'emote') { if (on) d.eq[x.cat] = x.key; else delete d.eq[x.cat]; }
+  save(d);
+}
+
+function buy(x, after) {
+  if (data().owned.includes(x.id)) return;
+  ctx.socket.emit('spend', {
+    amount: x.price,
+    cb: (ok) => {
+      if (!ok) return;
+      const d = data(); d.owned.push(x.id); save(d);
+      ctx.sfx.coin(); ctx.toast(`Đã mua ${x.icon} ${x.name} 🎉`);
+      if (x.cat !== 'emote') use(x, true);
+      if (after) after(); else render();
+    },
+  });
+}
+
+function backPreview(key) { return `<div class="card back shop-back" data-back="${key}"></div>`; }
+
+function card(x) {
+  const has = data().owned.includes(x.id);
+  const using = has && isUsing(x);
+  const d = document.createElement('div');
+  d.className = 'shop-item' + (has ? ' has' : '') + (using && x.cat !== 'emote' ? ' using' : '') + (x.rare ? ' rare' : '');
+  const icon = x.cat === 'back' ? backPreview(x.key) : x.cat === 'acc' ? `<span class="si-ic">${avaHTML(ctx.getAvatar(), x.key)}</span>` : `<span class="si-ic">${x.icon}</span>`;
+  d.innerHTML = `${x.rare ? '<span class="si-rare">✨ Hiếm</span>' : ''}${icon}<b class="si-name"></b><button class="btn si-btn"></button>`;
+  d.querySelector('.si-name').textContent = x.cat === 'title' ? `${x.icon} ${x.name}` : x.name;
+  const b = d.querySelector('.si-btn');
+  if (!has) { b.textContent = `🪙 ${fmtN(x.price)}`; b.classList.add('pink'); b.disabled = ctx.getCoins() < x.price; b.onclick = () => buy(x); }
+  else if (x.cat === 'emote') { b.textContent = '✅ Đã có'; b.classList.add('soft'); b.disabled = true; }
+  else if (using) { b.textContent = '✔️ Đang dùng · Bỏ'; b.classList.add('mint'); b.onclick = () => { use(x, false); ctx.sfx.deselect(); render(); }; }
+  else { b.textContent = 'Dùng'; b.classList.add('soft'); b.onclick = () => { use(x, true); ctx.sfx.pop(); render(); }; }
+  return d;
+}
+
+function renderBox(body) {
+  const left = allItems().filter((x) => !data().owned.includes(x.id));
+  body.innerHTML = `<div class="box-wrap"><div class="box-gift">🎁</div><div class="box-sub">Mở ra ngẫu nhiên 1 món chưa có trong cửa hàng (món đắt, món hiếm khó ra hơn).<br>Còn <b>${left.length}</b> món để sưu tầm.</div><button class="btn big pink box-go">Mở hộp · 🪙 ${fmtN(BOX_PRICE)}</button><div class="box-out"></div></div>`;
+  const go = body.querySelector('.box-go');
+  go.disabled = ctx.getCoins() < BOX_PRICE || !left.length;
+  if (!left.length) go.textContent = '🎉 Bạn đã sưu tầm đủ hết rồi!';
+  go.onclick = () => {
+    go.disabled = true;
+    ctx.socket.emit('spend', {
+      amount: BOX_PRICE,
+      cb: (ok) => {
+        if (!ok) { go.disabled = false; return; }
+        const gift = body.querySelector('.box-gift');
+        gift.classList.add('shaking');
+        [0, 250, 500, 750].forEach((t) => setTimeout(() => ctx.sfx.diceShake(), t));
+        // Món rẻ dễ ra hơn, món hiếm khó ra
+        const w = left.map((x) => (x.rare ? 0.35 : 1) / Math.sqrt(x.price));
+        let r = Math.random() * w.reduce((a, b) => a + b, 0);
+        let pick = left[left.length - 1];
+        for (let i = 0; i < left.length; i++) { r -= w[i]; if (r <= 0) { pick = left[i]; break; } }
+        setTimeout(() => {
+          gift.classList.remove('shaking'); gift.textContent = '🎊';
+          const d = data(); d.owned.push(pick.id); save(d);
+          const out = body.querySelector('.box-out');
+          out.innerHTML = `<div class="box-won ${pick.rare ? 'rare' : ''}"><span class="si-ic">${pick.cat === 'back' ? backPreview(pick.key) : pick.icon}</span><div><b></b><small>${CATS.find((c) => c.id === pick.cat).name} · trị giá 🪙 ${fmtN(pick.price)}</small></div></div>`;
+          out.querySelector('b').textContent = (pick.rare ? '✨ ' : '') + pick.name;
+          ctx.sfx.win(); ctx.confetti();
+          setTimeout(() => { gift.textContent = '🎁'; go.disabled = ctx.getCoins() < BOX_PRICE; go.textContent = `Mở tiếp · 🪙 ${fmtN(BOX_PRICE)}`; }, 900);
+        }, 1100);
+      },
+    });
+  };
+}
+
+function renderGift(body) {
+  const s = ctx.state();
+  const others = s ? s.seats.filter((p) => p && !p.isBot && p.id !== ctx.playerId()) : [];
+  if (!s || !others.length) { body.innerHTML = '<div class="shop-empty">🧧 Vào chung phòng với bạn bè rồi mở lại đây để tặng xu nha.</div>'; return; }
+  let to = others[0].id, amt = 500;
+  const draw = () => {
+    body.innerHTML = `<div class="gift-wrap"><div class="gift-lbl">Tặng cho</div><div class="gift-who"></div><div class="gift-lbl">Số xu</div><div class="seg gift-amt"></div><input class="gift-in" type="number" inputmode="numeric" min="1" value="${amt}"><button class="btn big pink gift-go">🧧 Tặng ${fmtN(amt)} xu</button></div>`;
+    const who = body.querySelector('.gift-who');
+    others.forEach((p) => {
+      const b = document.createElement('button');
+      b.className = 'gift-p' + (p.id === to ? ' sel' : '');
+      b.innerHTML = `<span>${avaHTML(p.avatar, p.acc)}</span><b></b>`;
+      b.querySelector('b').textContent = p.name;
+      b.onclick = () => { to = p.id; ctx.sfx.select(); draw(); };
+      who.appendChild(b);
+    });
+    const seg = body.querySelector('.gift-amt');
+    [100, 500, 1000, 5000, 10000].forEach((v) => { const b = document.createElement('button'); b.textContent = fmtN(v); b.className = v === amt ? 'sel' : ''; b.onclick = () => { amt = v; draw(); }; seg.appendChild(b); });
+    const inp = body.querySelector('.gift-in');
+    inp.onchange = () => { amt = Math.max(1, Math.floor(+inp.value || 1)); draw(); };
+    const go = body.querySelector('.gift-go');
+    go.disabled = ctx.getCoins() < amt;
+    go.onclick = () => { ctx.socket.emit('gift', { to, amount: amt }); ctx.sfx.coin(); close(); };
+  };
+  draw();
+}
+
+function render() {
+  if (!modal) return;
+  modal.querySelector('.shop-coins').textContent = `🪙 ${fmtN(ctx.getCoins())} xu`;
+  const tabs = modal.querySelector('.shop-tabs');
+  tabs.innerHTML = '';
+  CATS.forEach((c) => {
+    const b = document.createElement('button');
+    b.className = c.id === tab ? 'sel' : '';
+    b.textContent = `${c.icon} ${c.name}`;
+    b.onclick = () => { tab = c.id; ctx.sfx.select(); render(); };
+    tabs.appendChild(b);
+  });
+  const body = modal.querySelector('.shop-body');
+  body.innerHTML = '';
+  if (tab === 'box') return renderBox(body);
+  if (tab === 'gift') return renderGift(body);
+  const hint = { back: 'Mặt sau lá bài bạn nhìn thấy khi chơi (bài úp, bài của đối thủ).', avatar: 'Nhân vật hiếm, ai cũng thấy trong phòng.', acc: 'Phụ kiện đeo trên nhân vật.', emote: 'Mua xong là có thêm nút emoji riêng, mỗi cái một hiệu ứng.', room: 'Khi bạn làm chủ phòng, mỗi ván sẽ dùng phòng này thay vì đổi ngẫu nhiên.', win: 'Hiệu ứng nổ ra cho cả bàn xem mỗi khi bạn về nhất.', title: 'Danh hiệu hiện dưới tên bạn.' }[tab];
+  const h = document.createElement('div'); h.className = 'shop-hint'; h.textContent = hint; body.appendChild(h);
+  const grid = document.createElement('div'); grid.className = 'shop-grid' + (tab === 'title' ? ' wide' : '');
+  itemsOf(tab).forEach((x) => grid.appendChild(card(x)));
+  body.appendChild(grid);
+}
+
+function close() { if (modal) { modal.remove(); modal = null; } }
+
+export function openShop(c, startTab) {
+  ctx = c;
+  if (startTab) tab = startTab;
+  close();
+  modal = document.createElement('div');
+  modal.className = 'modal shop-modal';
+  modal.innerHTML = `<div class="modal-card shop-card"><div class="shop-head"><div class="modal-title">🛍️ Cửa hàng</div><span class="shop-coins"></span><button class="mini shop-x">✕</button></div><div class="shop-tabs"></div><div class="shop-body"></div></div>`;
+  modal.querySelector('.shop-x').onclick = () => { close(); ctx.sfx.pop(); };
+  modal.onclick = (e) => { if (e.target === modal) close(); };
+  document.body.appendChild(modal);
+  render();
+}
+export function refreshShop() { render(); }
+export { ITEM };

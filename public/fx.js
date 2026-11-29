@@ -237,7 +237,51 @@ export function emote(emoji, pt) {
       fly('NGẦU', pt, [{ transform: T(0, -110, 0.3), opacity: 0 }, { transform: T(0, -120, 1.3), opacity: 1, offset: 0.5 }, { transform: T(0, -140, 1.2), opacity: 0 }], { cls: 'word big', size: 22, dur: 1500, delay: 400 });
       many(6, (i) => fly('✨', pt, [{ transform: T(rnd(-60, 60), rnd(-90, -10), 0), opacity: 0 }, { transform: T(rnd(-60, 60), rnd(-90, -10), 1.3, 90), opacity: 1 }, { transform: T(rnd(-60, 60), rnd(-90, -10), 0, 180), opacity: 0 }], { size: 20, dur: 700, delay: 500 + i * 100 }));
       break;
+    case '💸':
+      many(18, (i) => fly(i % 3 ? '💸' : '🪙', { x: pt.x + rnd(-160, 160), y: pt.y - 220 }, [{ transform: T(0, 0, 0.6, rnd(-30, 30)), opacity: 0 }, { transform: T(rnd(-20, 20), 60, 1, rnd(-40, 40)), opacity: 1, offset: 0.2 }, { transform: T(rnd(-40, 40), 330, 1, rnd(-90, 90)), opacity: 0 }], { size: 24, dur: 1500, delay: i * 70, ease: 'ease-in' }));
+      break;
+    case '🧨':
+      fly('💥', pt, [{ transform: T(0, -40, 0.2), opacity: 0 }, { transform: T(0, -40, 3), opacity: 1, offset: 0.3 }, { transform: T(0, -40, 3.6), opacity: 0 }], { size: 40, dur: 800, delay: 500 });
+      many(16, (i) => { const a = (i / 16) * Math.PI * 2; fly(['✨', '🔴', '🟡'][i % 3], pt, [{ transform: T(0, -40, 0.3), opacity: 1 }, { transform: T(Math.cos(a) * 150, Math.sin(a) * 150 - 40, 1), opacity: 0 }], { size: 16, dur: 800, delay: 550 }); });
+      setTimeout(() => layer().animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-8px,4px)' }, { transform: 'translate(8px,-4px)' }, { transform: 'translate(0,0)' }], { duration: 250, iterations: 2 }), 550);
+      break;
+    case '🐉':
+      fly('🐉', { x: -80, y: pt.y - 60 }, [{ transform: T(0, 0, 2.4) }, { transform: T(W() / 2 / K, -60, 2.8, -8), offset: 0.5 }, { transform: T(W() / K + 160, 0, 2.4) }], { size: 40, dur: 2200, ease: 'ease-in-out' });
+      many(14, (i) => fly(['✨', '☁️', '🔥'][i % 3], { x: (W() * i) / 14, y: pt.y - 50 + rnd(-30, 30) }, [{ transform: T(0, 0, 0), opacity: 0 }, { transform: T(0, -20, 1.2), opacity: 1 }, { transform: T(0, -60, 0.5), opacity: 0 }], { size: 22, dur: 900, delay: (2200 * i) / 14 }));
+      break;
+    case '👑':
+      fly('👑', pt, [{ transform: T(0, -260, 1.4, -20), opacity: 0 }, { transform: T(0, -70, 2.2, 0), opacity: 1, offset: 0.45 }, { transform: T(0, -80, 2.4), opacity: 1, offset: 0.8 }, { transform: T(0, -100, 1.6), opacity: 0 }], { size: 30, dur: 1800, ease: 'cubic-bezier(.3,1.4,.5,1)' });
+      many(10, (i) => { const a = (i / 10) * Math.PI * 2; fly('✨', pt, [{ transform: T(0, -70, 0.2), opacity: 0 }, { transform: T(Math.cos(a) * 90, Math.sin(a) * 60 - 70, 1.2), opacity: 1 }, { transform: T(Math.cos(a) * 120, Math.sin(a) * 80 - 70, 0), opacity: 0 }], { size: 20, dur: 1000, delay: 700 }); });
+      break;
+    case '🌹':
+      many(12, (i) => fly(i % 2 ? '🌹' : '🌸', { x: pt.x + rnd(-120, 120), y: pt.y - 200 }, [{ transform: T(0, 0, 0.6, 0), opacity: 0 }, { transform: T(rnd(-30, 30), 120, 1, 120), opacity: 1, offset: 0.4 }, { transform: T(rnd(-60, 60), 260, 0.9, 260), opacity: 0 }], { size: 22, dur: 1700, delay: i * 90, ease: 'ease-in-out' }));
+      break;
+    case '💤':
+      many(5, (i) => fly(['z', 'Z', 'z', 'Z', '💤'][i], pt, [{ transform: T(10, -40, 0.4), opacity: 0 }, { transform: T(30 + i * 12, -90 - i * 20, 1 + i * 0.15, 10), opacity: 1, offset: 0.5 }, { transform: T(40 + i * 16, -140 - i * 26, 1.2), opacity: 0 }], { cls: 'word', size: 22, dur: 1500, delay: i * 220 }));
+      break;
     default:
       many(8, (i) => { const a = (i / 8) * Math.PI * 2; fly(emoji, pt, [{ transform: T(0, -30, 0.3), opacity: 1 }, { transform: T(Math.cos(a) * 90, Math.sin(a) * 90 - 30, 0.8), opacity: 0 }], { size: 18, dur: 900 }); });
+  }
+}
+
+// ---------- ✨ Hiệu ứng thắng (mua ở cửa hàng) ----------
+export function winFx(kind, name = '') {
+  K = Math.max(1, Math.min(1.6, Math.min(W(), H() * 1.3) / 480));
+  const c = { x: W() / 2, y: H() * 0.42 };
+  if (name) fly(`👑 ${name}`, c, [{ transform: T(0, -120, 0.3), opacity: 0 }, { transform: T(0, -140, 1.2), opacity: 1, offset: 0.2 }, { transform: T(0, -150, 1.2), opacity: 1, offset: 0.85 }, { transform: T(0, -170, 1), opacity: 0 }], { cls: 'word big', size: 26, dur: 3200 });
+  const many = (n, make) => { for (let i = 0; i < n; i++) make(i); };
+  if (kind === 'fireworks') {
+    many(6, (k) => { const o = { x: rnd(W() * 0.15, W() * 0.85), y: rnd(H() * 0.15, H() * 0.5) }; many(14, (i) => { const a = (i / 14) * Math.PI * 2; fly(['✨', '🟡', '🌟'][i % 3], o, [{ transform: T(0, 0, 0.2), opacity: 1 }, { transform: T(Math.cos(a) * 110, Math.sin(a) * 110, 1), opacity: 1, offset: 0.6 }, { transform: T(Math.cos(a) * 130, Math.sin(a) * 130 + 40, 0.4), opacity: 0 }], { size: 18, dur: 1200, delay: k * 380 }); }); });
+  } else if (kind === 'lixi') {
+    many(40, (i) => fly(i % 4 ? '🧧' : '🪙', { x: rnd(0, W()), y: -40 }, [{ transform: T(0, 0, 1, rnd(-40, 40)) }, { transform: T(rnd(-60, 60) / K, (H() + 80) / K, 1, rnd(-180, 180)) }], { size: 30, dur: rnd(1800, 2600), delay: i * 60, ease: 'ease-in' }));
+  } else if (kind === 'goldpig') {
+    many(8, (i) => fly('🐷', c, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const a = (k / 8) * Math.PI * 2 + i * 0.78; return { transform: T(Math.cos(a) * 170, Math.sin(a) * 110, 1.4, 0) }; }), { cls: 'gold', size: 30, dur: 2600, delay: i * 90, ease: 'linear' }));
+    many(16, (i) => fly('🪙', c, [{ transform: T(0, 0, 0.3), opacity: 1 }, { transform: T(rnd(-200, 200), rnd(-200, 120), 1, 360), opacity: 0 }], { size: 22, dur: 1200, delay: 600 + i * 60 }));
+  } else if (kind === 'rainbow') {
+    fly('🌈', c, [{ transform: T(0, -20, 0.2), opacity: 0 }, { transform: T(0, -40, 5), opacity: 1, offset: 0.35 }, { transform: T(0, -40, 5.4), opacity: 1, offset: 0.8 }, { transform: T(0, -60, 5), opacity: 0 }], { size: 40, dur: 2800 });
+    many(30, (i) => fly(['✨', '⭐', '💖', '💫'][i % 4], { x: rnd(0, W()), y: rnd(H() * 0.1, H() * 0.7) }, [{ transform: T(0, 0, 0, 0), opacity: 0 }, { transform: T(0, -10, 1.3, 90), opacity: 1 }, { transform: T(0, -30, 0, 180), opacity: 0 }], { size: 20, dur: 900, delay: 300 + i * 70 }));
+  } else if (kind === 'dragon') {
+    fly('🐉', { x: -120, y: H() * 0.35 }, [{ transform: T(0, 0, 3) }, { transform: T((W() / 2 + 120) / K, -60, 3.6, -6), offset: 0.5 }, { transform: T((W() + 260) / K, 0, 3) }], { cls: 'gold', size: 44, dur: 2800, ease: 'ease-in-out' });
+    many(24, (i) => fly(['🪙', '✨', '🔥'][i % 3], { x: (W() * i) / 24, y: H() * 0.35 + rnd(-40, 40) }, [{ transform: T(0, 0, 0), opacity: 0 }, { transform: T(0, 30, 1.3), opacity: 1 }, { transform: T(0, 160, 0.6), opacity: 0 }], { size: 22, dur: 1200, delay: (2800 * i) / 24 }));
   }
 }
