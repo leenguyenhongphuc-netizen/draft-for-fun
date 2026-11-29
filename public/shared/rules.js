@@ -212,7 +212,8 @@ export const DEFAULT_SETTINGS = {
   pts3: '2,1,-3',     // Cách tính khi chơi 3 người: nhất, nhì, bét
   scoring: 'rank',    // 'rank' = tính theo hạng · 'cards' = đếm lá: nhất ăn tất, mỗi lá còn lại 1 phần
   caroBlock: true,    // Caro: bị chặn 2 đầu thì không thắng
-  botTalk: true,      // Bot nói đùa, khiêu khích, ăn vạ cho vui
+  botTalk: true,
+  botSpeed: 'normal', // Tốc độ bot ra bài: slow | normal | fast      // Bot nói đùa, khiêu khích, ăn vạ cho vui
   debt: false,        // Chế độ ghi nợ
   unit: 1,            // 1 phần = bao nhiêu (điểm / nghìn)
   unitLabel: 'điểm',
@@ -220,6 +221,7 @@ export const DEFAULT_SETTINGS = {
 export const TURN_CHOICES = [15, 25, 40, 60];
 export const PTS3_CHOICES = ['2,1,-3', '3,1,-4', '2,0,-2'];
 export const SCORING_CHOICES = ['rank', 'cards'];
+export const BOT_SPEEDS = ['slow', 'normal', 'fast'];
 export const UNIT_CHOICES = [1, 2, 5, 10];
 export const STAKE_CHOICES = [1, 2, 5, 10, 20, 50, 100];
 export const UNIT_LABELS = ['điểm', 'k'];
@@ -231,6 +233,7 @@ export function normalizeSettings(s = {}) {
   if (TURN_CHOICES.includes(s.turnSec)) out.turnSec = s.turnSec;
   if (PTS3_CHOICES.includes(s.pts3)) out.pts3 = s.pts3;
   if (SCORING_CHOICES.includes(s.scoring)) out.scoring = s.scoring;
+  if (BOT_SPEEDS.includes(s.botSpeed)) out.botSpeed = s.botSpeed;
   if (UNIT_CHOICES.includes(s.unit)) out.unit = s.unit;
   if (STAKE_CHOICES.includes(s.stake)) out.stake = s.stake;
   if (UNIT_LABELS.includes(s.unitLabel)) out.unitLabel = s.unitLabel;

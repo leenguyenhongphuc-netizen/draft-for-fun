@@ -1090,6 +1090,7 @@ function renderRules() {
       r3.classList.add('rule-stack');
     }
   }
+  if ((state.game || 'tienlen') === 'tienlen') row('🤖 Tốc độ bot ra bài', 'Chậm ~2–3 giây · Vừa ~1–2 giây · Nhanh ~1 giây. Sau khi chặt heo bot chờ thêm cho xem hết hiệu ứng.', seg(['slow', 'normal', 'fast'], st.botSpeed || 'normal', (v) => ({ slow: '🐢 Chậm', normal: '🚶 Vừa', fast: '🐇 Nhanh' }[v]), (v) => setRule({ botSpeed: v })));
   row('⏱ Thời gian mỗi lượt', 'Hết giờ sẽ tự bỏ lượt (hoặc đánh lá nhỏ nhất).', seg(TURN_CHOICES, st.turnSec, (v) => v + 's', (v) => setRule({ turnSec: v })));
 }
 
@@ -1324,7 +1325,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261129-2022';
+const APP_VERSION = '20261129-2032';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

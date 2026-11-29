@@ -183,7 +183,11 @@ export class Room {
     const p = this.seats[this.game.turn];
     clearTimeout(this.botTimer);
     if (p && (p.isBot || !p.connected)) {
-      const delay = p.isBot ? 600 + Math.random() * 600 : 1200;
+      // Tốc độ bot theo luật phòng (vừa ~1,3–2,1 giây). Sau khi có người chặt / đánh hàng thì chờ thêm cho xem hết hiệu ứng.
+      const sp = { slow: [2200, 1200], normal: [1300, 800], fast: [700, 500] }[this.settings.botSpeed] || [1300, 800];
+      const lp = this.game.lastPlay;
+      const big = lp && (lp.victim != null || (lp.combo && ['quad', 'pairseq'].includes(lp.combo.type)));
+      const delay = p.isBot ? sp[0] + Math.random() * sp[1] + (big ? 1200 : 0) : 1200;
       const turnAtSchedule = this.game.turn;
       const roundAt = this.game.round;
       this.botTimer = setTimeout(() => {
