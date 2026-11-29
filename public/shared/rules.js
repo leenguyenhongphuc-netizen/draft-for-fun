@@ -211,6 +211,7 @@ export const DEFAULT_SETTINGS = {
   stake: 1,           // Mức cược: nhân tiền thắng thua mọi game
   pts3: '2,1,-3',     // Cách tính khi chơi 3 người: nhất, nhì, bét
   caroBlock: true,    // Caro: bị chặn 2 đầu thì không thắng
+  botTalk: true,      // Bot nói đùa, khiêu khích, ăn vạ cho vui
   debt: false,        // Chế độ ghi nợ
   unit: 1,            // 1 phần = bao nhiêu (điểm / nghìn)
   unitLabel: 'điểm',

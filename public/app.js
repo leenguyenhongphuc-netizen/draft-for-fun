@@ -37,7 +37,7 @@ const GAMES = {
 
 const $ = (s) => document.querySelector(s);
 const AVATARS = ['🐱', '🐶', '🐰', '🐼', '🦊', '🐸', '🐷', '🐹', '🐨', '🐯', '🐻', '🐧', '💕', '🌷'];
-const EMOTES = ['😂', '😭', '😡', '🥰', '👍', '🔥', '🐷'];
+const EMOTES = ['😂', '😭', '😡', '🥰', '👍', '🔥', '🐷', '🎉', '😎'];
 const MEDALS = ['🥇', '🥈', '🥉', '🥔'];
 const RANK_TXT = ['Nhất', 'Nhì', 'Ba', 'Bét'];
 
@@ -775,7 +775,8 @@ $('#chatForm').onsubmit = (e) => {
 EMOTES.forEach((e) => {
   const b = document.createElement('button');
   b.textContent = e;
-  b.onclick = () => socket.emit('emote', { emoji: e });
+  let lastEmo = 0;
+  b.onclick = () => { if (Date.now() - lastEmo < 700) return; lastEmo = Date.now(); socket.emit('emote', { emoji: e }); };
   $('#emoteBar').appendChild(b);
 });
 document.addEventListener('keydown', (e) => {
@@ -793,13 +794,22 @@ function seatEl(seat) {
 }
 function bubble(seat, text, emo = false) {
   const tag = seatEl(seat);
-  if (!tag) return;
+  if (!tag || !tag.offsetParent) return false;
   const b = document.createElement('div');
   b.className = 'bubble' + (emo ? ' emo' : '');
   b.textContent = text;
   tag.parentElement.appendChild(b);
   setTimeout(() => b.remove(), emo ? 1800 : 2600);
+  return true;
 }
+// Vị trí trên màn hình của 1 người (để thả emoji): ghế của họ, của mình thì giữa dưới, cảnh 2D thì giữa trên
+function seatPoint(seat) {
+  const tag = seatEl(seat);
+  if (tag && tag.offsetParent) { const r = tag.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  if (state && seat === state.mySeat) return { x: innerWidth / 2, y: innerHeight - 170 };
+  return { x: innerWidth / 2, y: innerHeight * 0.32 };
+}
+const EMO_SFX = { '😂': () => sfx.select(), '😭': () => sfx.lose(), '😡': () => sfx.thunder(0.5), '🥰': () => sfx.coin(), '👍': () => sfx.pop(), '🔥': () => sfx.bigCombo(), '🐷': () => sfx.pig(), '🎉': () => sfx.win(), '😎': () => sfx.select() };
 function nameOf(seat) { const p = state && state.seats[seat]; return p ? p.avatar + ' ' + p.name : 'Ai đó'; }
 
 function onEvent(ev) {
@@ -913,15 +923,20 @@ function onEvent(ev) {
       line.querySelector('span').textContent = ev.text;
       $('#chatLog').appendChild(line);
       $('#chatLog').scrollTop = 1e9;
-      bubble(ev.seat, ev.text);
+      line.classList.toggle('bot-line', !!ev.bot);
+      // Cảnh không có ghế (Bầu Cua, Lô Tô…): hiện câu nói như thông báo nhỏ
+      if (!bubble(ev.seat, ev.text) && ev.seat !== state.mySeat) toast(`${nameOf(ev.seat)}: ${ev.text}`);
       sfx.pop();
       break;
     }
-    case 'emote':
-      bubble(ev.seat, ev.emoji, true);
-      sfx.pop();
+    case 'emote': {
+      const name = state.seats[ev.seat] ? state.seats[ev.seat].name : '';
+      fx.emote(ev.emoji, seatPoint(ev.seat));
+      if (name && ev.seat !== state.mySeat && !seatEl(ev.seat)?.offsetParent) toast(`${name} ${ev.emoji}`);
+      (EMO_SFX[ev.emoji] || sfx.pop)();
       scene3d.hop(pos, 0.6);
       break;
+    }
   }
 }
 
@@ -1047,6 +1062,7 @@ function renderRules() {
   if (!['spin', 'duoihinh'].includes(state.game)) row('💰 Mức cược', `Nhân tiền thắng thua: 1 phần = ${(st.debt ? st.unit : 10) * (st.stake || 1)} ${st.debt ? st.unitLabel : 'xu'}.`, seg(STAKE_CHOICES, st.stake || 1, (v) => '×' + v, (v) => setRule({ stake: v })));
   if ((state.game || 'tienlen') === 'tienlen') RULES.forEach((r) => row(r.name, r.desc, sw(r.key, st[r.key])));
   else row(`${GAMES[state.game].icon} Luật ${GAMES[state.game].name}`, GAME_RULE_TEXT[state.game], document.createElement('span'));
+  row('🤖 Bot nói đùa', 'Bot khiêu khích, khoe, ăn vạ, tỏ vẻ tội nghiệp trong lúc chơi cho vui.', sw('botTalk', st.botTalk !== false));
   if (state.game === 'caro') row('🚧 Chặn 2 đầu không tính', 'Hàng 5 quân bị quân đối thủ chặn cả 2 đầu thì không thắng (luật Việt Nam).', sw('caroBlock', st.caroBlock));
   if ((state.game || 'tienlen') === 'tienlen') {
     const lbl = (v) => v.split(',').map((x, i) => ['Nhất ', 'Nhì ', 'Bét '][i] + (+x > 0 ? '+' : '') + x).join(' · ');
@@ -1287,7 +1303,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261129-1750';
+const APP_VERSION = '20261129-2010';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

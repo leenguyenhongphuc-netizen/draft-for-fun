@@ -16,11 +16,12 @@ import { BauCuaRoom, TaiXiuRoom } from './game/dicebet.js';
 import { SpinRoom } from './game/spin.js';
 import { DuoiHinhRoom } from './game/duoihinh.js';
 import { DuaThuRoom } from './game/duathu.js';
+import { banterFor } from './game/banter.js';
 
 const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom };
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
-const THEMES = ['candy', 'garden', 'night', 'tet', 'ocean', 'winter', 'sakura', 'cafe', 'rainbow', 'space', 'icecream', 'jungle', 'autumn', 'midautumn', 'bakery', 'disco', 'farm', 'castle', 'milktea'];
+const THEMES = ['candy', 'garden', 'night', 'tet', 'ocean', 'winter', 'sakura', 'cafe', 'rainbow', 'space', 'icecream', 'jungle', 'autumn', 'midautumn', 'bakery', 'disco', 'farm', 'castle', 'milktea', 'halloween', 'christmas', 'pirate', 'circus', 'cinema', 'gaming', 'school', 'hotpot', 'dino', 'library'];
 const ACCS = ['', '🎀', '🎩', '👑', '🕶️', '🌸', '🧢', '🎧', '🧣', '⭐'];
 const randTheme = (not) => { const t = THEMES.filter((x) => x !== not); return t[Math.floor(Math.random() * t.length)]; };
 const AVATARS = ['🐱', '🐶', '🐰', '🐼', '🦊', '🐸', '🐷', '🐹', '🐨', '🐯', '🐻', '🐧', '💕', '🌷'];
@@ -175,6 +176,14 @@ export function createNet(playerId) {
       fire('event', ev);
       roomCh && roomCh.send({ t: 'event', ev });
       if ((ev.kind === 'end' || ev.kind === 'coins') && !ev.debt) applyMyCoins(room, ev);
+      // 🤖 Bot nói đùa sau mỗi sự kiện (trễ chút cho tự nhiên)
+      if (ev.kind !== 'chat' && ev.kind !== 'emote' && room.settings.botTalk !== false) {
+        const b = banterFor(room, ev);
+        if (b) setTimeout(() => {
+          const p = host && host.room === room && room.seats[b.seat];
+          if (p && p.isBot) hostHooks.emitEvent(room, { kind: 'chat', seat: b.seat, name: p.name, text: b.text, bot: true });
+        }, 700 + Math.random() * 900);
+      }
     },
     getCoins: (id) => (host && host.members.get(id)?.coins) ?? 1000,
     addCoins: (id, n) => { if (!host) return; const m = host.members.get(id) || { coins: 1000 }; m.coins += n; host.members.set(id, m); },

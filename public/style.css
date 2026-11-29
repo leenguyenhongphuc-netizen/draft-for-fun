@@ -1105,3 +1105,12 @@ body[data-scene="dicebet"] #board.dicebet.duathu.picking { bottom: calc(150px + 
 .dt-opt .who { position: absolute; top: -8px; right: -6px; font-size: 18px; }
 .dt-opt.mine { background: var(--c); box-shadow: 0 0 0 3px #fff, 0 3px 0 rgba(0,0,0,.2); transform: translateY(-3px); }
 .dt-opt.taken { opacity: .55; }
+/* Thả emoji */
+.fx-emo { position: fixed; z-index: 60; pointer-events: none; line-height: 1; white-space: nowrap; will-change: transform, opacity; }
+.fx-emo.main { filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
+.fx-emo.ring { width: 60px; height: 60px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 16px #ffd54f, inset 0 0 12px #ffd54f; }
+.fx-emo.word { font-weight: 900; color: #fff; -webkit-text-stroke: 1px #ff4f6d; text-shadow: 0 3px 0 #ff4f6d, 0 4px 8px rgba(0,0,0,.3); font-family: inherit; }
+.fx-emo.word.big { color: #ffd54f; -webkit-text-stroke: 1px #c4122a; text-shadow: 0 3px 0 #c4122a; }
+.fx-flash { position: fixed; inset: 0; z-index: 59; pointer-events: none; opacity: 0; }
+.fx-flash.red { background: radial-gradient(circle, transparent 40%, rgba(255,40,40,.9)); }
+.fx-flash.orange { background: radial-gradient(circle at 50% 70%, rgba(255,170,0,.8), transparent 70%); }

@@ -173,3 +173,71 @@ export function burstAt(pt, emojis = ['✨', '⭐'], n = 12) {
     kill(sp, 950);
   }
 }
+
+// ---------- Thả emoji: mỗi emoji một kiểu hiệu ứng riêng ----------
+const rnd = (a, b) => a + Math.random() * (b - a);
+let K = 1; // phóng to hiệu ứng theo cỡ màn hình
+function fly(txt, pt, frames, opt = {}) {
+  const d = el('fx-emo' + (opt.cls ? ' ' + opt.cls : ''), txt, { left: pt.x + 'px', top: pt.y + 'px', fontSize: (opt.size || 28) * K + 'px' });
+  const a = d.animate(frames, { duration: opt.dur || 1200, delay: opt.delay || 0, easing: opt.ease || 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+  a.onfinish = () => d.remove();
+  return d;
+}
+const T = (x, y, s = 1, r = 0) => `translate(-50%,-50%) translate(${x * K}px, ${y * K}px) scale(${s}) rotate(${r}deg)`;
+
+export function emote(emoji, pt) {
+  K = Math.max(1.2, Math.min(1.8, Math.min(W(), H() * 1.3) / 420));
+  // Ghế ở sát mép trên thì hạ điểm bắt đầu xuống cho hiệu ứng không trôi ra ngoài màn hình
+  pt = { x: Math.max(90, Math.min(W() - 90, pt.x)), y: Math.max(170 * K, Math.min(H() - 80, pt.y)) };
+  // Emoji chính: nảy to ra rồi bay lên
+  fly(emoji, pt, [
+    { transform: T(0, 0, 0.2), opacity: 0 },
+    { transform: T(0, -30, 2.4, -8), opacity: 1, offset: 0.18 },
+    { transform: T(0, -40, 2.0, 6), opacity: 1, offset: 0.32 },
+    { transform: T(0, -46, 2.2, -4), opacity: 1, offset: 0.6 },
+    { transform: T(0, -90, 1.5, 0), opacity: 0 },
+  ], { size: 36, dur: 1800, cls: 'main' });
+  // Vòng sáng
+  fly('', pt, [{ transform: T(0, -30, 0.2), opacity: 0.9 }, { transform: T(0, -30, 3.2), opacity: 0 }], { cls: 'ring', dur: 700 });
+  const many = (n, make) => { for (let i = 0; i < n; i++) make(i); };
+  switch (emoji) {
+    case '😂':
+      many(6, (i) => fly(['HA', 'HA', 'HÍ', 'HAHA', 'KAKA', 'HÌ'][i], pt, [{ transform: T(0, -20, 0.4), opacity: 0 }, { transform: T(rnd(-110, 110), rnd(-150, -60), 1.1, rnd(-20, 20)), opacity: 1, offset: 0.4 }, { transform: T(rnd(-140, 140), rnd(-200, -120), 1, rnd(-30, 30)), opacity: 0 }], { cls: 'word', size: 20, dur: 1300, delay: i * 90 }));
+      many(8, (i) => fly('💧', pt, [{ transform: T((i % 2 ? 1 : -1) * 22, -40, 0.5), opacity: 1 }, { transform: T((i % 2 ? 1 : -1) * rnd(60, 130), rnd(-80, 10), 0.9), opacity: 0 }], { size: 16, dur: 800, delay: 200 + i * 80, ease: 'ease-out' }));
+      break;
+    case '😭':
+      fly('🌧️', pt, [{ transform: T(0, -120, 0.3), opacity: 0 }, { transform: T(0, -120, 1.6), opacity: 1, offset: 0.2 }, { transform: T(0, -120, 1.6), opacity: 1, offset: 0.8 }, { transform: T(0, -130, 1.2), opacity: 0 }], { size: 34, dur: 1900 });
+      many(16, (i) => fly('💧', pt, [{ transform: T(rnd(-45, 45), -95, 0.6), opacity: 0 }, { transform: T(rnd(-45, 45), -70, 0.8), opacity: 1, offset: 0.15 }, { transform: T(rnd(-60, 60), 70, 0.9), opacity: 0 }], { size: 16, dur: 900, delay: 250 + i * 70, ease: 'ease-in' }));
+      break;
+    case '😡':
+      layer().animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-6px,3px)' }, { transform: 'translate(6px,-3px)' }, { transform: 'translate(0,0)' }], { duration: 300, iterations: 2 });
+      many(6, (i) => fly(i % 2 ? '💢' : '💨', pt, [{ transform: T(0, -40, 0.4), opacity: 0 }, { transform: T((i % 2 ? 1 : -1) * rnd(60, 110), rnd(-110, -40), 1.3, rnd(-30, 30)), opacity: 1, offset: 0.5 }, { transform: T((i % 2 ? 1 : -1) * rnd(90, 150), rnd(-160, -80), 1.6), opacity: 0 }], { size: 26, dur: 1000, delay: i * 110 }));
+      el('fx-flash red').animate([{ opacity: 0 }, { opacity: 0.35 }, { opacity: 0 }], { duration: 500 }).onfinish = function () { this.effect.target.remove(); };
+      break;
+    case '🥰':
+      many(14, (i) => { const x = rnd(-90, 90); fly(['💕', '💖', '💗', '💓', '💘'][i % 5], pt, [{ transform: T(x * 0.2, -20, 0.3), opacity: 0 }, { transform: T(x * 0.6 + 15, -60, 1, -10), opacity: 1, offset: 0.35 }, { transform: T(x - 15, -115, 1.1, 10), opacity: 1, offset: 0.7 }, { transform: T(x, -165, 0.9), opacity: 0 }], { size: rnd(18, 30), dur: 1800, delay: i * 90, ease: 'ease-out' }); });
+      break;
+    case '👍':
+      fly('+1', pt, [{ transform: T(30, -60, 0.4), opacity: 0 }, { transform: T(50, -110, 1.4), opacity: 1, offset: 0.4 }, { transform: T(60, -160, 1.2), opacity: 0 }], { cls: 'word big', size: 26, dur: 1200, delay: 150 });
+      many(12, (i) => { const a = (i / 12) * Math.PI * 2; fly(i % 2 ? '✨' : '⭐', pt, [{ transform: T(0, -40, 0.3), opacity: 1 }, { transform: T(Math.cos(a) * 110, Math.sin(a) * 110 - 40, 1, 180), opacity: 0 }], { size: 20, dur: 900, delay: 120 }); });
+      break;
+    case '🔥':
+      el('fx-flash orange').animate([{ opacity: 0 }, { opacity: 0.25 }, { opacity: 0 }], { duration: 700 }).onfinish = function () { this.effect.target.remove(); };
+      many(16, (i) => fly('🔥', pt, [{ transform: T(rnd(-40, 40), 10, 0.4), opacity: 0 }, { transform: T(rnd(-60, 60), rnd(-110, -60), rnd(1, 1.6)), opacity: 1, offset: 0.4 }, { transform: T(rnd(-80, 80), rnd(-230, -160), 0.6), opacity: 0 }], { size: 26, dur: 1100, delay: i * 50, ease: 'ease-out' }));
+      break;
+    case '🐷':
+      fly('Ụt ịt! 🐽', pt, [{ transform: T(0, -70, 0.3), opacity: 0 }, { transform: T(0, -120, 1.2), opacity: 1, offset: 0.3 }, { transform: T(0, -150, 1.1), opacity: 0 }], { cls: 'word', size: 20, dur: 1400, delay: 200 });
+      many(5, (i) => fly('🐷', pt, [{ transform: T(-160, 40, 0.8), opacity: 0 }, { transform: T(-100, 0, 0.9), opacity: 1, offset: 0.1 }, { transform: T(0, -40, 1, 0), opacity: 1, offset: 0.5 }, { transform: T(100, 0, 0.9), opacity: 1, offset: 0.9 }, { transform: T(160, 40, 0.8), opacity: 0 }], { size: 22, dur: 1400, delay: i * 160, ease: 'linear' }));
+      break;
+    case '🎉':
+      many(22, (i) => { const a = rnd(-Math.PI * 0.95, -Math.PI * 0.05); const r = rnd(90, 200); fly(['🎊', '🎉', '✨', '🟡', '🔴', '🔵', '🟢'][i % 7], pt, [{ transform: T(0, -30, 0.3), opacity: 1 }, { transform: T(Math.cos(a) * r, Math.sin(a) * r - 30, 1, rnd(-180, 180)), opacity: 1, offset: 0.55 }, { transform: T(Math.cos(a) * r * 1.2, Math.sin(a) * r + 90, 0.8, rnd(-360, 360)), opacity: 0 }], { size: i % 7 > 2 ? 10 : 20, dur: 1500, ease: 'cubic-bezier(.1,.7,.4,1)' }); });
+      break;
+    case '😎':
+      fly('🕶️', pt, [{ transform: T(0, -260, 1) , opacity: 0 }, { transform: T(0, -40, 1.3), opacity: 1, offset: 0.4 }, { transform: T(0, -40, 1.3), opacity: 1, offset: 0.8 }, { transform: T(0, -60, 1), opacity: 0 }], { size: 30, dur: 1500, ease: 'cubic-bezier(.3,1.4,.5,1)' });
+      fly('NGẦU', pt, [{ transform: T(0, -110, 0.3), opacity: 0 }, { transform: T(0, -120, 1.3), opacity: 1, offset: 0.5 }, { transform: T(0, -140, 1.2), opacity: 0 }], { cls: 'word big', size: 22, dur: 1500, delay: 400 });
+      many(6, (i) => fly('✨', pt, [{ transform: T(rnd(-60, 60), rnd(-90, -10), 0), opacity: 0 }, { transform: T(rnd(-60, 60), rnd(-90, -10), 1.3, 90), opacity: 1 }, { transform: T(rnd(-60, 60), rnd(-90, -10), 0, 180), opacity: 0 }], { size: 20, dur: 700, delay: 500 + i * 100 }));
+      break;
+    default:
+      many(8, (i) => { const a = (i / 8) * Math.PI * 2; fly(emoji, pt, [{ transform: T(0, -30, 0.3), opacity: 1 }, { transform: T(Math.cos(a) * 90, Math.sin(a) * 90 - 30, 0.8), opacity: 0 }], { size: 18, dur: 900 }); });
+  }
+}
