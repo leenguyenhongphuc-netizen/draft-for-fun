@@ -167,3 +167,23 @@ test('cóng: có người về nhất thì ai còn nguyên 13 lá bị cóng nga
   assert.equal(by[2].delta, -60, 'cóng = 2 × bét (−3 phần)');
   assert.equal(room.results.reduce((a, r) => a + r.delta, 0), 0);
 });
+
+import { Room as TLRoom } from '../public/game/room.js';
+test('tiến lên đếm lá: nhất ăn tất, mỗi lá còn lại 1 phần', () => {
+  const h = { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins() {} };
+  for (let k = 0; k < 30; k++) {
+    const r = new TLRoom({ code: 'C', name: 'c', theme: 'candy', isPublic: false, hooks: h });
+    for (let i = 0; i < 4; i++) r.addBot();
+    r.setSettings({ scoring: 'cards', instantWin: false, penalty: false, chopPay: false, cong: false });
+    r.start();
+    let guard = 0;
+    while (r.state === "playing" && guard++ < 3000) r.autoMove(r.game.turn);
+    r.destroy();
+    if (r.state !== 'ended') continue;
+    const sum = r.results.reduce((a, x) => a + x.parts, 0);
+    assert.equal(sum, 0);
+    const w = r.results[0];
+    r.results.slice(1).forEach((x) => assert.equal(x.parts + x.cardsLeft.length, 0));
+    assert.equal(w.parts, r.results.slice(1).reduce((a, x) => a + x.cardsLeft.length, 0));
+  }
+});

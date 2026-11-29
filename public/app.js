@@ -799,7 +799,21 @@ function bubble(seat, text, emo = false) {
   b.className = 'bubble' + (emo ? ' emo' : '');
   b.textContent = text;
   tag.parentElement.appendChild(b);
-  setTimeout(() => b.remove(), emo ? 1800 : 2600);
+  // Không để bong bóng tràn ra ngoài màn hình: sát mép trên thì hiện bên dưới, sát mép trái/phải thì đẩy vào trong
+  const fit = () => {
+    // Đo theo kích thước thật (lúc này bong bóng đang thu nhỏ vì hiệu ứng nảy)
+    const w = b.offsetWidth, h = b.offsetHeight;
+    const t = tag.getBoundingClientRect();
+    const cx = t.left + t.width / 2;
+    if (t.top - h - 12 < 56) b.classList.add('below');
+    const pad = 8;
+    let sx = 0;
+    if (cx - w / 2 < pad) sx = pad - (cx - w / 2);
+    else if (cx + w / 2 > innerWidth - pad) sx = innerWidth - pad - (cx + w / 2);
+    if (sx) b.style.setProperty('--sx', sx + 'px');
+  };
+  fit();
+  setTimeout(() => b.remove(), emo ? 1800 : Math.min(5000, 2600 + text.length * 40));
   return true;
 }
 // Vị trí trên màn hình của 1 người (để thả emoji): ghế của họ, của mình thì giữa dưới, cảnh 2D thì giữa trên
@@ -1020,6 +1034,7 @@ function renderRuleChips() {
   const chips = [];
   if (st.debt) chips.push(['📒 Ghi sổ · 1 phần = ' + fmtAmt(st.unit, st.unitLabel, false), true]);
   RULES.forEach((r) => { if (st[r.key]) chips.push([r.name, false]); });
+  if (st.scoring === 'cards' && (state.game || 'tienlen') === 'tienlen') chips.push(['🃏 Đếm lá', true]);
   if ((st.stake || 1) > 1) chips.push(['💰 Cược ×' + st.stake, true]);
   chips.push(['⏱ ' + st.turnSec + 's', false]);
   const el = $('#rulesChips');
@@ -1066,8 +1081,14 @@ function renderRules() {
   if (state.game === 'caro') row('🚧 Chặn 2 đầu không tính', 'Hàng 5 quân bị quân đối thủ chặn cả 2 đầu thì không thắng (luật Việt Nam).', sw('caroBlock', st.caroBlock));
   if ((state.game || 'tienlen') === 'tienlen') {
     const lbl = (v) => v.split(',').map((x, i) => ['Nhất ', 'Nhì ', 'Bét '][i] + (+x > 0 ? '+' : '') + x).join(' · ');
-    const r3 = row('👥 Chơi 3 người tính sao?', 'Bàn 3 người: về nhì có được phần không. Bàn 4 người luôn là +3 / +1 / −1 / −3.', seg(PTS3_CHOICES, st.pts3, lbl, (v) => setRule({ pts3: v })));
-    r3.classList.add('rule-stack');
+    const cm = row('🧮 Cách tính tiền', st.scoring === 'cards'
+      ? 'Đếm lá: người về nhất ăn tất, ai còn bao nhiêu lá trả bấy nhiêu phần (cóng 13 lá ×2). Luật chặt, thối heo vẫn tính thêm.'
+      : 'Theo hạng: nhất +3 · nhì +1 · ba −1 · bét −3 (bàn 4 người).', seg(['rank', 'cards'], st.scoring || 'rank', (v) => (v === 'cards' ? '🃏 Đếm lá' : '🏅 Theo hạng'), (v) => setRule({ scoring: v })));
+    cm.classList.add('rule-stack');
+    if (st.scoring !== 'cards') {
+      const r3 = row('👥 Chơi 3 người tính sao?', 'Bàn 3 người: về nhì có được phần không. Bàn 4 người luôn là +3 / +1 / −1 / −3.', seg(PTS3_CHOICES, st.pts3, lbl, (v) => setRule({ pts3: v })));
+      r3.classList.add('rule-stack');
+    }
   }
   row('⏱ Thời gian mỗi lượt', 'Hết giờ sẽ tự bỏ lượt (hoặc đánh lá nhỏ nhất).', seg(TURN_CHOICES, st.turnSec, (v) => v + 's', (v) => setRule({ turnSec: v })));
 }
@@ -1303,7 +1324,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261129-2010';
+const APP_VERSION = '20261129-2019';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

@@ -373,9 +373,34 @@ export class Room {
     players.forEach((s) => { parts[s] = 0; notes[s] = []; });
     const winner = order[0];
     const last = order[order.length - 1];
+    const countMode = st.scoring === 'cards';
     if (instantSeat != null) {
-      players.forEach((s) => { if (s !== instantSeat) { parts[s] -= 2; parts[instantSeat] += 2; } });
+      // Tới trắng: tính theo hạng thì mỗi người trả 2 phần, đếm lá thì trả đủ 13 lá
+      const pay = countMode ? 13 : 2;
+      players.forEach((s) => { if (s !== instantSeat) { parts[s] -= pay; parts[instantSeat] += pay; } });
       notes[instantSeat].push('Tới trắng: ' + instantLabel);
+    } else if (countMode) {
+      // 🃏 Đếm lá: người về nhất ăn tất, mỗi người còn bao nhiêu lá trả bấy nhiêu phần
+      players.forEach((s) => {
+        if (s === winner) return;
+        const left = g.hands[s];
+        let n = left.length;
+        if (g.cong.includes(s) || (st.cong && n === 13)) { n *= 2; notes[s].push('🥶 Cóng 13 lá ×2'); }
+        else notes[s].push(`Còn ${n} lá`);
+        if (g.bad.includes(s)) notes[s].push('Về heo chót');
+        parts[s] -= n; parts[winner] += n;
+        // Thối heo / thối hàng: ai còn trong tay cũng phải trả thêm
+        if (st.penalty) {
+          const twos = left.filter((c) => rankOf(c) === TWO);
+          const v = twos.reduce((a, c) => a + (suitOf(c) >= 2 ? 2 : 1), 0);
+          const b = bombsInHand(left);
+          const bv = b.quads * 4 + b.pairSeqs * 3;
+          if (v) notes[s].push(`Thối ${twos.length} heo`);
+          if (bv) notes[s].push('Thối hàng');
+          parts[s] -= v + bv; parts[winner] += v + bv;
+        }
+      });
+      notes[winner].push('Nhất ăn tất 🃏');
     } else {
       const pts = players.length === 3 ? st.pts3.split(',').map(Number) : POINTS[players.length];
       order.forEach((s, i) => { parts[s] += pts[i]; });
