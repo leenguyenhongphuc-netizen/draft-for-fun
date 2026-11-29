@@ -1,3 +1,4 @@
+import { fmtN } from '../fmt.js';
 // Giao diện 🏇 Đua Thú: đường đua giả 3D nhìn từ sau lưng (kiểu game đua xe),
 // 4 chặng đổi cảnh, có cua, có dốc, camera bám theo con của mình, bình luận viên, bảng xếp hạng trực tiếp.
 import { avaHTML } from '../ava.js';
@@ -426,7 +427,7 @@ export function render(s, prev, ctx) {
     const res = s.state === 'ended' && s.results ? s.results.find((r) => r.seat === k) : null;
     const d = document.createElement('div');
     d.className = 'db-p' + (k === me ? ' me' : '') + (res ? (res.delta > 0 ? ' win' : res.delta < 0 ? ' lose' : '') : '');
-    d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="bt">${a ? a.icon : '…'}${res && res.delta ? ` ${res.delta > 0 ? '+' : ''}${res.delta}` : ''}</span>`;
+    d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="bt">${a ? a.icon : '…'}${res && res.delta ? ` ${res.delta > 0 ? '+' : ''}${fmtN(res.delta)}` : ''}</span>`;
     d.querySelector('.nm').textContent = p.name;
     ui.players.appendChild(d);
   });

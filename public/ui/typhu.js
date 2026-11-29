@@ -1,3 +1,4 @@
+import { fmtN } from '../fmt.js';
 import { avaHTML } from '../ava.js';
 import { rollDice, showDice } from '../dice.js';
 // Giao diện 🏙️ Cờ Tỷ Phú Việt Nam: bàn 8×8 nghiêng kiểu 3D, giữa bàn là bản đồ chữ S.
@@ -101,7 +102,7 @@ export function render(s, prev, ctx) {
     const d = document.createElement('div');
     d.className = 'tp-p' + (s.turn === k ? ' active' : '') + (tp.bankrupt[k] ? ' out' : '');
     d.style.setProperty('--c', P_COLORS[k]);
-    d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="mn">${tp.bankrupt[k] ? '💥' : '💰' + tp.money[k]}</span>`;
+    d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="mn">${tp.bankrupt[k] ? '💥' : '💰' + fmtN(tp.money[k])}</span>`;
     d.title = p.name;
     built.strip.appendChild(d);
   });

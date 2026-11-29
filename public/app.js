@@ -36,6 +36,8 @@ const GAMES = {
 };
 
 const $ = (s) => document.querySelector(s);
+// Số có dấu chấm ngăn cách hàng nghìn: 125760 -> 125.760
+const fmtN = (n) => (Math.round(Number(n) * 100) / 100).toLocaleString('vi-VN');
 const AVATARS = ['🐱', '🐶', '🐰', '🐼', '🦊', '🐸', '🐷', '🐹', '🐨', '🐯', '🐻', '🐧', '💕', '🌷'];
 const EMOTES = ['😂', '😭', '😡', '🥰', '👍', '🔥', '🐷', '🎉', '😎'];
 const MEDALS = ['🥇', '🥈', '🥉', '🥔'];
@@ -88,7 +90,7 @@ const pageUrl = (code) => location.pathname + (code || LOCAL ? '?' : '') + (code
 
 let lixiPrompted = false;
 function syncCoins(coins) {
-  $('#myCoins').textContent = coins;
+  $('#myCoins').textContent = fmtN(coins);
   $('#lixiBtn').classList.toggle('hidden', coins >= 500);
   // Dưới 500 xu: vòng quay lì xì tự bật lên (một lần mỗi lần mở game)
   if (coins < 500 && !lixiPrompted && !state) { lixiPrompted = true; setTimeout(() => openLixi(), 700); }
@@ -335,7 +337,7 @@ function onState(prev, s) {
   if (new URLSearchParams(location.search).get('room') !== s.code) history.replaceState(null, '', pageUrl(s.code));
 
   const me = s.seats[s.mySeat];
-  if (me && !s.settings?.debt) $('#myCoins').textContent = me.coins;
+  if (me && !s.settings?.debt) $('#myCoins').textContent = fmtN(me.coins);
 
   // Bài trên tay: giữ thứ tự người chơi tự xếp
   const hand = s.hand || [];
@@ -409,7 +411,7 @@ function renderSeats() {
       ${pos === 0 ? `<div class="ava">${avaHTML(p.avatar, p.acc)}</div>` : ''}
       <div><div class="nm"></div>${s.settings && s.settings.debt
         ? `<div class="cn ${p.debt > 0 ? 'debt-pos' : p.debt < 0 ? 'debt-neg' : ''}">📒 ${fmtAmt(p.debt)}</div>`
-        : `<div class="cn">🪙 ${p.coins}</div>`}
+        : `<div class="cn">🪙 ${fmtN(p.coins)}</div>`}
       ${status ? `<div class="status ${status.cls}">${status.text}</div>` : ''}</div>
       ${p.cardCount != null && pos !== 0 && p.cardCount > 0 ? `<div class="count">${p.cardCount}</div>` : ''}
       ${p.id === s.hostId ? '<div class="host" title="Chủ phòng">👑</div>' : ''}
@@ -990,7 +992,7 @@ function unitLabel() { return state && state.settings && state.settings.debt ? s
 function fmtAmt(v, label = state?.settings?.unitLabel || 'điểm', sign = true) {
   const n = Math.round(v * 100) / 100;
   const sg = sign && n > 0 ? '+' : '';
-  return label === 'k' ? `${sg}${n}k` : `${sg}${n} ${label}`;
+  return label === 'k' ? `${sg}${fmtN(n)}k` : `${sg}${fmtN(n)} ${label}`;
 }
 // Bộ bài có phạm luật phòng không? {msg, forced}
 function ruleProblem(combo) {
@@ -1129,7 +1131,7 @@ function renderLedger() {
     d.appendChild(t);
     g.rows.forEach((r) => {
       const p = L.players[r.id]; const sp = document.createElement('span');
-      sp.textContent = `${p ? p.avatar : ''} ${r.delta > 0 ? '+' : ''}${r.delta}`;
+      sp.textContent = `${p ? p.avatar : ''} ${r.delta > 0 ? '+' : ''}${fmtN(r.delta)}`;
       sp.className = r.delta > 0 ? 'delta plus' : r.delta < 0 ? 'delta minus' : '';
       d.appendChild(sp);
     });
@@ -1286,7 +1288,7 @@ function countUp(el, target, delay, label = 'xu') {
     const t0 = performance.now(), dur = 600;
     const stepFn = (t) => {
       const k = Math.min(1, (t - t0) / dur);
-      el.textContent = sign + Math.round(target * k) + suffix;
+      el.textContent = sign + fmtN(Math.round(target * k)) + suffix;
       if (k < 1) requestAnimationFrame(stepFn); else if (target > 0) sfx.coin();
     };
     requestAnimationFrame(stepFn);
@@ -1325,7 +1327,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261129-2032';
+const APP_VERSION = '20261129-2055';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
