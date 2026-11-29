@@ -41,10 +41,23 @@ function silentWavUrl() {
   w(36, 'data'); v.setUint32(40, n * 2, true);
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
+// Tắt nhạc nền game = chế độ "nghe chung": chỉ phát tiếng hiệu ứng, trộn cùng nhạc của app khác (YouTube, Spotify…)
+// thay vì giành loa làm app kia bị dừng. (Chế độ này iPhone gạt im lặng sẽ tắt luôn tiếng game.)
+let sessionType = '';
+function setSession(type) {
+  if (type === sessionType) return;
+  sessionType = type;
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* bỏ qua */ }
+  // Đổi loại phiên âm thanh có hiệu lực ở lần kích hoạt sau -> tạm dừng rồi chạy lại
+  if (ctx && ctx.state === 'running') ctx.suspend().then(() => ctx.resume()).catch(() => {});
+}
 function startKeepAlive() {
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iOS 17+
-  } catch { /* bỏ qua */ }
+  if (!musicOn) {
+    setSession('ambient');
+    if (keepAlive && !keepAlive.paused) keepAlive.pause();
+    return;
+  }
+  setSession('playback');
   if (!keepAlive) {
     keepAlive = document.createElement('audio');
     keepAlive.setAttribute('playsinline', '');
@@ -326,6 +339,7 @@ export function setMusic(on) {
   musicBus.gain.setTargetAtTime(on ? 0.32 : 0, ctx.currentTime, 0.1);
   if (on && !playing) startMusic();
   if (!on) setTimeout(() => { if (!musicOn) stopMusic(); }, 400);
+  startKeepAlive();
 }
 export function setSfx(on) { sfxOn = on; if (ctx) sfxBus.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.05); if (keepAlive && !musicOn && !sfxOn) keepAlive.pause(); }
 
@@ -333,7 +347,7 @@ export function setSfx(on) { sfxOn = on; if (ctx) sfxBus.gain.setTargetAtTime(on
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;
   if (document.hidden) { ctx.suspend(); if (keepAlive) keepAlive.pause(); }
-  else { ctx.resume().catch(() => {}); if (keepAlive && (musicOn || sfxOn)) keepAlive.play().catch(() => {}); }
+  else { ctx.resume().catch(() => {}); if (keepAlive && musicOn) keepAlive.play().catch(() => {}); }
 });
 
 // ---------- Hiệu ứng ----------
