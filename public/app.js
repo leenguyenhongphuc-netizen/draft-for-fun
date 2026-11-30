@@ -7,7 +7,7 @@ import { createNet } from './net.js';
 import * as audio from './audio.js';
 import * as fx from './fx.js';
 import { openShop, refreshShop, equipped } from './shopui.js';
-import { BASE_AVATARS, BASE_ACCS, BASE_EMOTES, ITEMS, TITLE, titleHTML } from './shop.js';
+import { BASE_AVATARS, BASE_ACCS, BASE_EMOTES, ITEMS, TITLE, TITLE_FX, titleHTML } from './shop.js';
 import { avaHTML } from './ava.js';
 import * as uiXiDach from './ui/xidach.js';
 import * as uiBaiCao from './ui/baicao.js';
@@ -388,6 +388,7 @@ function onState(prev, s) {
   $('#gameChip').textContent = `${G.icon} ${G.name}`;
   document.body.dataset.game = s.game || 'tienlen';
   renderSeats();
+  titleEntrances(s);
   if (SCENE_OF[gameKey] === 'room') { const b = $('#board'); if (b.className !== 'hidden') { b.innerHTML = ''; b.className = 'hidden'; } }
   if (G.ui) {
     $('#hand').innerHTML = '';
@@ -410,6 +411,30 @@ function onState(prev, s) {
     setTimeout(() => showResults(s.results), 900);
   }
   if (s.state !== 'ended') { $('#resultModal').classList.add('hidden'); resultShownFor = null; }
+}
+
+// ✨ Người có danh hiệu vào phòng: cả phòng thấy màn ra mắt. Mình vào sau cũng xem lần lượt danh hiệu của người đã có mặt.
+let enterRoom = '', enterSeen = new Set(), enterQ = [], enterBusy = false;
+function titleEntrances(s) {
+  if (s.code !== enterRoom) { enterRoom = s.code; enterSeen = new Set(); enterQ = []; }
+  s.seats.forEach((p) => {
+    const t = p && p.cos && TITLE(p.cos.title || '');
+    if (!t) return;
+    const key = p.id + ':' + t.key;
+    if (enterSeen.has(key)) return;
+    enterSeen.add(key);
+    enterQ.push({ key: t.key, name: p.name });
+  });
+  enterQ = enterQ.slice(0, 5);
+  if (!enterBusy) nextEntrance();
+}
+function nextEntrance() {
+  const e = enterQ.shift();
+  if (!e) { enterBusy = false; return; }
+  enterBusy = true;
+  fx.titleEnter(titleHTML(e.key), e.name, TITLE_FX[e.key] || ['✨']);
+  sfx.bigCombo();
+  setTimeout(nextEntrance, 2300);
 }
 
 function renderSeats() {
@@ -830,7 +855,11 @@ function bubble(seat, text, emo = false) {
   if (!tag || !tag.offsetParent) return false;
   const b = document.createElement('div');
   b.className = 'bubble' + (emo ? ' emo' : '');
-  b.textContent = text;
+  // Người có danh hiệu: bong bóng chat cùng màu & viền chạy của danh hiệu
+  const tk = state && state.seats[seat] && state.seats[seat].cos && state.seats[seat].cos.title;
+  const tt = tk && TITLE(tk);
+  if (tt && !emo) { b.classList.add('ttl-bub', 't-' + tt.key); const ic = document.createElement('span'); ic.className = 'bub-ic'; ic.textContent = tt.icon; b.appendChild(ic); b.appendChild(document.createTextNode(text)); }
+  else b.textContent = text;
   tag.parentElement.appendChild(b);
   // Không để bong bóng tràn ra ngoài màn hình: sát mép trên thì hiện bên dưới, sát mép trái/phải thì đẩy vào trong
   const fit = () => {
@@ -846,7 +875,9 @@ function bubble(seat, text, emo = false) {
     if (sx) b.style.setProperty('--sx', sx + 'px');
   };
   fit();
-  setTimeout(() => b.remove(), emo ? 1800 : Math.min(5000, 2600 + text.length * 40));
+  const seatBox = tag.parentElement;
+  seatBox.classList.add('talking');
+  setTimeout(() => { b.remove(); if (!seatBox.querySelector('.bubble')) seatBox.classList.remove('talking'); }, emo ? 1800 : Math.min(5000, 2600 + text.length * 40));
   return true;
 }
 // Vị trí trên màn hình của 1 người (để thả emoji): ghế của họ, của mình thì giữa dưới, cảnh 2D thì giữa trên
@@ -971,6 +1002,8 @@ function onEvent(ev) {
       const line = document.createElement('div');
       line.innerHTML = '<b></b> <span></span>';
       line.querySelector('b').textContent = ev.name + ':';
+      const lt = state.seats[ev.seat] && state.seats[ev.seat].cos && TITLE(state.seats[ev.seat].cos.title || '');
+      if (lt) { line.querySelector('b').classList.add('ttl-name'); line.querySelector('b').style.color = getComputedStyle(document.documentElement).getPropertyValue('--pink-d') || ''; line.querySelector('b').textContent = `${lt.icon} ${ev.name}:`; }
       line.querySelector('span').textContent = ev.text;
       $('#chatLog').appendChild(line);
       $('#chatLog').scrollTop = 1e9;
@@ -1366,7 +1399,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261130-0055';
+const APP_VERSION = '20261130-0107';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

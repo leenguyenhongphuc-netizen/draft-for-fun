@@ -27,6 +27,12 @@ export const ITEMS = [
   it('back', 'caro', '🧧', 'Ca-rô lì xì', 3000),
   it('back', 'matcha', '🍵', 'Trà xanh', 2500),
   it('back', 'gold', '👑', 'Mạ vàng', 10000, true),
+  it('back', 'sakura', '🌸', 'Anh đào hồng', 3000),
+  it('back', 'ocean', '🌊', 'Sóng biển', 3000),
+  it('back', 'candy', '🍬', 'Kẹo sọc', 2500),
+  it('back', 'night', '🌙', 'Đêm trăng sao', 4000),
+  it('back', 'neon', '🎮', 'Neon game thủ', 6000),
+  it('back', 'dragon', '🐉', 'Vảy rồng đỏ', 12000, true),
   // Nhân vật hiếm
   it('avatar', '🦄', '🦄', 'Kỳ lân', 5000),
   it('avatar', '🐲', '🐲', 'Rồng con', 8000, true),
@@ -40,6 +46,15 @@ export const ITEMS = [
   it('avatar', '🦖', '🦖', 'Khủng long', 6000),
   it('avatar', '🐝', '🐝', 'Ong mật', 2500),
   it('avatar', '🦩', '🦩', 'Hồng hạc', 5000),
+  it('avatar', '🐺', '🐺', 'Sói xám', 4000),
+  it('avatar', '🦝', '🦝', 'Gấu mèo', 3500),
+  it('avatar', '🦦', '🦦', 'Rái cá', 3500),
+  it('avatar', '🐿️', '🐿️', 'Sóc nâu', 2500),
+  it('avatar', '🦥', '🦥', 'Con lười', 3000),
+  it('avatar', '🐢', '🐢', 'Rùa con', 2000),
+  it('avatar', '🦔', '🦔', 'Nhím xinh', 2500),
+  it('avatar', '🐭', '🐭', 'Chuột nhắt', 1500),
+  it('avatar', '🦚', '🦚', 'Chim công', 7000, true),
   // Phụ kiện hiếm
   it('acc', '🎓', '🎓', 'Mũ tốt nghiệp', 1500),
   it('acc', '🌺', '🌺', 'Hoa dâm bụt', 1000),
@@ -53,6 +68,14 @@ export const ITEMS = [
   it('acc', '🔥', '🔥', 'Ngọn lửa', 6000),
   it('acc', '🧧', '🧧', 'Bao lì xì', 3000),
   it('acc', '🎐', '🎐', 'Chuông gió', 4000),
+  it('acc', '🌻', '🌻', 'Hướng dương', 1500),
+  it('acc', '🍒', '🍒', 'Anh đào', 1500),
+  it('acc', '🪶', '🪶', 'Lông vũ', 2500),
+  it('acc', '🎈', '🎈', 'Bóng bay', 2000),
+  it('acc', '🥇', '🥇', 'Huy chương vàng', 8000),
+  it('acc', '🍭', '🍭', 'Kẹo mút', 1500),
+  it('acc', '❄️', '❄️', 'Bông tuyết', 3000),
+  it('acc', '🌟', '🌟', 'Sao lấp lánh', 6000),
   // Emoji đặc biệt
   it('emote', '💸', '💸', 'Mưa tiền', 5000),
   it('emote', '🧨', '🧨', 'Pháo nổ', 3000),
@@ -62,12 +85,22 @@ export const ITEMS = [
   it('emote', '🌹', '🌹', 'Tặng hoa', 4000),
   it('emote', '🤡', '🤡', 'Chú hề', 3000),
   it('emote', '💤', '💤', 'Buồn ngủ', 2000),
+  it('emote', '🎂', '🎂', 'Chúc mừng sinh nhật', 4000),
+  it('emote', '🥶', '🥶', 'Lạnh cóng', 3000),
+  it('emote', '🤯', '🤯', 'Nổ não', 4000),
+  it('emote', '🍀', '🍀', 'Cầu may', 3000),
+  it('emote', '🎵', '🎵', 'Hát hò', 3000),
+  it('emote', '🙏', '🙏', 'Năn nỉ', 2500),
+  it('emote', '🌈', '🌈', 'Cầu vồng', 5000),
   // Hiệu ứng thắng
   it('win', 'fireworks', '🎆', 'Pháo hoa vàng', 10000),
   it('win', 'lixi', '🧧', 'Mưa lì xì', 15000),
   it('win', 'goldpig', '🐷', 'Heo vàng chạy quanh', 25000, true),
   it('win', 'rainbow', '🌈', 'Cầu vồng kim tuyến', 20000),
   it('win', 'dragon', '🐉', 'Rồng vàng bay qua', 50000, true),
+  it('win', 'stars', '🌠', 'Mưa sao băng', 18000),
+  it('win', 'confetti', '🎊', 'Pháo giấy khổng lồ', 12000),
+  it('win', 'hearts', '💖', 'Mưa trái tim', 12000),
   // Danh hiệu
   it('title', 'than', '🃏', 'Thần Bài', 50000, true),
   it('title', 'chatheo', '⚡', 'Vua Chặt Heo', 30000),
@@ -81,9 +114,24 @@ export const ITEMS = [
   it('title', 'xidach', '🂡', 'Thánh Xì Dách', 20000),
   it('title', 'loto', '🎪', 'Ca Sĩ Lô Tô', 15000),
   it('title', 'duathu', '🏇', 'Nài Ngựa Huyền Thoại', 20000),
+  it('title', 'rong', '🐉', 'Long Vương Sòng Bài', 120000, true),
+  it('title', 'tien', '🧚', 'Tiên Nữ Giáng Trần', 40000),
+  it('title', 'sieu', '🦸', 'Siêu Nhân Nhà Pum', 25000),
+  it('title', 'bao', '🌪️', 'Bão Táp Bàn Bài', 30000),
+  it('title', 'kem', '🍦', 'Ngọt Ngào Như Kem', 10000),
+  it('title', 'ninja', '🥷', 'Ninja Ẩn Thân', 25000),
+  it('title', 'sao', '⭐', 'Ngôi Sao Sáng Nhất', 35000),
+  it('title', 'vip', '💎', 'VIP Kim Cương', 150000, true),
 ];
 
 export const BOX_PRICE = 2000;
+// Hạt bay theo từng danh hiệu (màn ra mắt khi vào phòng)
+export const TITLE_FX = {
+  than: ['🃏', '✨', '🌈'], chatheo: ['⚡', '🐷', '⚡'], daigia: ['💰', '🪙', '💸'], phuho: ['👑', '🧧', '🪙'], may: ['🍀', '✨', '🍀'],
+  hoc: ['📚', '✏️', '⭐'], meo: ['🐱', '🐾', '💕'], ngu: ['💤', '😴', '🌙'], tre: ['🍼', '🧸', '💕'], xidach: ['🂡', '♠️', '♥️'],
+  loto: ['🎪', '🎵', '🎶'], duathu: ['🏇', '💨', '🏁'], rong: ['🐉', '🔥', '✨'], tien: ['🧚', '✨', '🌸'], sieu: ['🦸', '💥', '⭐'],
+  bao: ['🌪️', '💨', '⚡'], kem: ['🍦', '🍧', '🍨'], ninja: ['🥷', '💨', '⭐'], sao: ['⭐', '🌟', '✨'], vip: ['💎', '✨', '💠'],
+};
 export const ITEM = Object.fromEntries(ITEMS.map((x) => [x.id, x]));
 export const ALL_AVATARS = [...BASE_AVATARS, ...ITEMS.filter((x) => x.cat === 'avatar').map((x) => x.key)];
 export const ALL_ACCS = [...BASE_ACCS, ...ITEMS.filter((x) => x.cat === 'acc').map((x) => x.key)];

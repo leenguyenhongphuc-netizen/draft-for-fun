@@ -1208,41 +1208,41 @@ body[data-back="gold"] .card.back, .card.back[data-back="gold"] { background: #f
 @keyframes ttlGlow { 0%, 100% { box-shadow: 0 0 0 rgba(0,0,0,0); } 50% { box-shadow: 0 0 8px var(--glow, #ffd54f); } }
 
 /* ✨ Thần Bài (hiếm): viền cầu vồng chạy + ánh kim + chữ vàng óng */
-.ttl.t-than { --bg: #2a1a4a; --ink: #ffe082; --run: linear-gradient(90deg, #ff4f6d, #ffd54f, #4fc3f7, #b388ff, #ff4f6d); --glow: #b388ff; animation: ttlRun 2s linear infinite, ttlGlow 2s ease-in-out infinite; }
+.t-than { --bg: #2a1a4a; --ink: #ffe082; --run: linear-gradient(90deg, #ff4f6d, #ffd54f, #4fc3f7, #b388ff, #ff4f6d); --glow: #b388ff; animation: ttlRun 2s linear infinite, ttlGlow 2s ease-in-out infinite; }
 .ttl.t-than::after { animation: ttlShine 2.6s ease-in-out infinite; }
 .ttl.t-than > i { animation: ttlWiggle 2.4s ease-in-out infinite; }
 /* ⚡ Vua Chặt Heo: nền tím tối, viền vàng chạy, chớp sét */
-.ttl.t-chatheo { --bg: #3a1d6e; --ink: #fff59d; --run: linear-gradient(90deg, #ffeb3b, #7c4dff, #ffeb3b); animation: ttlRun 1.4s linear infinite, ttlFlash 3s linear infinite; }
+.t-chatheo { --bg: #3a1d6e; --ink: #fff59d; --run: linear-gradient(90deg, #ffeb3b, #7c4dff, #ffeb3b); animation: ttlRun 1.4s linear infinite, ttlFlash 3s linear infinite; }
 /* 💰 Đại Gia Phố Núi (hiếm): mạ vàng + ánh kim + túi tiền nhún */
-.ttl.t-daigia { --bg: linear-gradient(90deg, #fff3b0, #ffd54f); --ink: #7a4b00; --run: linear-gradient(90deg, #b8860b, #fff59d, #b8860b); --glow: #ffd54f;
+.t-daigia { --tail: #ffe082; --bg: #fff3b0; --ink: #7a4b00; --run: linear-gradient(90deg, #b8860b, #fff59d, #b8860b); --glow: #ffd54f;
   background: linear-gradient(90deg, #fff6c7, #ffd54f, #fff6c7) padding-box, var(--run) border-box; background-size: 100% 100%, 300% 100%; animation: ttlRun 2.2s linear infinite, ttlGlow 2.2s ease-in-out infinite; }
 .ttl.t-daigia::after { animation: ttlShine 2.2s ease-in-out infinite; }
 .ttl.t-daigia > i { animation: ttlBob 1s ease-in-out infinite; }
 /* 👑 Phú Hộ Nhà Pum (hiếm): đỏ Tết viền vàng chạy, vương miện lấp lánh */
-.ttl.t-phuho { --bg: #c62828; --ink: #fff3c4; --run: linear-gradient(90deg, #ffd54f, #fff8e1, #ff6f00, #ffd54f); --glow: #ff7043; animation: ttlRun 1.8s linear infinite, ttlGlow 1.8s ease-in-out infinite; }
+.t-phuho { --bg: #c62828; --ink: #fff3c4; --run: linear-gradient(90deg, #ffd54f, #fff8e1, #ff6f00, #ffd54f); --glow: #ff7043; animation: ttlRun 1.8s linear infinite, ttlGlow 1.8s ease-in-out infinite; }
 .ttl.t-phuho::after { animation: ttlShine 3s ease-in-out infinite; }
 .ttl.t-phuho > i { animation: ttlBob 1.2s ease-in-out infinite; }
 /* 🍀 Con Cưng May Mắn: xanh lá, cỏ xoay chậm, phát sáng */
-.ttl.t-may { --bg: #e8f5e9; --ink: #1b5e20; --run: linear-gradient(90deg, #66bb6a, #d4e157, #66bb6a); --glow: #9ccc65; animation: ttlRun 3s linear infinite, ttlGlow 2.5s ease-in-out infinite; }
+.t-may { --bg: #e8f5e9; --ink: #1b5e20; --run: linear-gradient(90deg, #66bb6a, #d4e157, #66bb6a); --glow: #9ccc65; animation: ttlRun 3s linear infinite, ttlGlow 2.5s ease-in-out infinite; }
 .ttl.t-may > i { animation: ttlSpin 4s linear infinite; }
 /* 📚 Học Sinh Ngoan: giấy kẻ ô li xanh */
-.ttl.t-hoc { --bg: #e3f2fd; --ink: #0d47a1; --run: linear-gradient(90deg, #42a5f5, #90caf9, #42a5f5);
+.t-hoc { --tail: #e3f2fd; --bg: #e3f2fd; --ink: #0d47a1; --run: linear-gradient(90deg, #42a5f5, #90caf9, #42a5f5);
   background: repeating-linear-gradient(0deg, #e3f2fd 0 4px, #bbdefb 4px 5px) padding-box, var(--run) border-box; background-size: 100% 100%, 300% 100%; }
 .ttl.t-hoc > i { animation: ttlBob 1.6s ease-in-out infinite; }
 /* 🐱 Chúa Tể Loài Mèo: hồng tím, mèo lắc đầu */
-.ttl.t-meo { --bg: #fce4ec; --ink: #880e4f; --run: linear-gradient(90deg, #f06292, #ba68c8, #f06292); }
+.t-meo { --bg: #fce4ec; --ink: #880e4f; --run: linear-gradient(90deg, #f06292, #ba68c8, #f06292); }
 .ttl.t-meo > i { animation: ttlWiggle 1.8s ease-in-out infinite; }
 /* 😴 Ngủ Gật Bàn Bài: xám tím, thở chậm */
-.ttl.t-ngu { --bg: #ede7f6; --ink: #5e35b1; --run: linear-gradient(90deg, #b39ddb, #e1bee7, #b39ddb); animation: ttlRun 6s linear infinite, ttlBreath 3s ease-in-out infinite; }
+.t-ngu { --bg: #ede7f6; --ink: #5e35b1; --run: linear-gradient(90deg, #b39ddb, #e1bee7, #b39ddb); animation: ttlRun 6s linear infinite, ttlBreath 3s ease-in-out infinite; }
 /* 🍼 Tay Mơ Dễ Thương: pastel nhún nhảy */
-.ttl.t-tre { --bg: #fff; --ink: #ec407a; --run: linear-gradient(90deg, #f8bbd0, #b3e5fc, #fff59d, #f8bbd0); }
+.t-tre { --bg: #fff; --ink: #ec407a; --run: linear-gradient(90deg, #f8bbd0, #b3e5fc, #fff59d, #f8bbd0); }
 .ttl.t-tre > i { animation: ttlBob .9s ease-in-out infinite; }
 /* 🂡 Thánh Xì Dách: đen đỏ như sòng bài, viền đỏ rực */
-.ttl.t-xidach { --bg: #1b1b1b; --ink: #fff; --run: linear-gradient(90deg, #e53935, #ffcdd2, #e53935); --glow: #e53935; animation: ttlRun 1.6s linear infinite, ttlGlow 1.6s ease-in-out infinite; }
+.t-xidach { --bg: #1b1b1b; --ink: #fff; --run: linear-gradient(90deg, #e53935, #ffcdd2, #e53935); --glow: #e53935; animation: ttlRun 1.6s linear infinite, ttlGlow 1.6s ease-in-out infinite; }
 /* 🎪 Ca Sĩ Lô Tô: đèn neon đổi màu liên tục */
-.ttl.t-loto { --bg: #1a0f2e; --ink: #ff80ab; --run: linear-gradient(90deg, #ff4081, #ffea00, #00e5ff, #76ff03, #ff4081); animation: ttlRun 1.5s linear infinite, ttlHue 4s linear infinite; }
+.t-loto { --bg: #1a0f2e; --ink: #ff80ab; --run: linear-gradient(90deg, #ff4081, #ffea00, #00e5ff, #76ff03, #ff4081); animation: ttlRun 1.5s linear infinite, ttlHue 4s linear infinite; }
 /* 🏇 Nài Ngựa Huyền Thoại: sọc tốc độ chạy ngang */
-.ttl.t-duathu { --ink: #fff; --run: linear-gradient(90deg, #ff9800, #ffe0b2, #ff9800);
+.t-duathu { --tail: #f57c00; --bg: #f57c00; --ink: #fff; --run: linear-gradient(90deg, #ff9800, #ffe0b2, #ff9800);
   background: repeating-linear-gradient(115deg, #e65100 0 6px, #f57c00 6px 12px) padding-box, var(--run) border-box; background-size: 40px 100%, 300% 100%; animation: ttlRace .6s linear infinite; }
 @keyframes ttlRace { from { background-position: 0 0, 0% 0; } to { background-position: 40px 0, 60% 0; } }
 
@@ -1260,3 +1260,66 @@ body[data-back="gold"] .card.back, .card.back[data-back="gold"] { background: #f
   .seat:not(.me) .ttl-row .ttl { padding: 0 3px; font-size: 11px; }
   .seat:not(.me) .ttl-row .ttl > span { display: none; }
 }
+
+/* ---------- Khung chờ phòng: hạ xuống dưới để lộ bàn chơi & danh hiệu mọi người ---------- */
+@keyframes popb { from { transform: translateX(-50%) scale(.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+.wait-panel { top: auto; bottom: calc(205px + env(safe-area-inset-bottom)); transform: translateX(-50%); animation-name: popb; width: min(440px, 92vw); padding: 12px 16px; border-radius: 22px; }
+.wait-panel .wait-title { font-size: 18px; }
+.wait-panel .wait-sub { font-size: 13px; margin-bottom: 6px; }
+.wait-panel .rules-chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.wait-panel .rules-chips::-webkit-scrollbar { display: none; }
+.wait-panel .rules-chips span { flex: none; }
+.wait-panel .wait-actions { flex-wrap: nowrap; }
+.wait-panel .wait-actions .btn { min-height: 46px; padding: 0 14px; }
+@media (max-width: 560px) {
+  .wait-panel { bottom: calc(168px + env(safe-area-inset-bottom)); padding: 10px 12px; }
+  .wait-panel .wait-title { font-size: 16px; }
+  .wait-panel .wait-actions .btn { font-size: 15px; padding: 0 10px; }
+  .wait-panel .wait-actions .btn.big { min-width: 0; flex: 1; }
+}
+
+/* 8 danh hiệu mới */
+.t-rong { --bg: #7f0000; --ink: #ffe082; --run: linear-gradient(90deg, #ffd54f, #ff3d00, #ffd54f, #ff6d00); --glow: #ff6d00; animation: ttlRun 1.5s linear infinite, ttlGlow 1.5s ease-in-out infinite; }
+.ttl.t-rong::after { animation: ttlShine 2s ease-in-out infinite; }
+.ttl.t-rong > i { animation: ttlWiggle 1.6s ease-in-out infinite; }
+.t-tien { --bg: #fdf2ff; --ink: #8e24aa; --run: linear-gradient(90deg, #f8bbd0, #e1bee7, #b3e5fc, #fff9c4, #f8bbd0); --glow: #f48fb1; animation: ttlRun 2.5s linear infinite, ttlGlow 2.5s ease-in-out infinite; }
+.ttl.t-tien::after { animation: ttlShine 2.8s ease-in-out infinite; }
+.ttl.t-tien > i { animation: ttlBob 1.2s ease-in-out infinite; }
+.t-sieu { --bg: #0d47a1; --ink: #fff; --run: linear-gradient(90deg, #e53935, #ffeb3b, #e53935); --glow: #ffeb3b; animation: ttlRun 1.2s linear infinite, ttlGlow 1.2s ease-in-out infinite; }
+.ttl.t-sieu > i { animation: ttlBob .7s ease-in-out infinite; }
+.t-bao { --bg: #37474f; --ink: #e0f7fa; --run: linear-gradient(90deg, #90a4ae, #e0f7fa, #4dd0e1, #90a4ae); animation: ttlRun .9s linear infinite, ttlFlash 2.5s linear infinite; }
+.ttl.t-bao > i { animation: ttlSpin 1.2s linear infinite; }
+.t-kem { --bg: #fffde7; --ink: #d81b60; --run: linear-gradient(90deg, #f8bbd0, #c8e6c9, #fff59d, #b3e5fc, #f8bbd0);
+  background: repeating-linear-gradient(90deg, #fff0f5 0 8px, #f1fff3 8px 16px, #fffde7 16px 24px) padding-box, var(--run) border-box; background-size: 48px 100%, 300% 100%; --tail: #fff0f5; animation: ttlRace 1.6s linear infinite; }
+.ttl.t-kem > i { animation: ttlWiggle 2s ease-in-out infinite; }
+.t-ninja { --bg: #111; --ink: #e0e0e0; --run: linear-gradient(90deg, #212121, #9e9e9e, #212121); animation: ttlRun 2s linear infinite, ttlNinja 3s steps(1) infinite; }
+@keyframes ttlNinja { 0%, 80%, 100% { opacity: 1; } 84% { opacity: .15; } 88% { opacity: 1; } 92% { opacity: .15; } }
+.t-sao { --bg: #1a237e; --ink: #fff59d; --run: linear-gradient(90deg, #fff59d, #ffffff, #ffd54f, #fff59d); --glow: #fff59d;
+  background: radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 1.5px) padding-box, radial-gradient(circle at 70% 70%, #fff 0 1px, transparent 1.5px) padding-box, linear-gradient(#1a237e, #1a237e) padding-box, var(--run) border-box;
+  background-size: 14px 10px, 18px 12px, 100% 100%, 300% 100%; --tail: #1a237e; animation: ttlTwinkle 2s linear infinite, ttlGlow 2s ease-in-out infinite; }
+@keyframes ttlTwinkle { from { background-position: 0 0, 0 0, 0 0, 0% 0; } to { background-position: 14px 0, -18px 0, 0 0, 300% 0; } }
+.ttl.t-sao > i { animation: ttlSpin 3s linear infinite; }
+.t-vip { --bg: #e0f7fa; --ink: #006064; --run: linear-gradient(90deg, #00e5ff, #ffffff, #18ffff, #b388ff, #00e5ff); --glow: #18ffff; animation: ttlRun 1.6s linear infinite, ttlGlow 1.6s ease-in-out infinite; }
+.ttl.t-vip::after { animation: ttlShine 1.8s ease-in-out infinite; }
+.ttl.t-vip > i { animation: ttlBob 1s ease-in-out infinite; }
+
+/* 💬 Bong bóng chat của người có danh hiệu: cùng bộ màu & viền chạy */
+:where(.bubble.ttl-bub) { border: 2px solid transparent; color: var(--ink); background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--run) border-box; background-size: 100% 100%, 300% 100%; animation: ttlRun 3s linear infinite; font-weight: 800; }
+.bubble.ttl-bub::after { border-top-color: var(--tail, var(--bg)); }
+.bubble.ttl-bub.below::after { border-top-color: transparent; border-bottom-color: var(--tail, var(--bg)); }
+.bubble.ttl-bub .bub-ic { margin-right: 3px; }
+#chatLog .ttl-name { font-weight: 900; }
+
+/* ✨ Màn ra mắt khi người có danh hiệu vào phòng */
+.title-enter { position: fixed; left: 50%; top: 30%; z-index: 65; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 8px; transform: translate(-50%, -50%); }
+.title-enter .te-name { font-weight: 900; font-size: clamp(16px, 4.6vw, 22px); color: #fff; -webkit-text-stroke: 1px rgba(0,0,0,.25); text-shadow: 0 3px 8px rgba(0,0,0,.45); white-space: nowrap; }
+.title-enter .ttl { font-size: clamp(17px, 5vw, 24px); padding: 4px 16px 4px 10px; max-width: 92vw; }
+body[data-back="sakura"] .card.back, .card.back[data-back="sakura"] { background: #f8bbd0; background-image: radial-gradient(circle at 30% 30%, #fff 0 9%, transparent 10%), radial-gradient(circle at 70% 70%, #fff 0 9%, transparent 10%), radial-gradient(circle at 50% 50%, #f06292 0 6%, transparent 7%), repeating-linear-gradient(-45deg, #fce4ec 0 5px, #f8bbd0 5px 10px); }
+body[data-back="ocean"] .card.back, .card.back[data-back="ocean"] { background: #0288d1; background-image: repeating-radial-gradient(circle at 50% 120%, #4fc3f7 0 6px, #0288d1 6px 12px); }
+body[data-back="candy"] .card.back, .card.back[data-back="candy"] { background: #fff; background-image: repeating-linear-gradient(45deg, #ff80ab 0 6px, #fff 6px 12px, #80d8ff 12px 18px, #fff 18px 24px); }
+body[data-back="night"] .card.back, .card.back[data-back="night"] { background: #1a237e; background-image: radial-gradient(circle at 65% 30%, #fff59d 0 12%, transparent 13%), radial-gradient(circle at 72% 26%, #1a237e 0 11%, transparent 12%), radial-gradient(circle at 25% 70%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 40% 45%, #fff 0 1px, transparent 2px), radial-gradient(circle at 80% 80%, #fff 0 1.5px, transparent 2px); }
+body[data-back="neon"] .card.back, .card.back[data-back="neon"] { background: #0b0f24; background-image: linear-gradient(#00e5ff 1px, transparent 1px), linear-gradient(90deg, #ff4081 1px, transparent 1px); background-size: 10px 10px; box-shadow: inset 0 0 8px #00e5ff; }
+body[data-back="dragon"] .card.back, .card.back[data-back="dragon"] { background: #b71c1c; background-image: radial-gradient(circle at 50% 0, #ffd54f 0 30%, transparent 32%), radial-gradient(circle at 0 50%, #ffd54f 0 30%, transparent 32%); background-size: 12px 12px; box-shadow: 0 0 10px rgba(255,111,0,.7); }
+.fx-flash.ice { background: radial-gradient(circle, transparent 40%, rgba(129,212,250,.9)); }
+.fx-emo.ring.gold-ring { border-color: #ffd54f; box-shadow: 0 0 20px #ffd54f, inset 0 0 14px #fff59d; }
+.seat.talking { z-index: 12 !important; }

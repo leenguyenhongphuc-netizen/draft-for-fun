@@ -259,6 +259,32 @@ export function emote(emoji, pt) {
     case '💤':
       many(5, (i) => fly(['z', 'Z', 'z', 'Z', '💤'][i], pt, [{ transform: T(10, -40, 0.4), opacity: 0 }, { transform: T(30 + i * 12, -90 - i * 20, 1 + i * 0.15, 10), opacity: 1, offset: 0.5 }, { transform: T(40 + i * 16, -140 - i * 26, 1.2), opacity: 0 }], { cls: 'word', size: 22, dur: 1500, delay: i * 220 }));
       break;
+    case '🎂':
+      fly('HAPPY BIRTHDAY', pt, [{ transform: T(0, -110, 0.3), opacity: 0 }, { transform: T(0, -120, 1.1), opacity: 1, offset: 0.3 }, { transform: T(0, -140, 1), opacity: 0 }], { cls: 'word big', size: 18, dur: 1800, delay: 200 });
+      many(14, (i) => { const a = rnd(-Math.PI, 0); fly(['🎈', '🎉', '🕯️', '🎁'][i % 4], pt, [{ transform: T(0, -30, 0.3), opacity: 1 }, { transform: T(Math.cos(a) * 140, Math.sin(a) * 140 - 30, 1), opacity: 0 }], { size: 22, dur: 1300, delay: 150 + i * 40 }); });
+      break;
+    case '🥶':
+      many(16, (i) => fly(i % 2 ? '❄️' : '🧊', { x: pt.x + rnd(-130, 130), y: pt.y - 200 }, [{ transform: T(0, 0, 0.5, 0), opacity: 0 }, { transform: T(rnd(-20, 20), 120, 1, 90), opacity: 1, offset: 0.5 }, { transform: T(rnd(-40, 40), 230, 0.8, 200), opacity: 0 }], { size: 20, dur: 1600, delay: i * 70, ease: 'ease-in' }));
+      el('fx-flash ice').animate([{ opacity: 0 }, { opacity: 0.35 }, { opacity: 0 }], { duration: 900 }).onfinish = function () { this.effect.target.remove(); };
+      break;
+    case '🤯':
+      fly('💥', pt, [{ transform: T(0, -60, 0.3), opacity: 0 }, { transform: T(0, -60, 2.6), opacity: 1, offset: 0.35 }, { transform: T(0, -60, 3.2), opacity: 0 }], { size: 36, dur: 900, delay: 300 });
+      many(12, (i) => { const a = (i / 12) * Math.PI * 2; fly(['🧠', '💫', '⭐'][i % 3], pt, [{ transform: T(0, -60, 0.3), opacity: 1 }, { transform: T(Math.cos(a) * 130, Math.sin(a) * 130 - 60, 1, 200), opacity: 0 }], { size: 20, dur: 1000, delay: 350 }); });
+      break;
+    case '🍀':
+      many(12, (i) => { const x = rnd(-100, 100); fly(i % 3 ? '🍀' : '✨', pt, [{ transform: T(x * 0.2, -20, 0.3, 0), opacity: 0 }, { transform: T(x, -110, 1, 180), opacity: 1, offset: 0.5 }, { transform: T(x * 1.2, -170, 0.8, 360), opacity: 0 }], { size: 22, dur: 1600, delay: i * 90 }); });
+      break;
+    case '🎵':
+      many(10, (i) => { const x = (i % 2 ? 1 : -1) * rnd(20, 110); fly(['🎵', '🎶', '🎤'][i % 3], pt, [{ transform: T(0, -30, 0.3), opacity: 0 }, { transform: T(x * 0.5, -80, 1, -15), opacity: 1, offset: 0.4 }, { transform: T(x, -150, 1, 15), opacity: 0 }], { size: 22, dur: 1500, delay: i * 120, ease: 'ease-out' }); });
+      break;
+    case '🙏':
+      fly('', pt, [{ transform: T(0, -40, 0.4), opacity: 0 }, { transform: T(0, -40, 2.6), opacity: 0.8, offset: 0.4 }, { transform: T(0, -40, 3.4), opacity: 0 }], { cls: 'ring gold-ring', dur: 1300 });
+      fly('Năn nỉ mà 🥺', pt, [{ transform: T(0, -100, 0.3), opacity: 0 }, { transform: T(0, -110, 1.1), opacity: 1, offset: 0.3 }, { transform: T(0, -130, 1), opacity: 0 }], { cls: 'word', size: 18, dur: 1600, delay: 200 });
+      break;
+    case '🌈':
+      fly('🌈', pt, [{ transform: T(0, -60, 0.2), opacity: 0 }, { transform: T(0, -70, 3.4), opacity: 1, offset: 0.35 }, { transform: T(0, -80, 3.6), opacity: 0 }], { size: 36, dur: 1800 });
+      many(10, (i) => fly(['✨', '💖', '⭐'][i % 3], pt, [{ transform: T(rnd(-120, 120), rnd(-150, -40), 0), opacity: 0 }, { transform: T(rnd(-120, 120), rnd(-150, -40), 1.2, 90), opacity: 1 }, { transform: T(rnd(-120, 120), rnd(-150, -40), 0, 180), opacity: 0 }], { size: 18, dur: 900, delay: 300 + i * 80 }));
+      break;
     default:
       many(8, (i) => { const a = (i / 8) * Math.PI * 2; fly(emoji, pt, [{ transform: T(0, -30, 0.3), opacity: 1 }, { transform: T(Math.cos(a) * 90, Math.sin(a) * 90 - 30, 0.8), opacity: 0 }], { size: 18, dur: 900 }); });
   }
@@ -280,8 +306,30 @@ export function winFx(kind, name = '') {
   } else if (kind === 'rainbow') {
     fly('🌈', c, [{ transform: T(0, -20, 0.2), opacity: 0 }, { transform: T(0, -40, 5), opacity: 1, offset: 0.35 }, { transform: T(0, -40, 5.4), opacity: 1, offset: 0.8 }, { transform: T(0, -60, 5), opacity: 0 }], { size: 40, dur: 2800 });
     many(30, (i) => fly(['✨', '⭐', '💖', '💫'][i % 4], { x: rnd(0, W()), y: rnd(H() * 0.1, H() * 0.7) }, [{ transform: T(0, 0, 0, 0), opacity: 0 }, { transform: T(0, -10, 1.3, 90), opacity: 1 }, { transform: T(0, -30, 0, 180), opacity: 0 }], { size: 20, dur: 900, delay: 300 + i * 70 }));
+  } else if (kind === 'stars') {
+    many(14, (i) => fly('🌠', { x: rnd(W() * 0.3, W() * 1.1), y: rnd(-40, H() * 0.3) }, [{ transform: T(0, 0, 1.2), opacity: 0 }, { transform: T(-60, 50, 1.4), opacity: 1, offset: 0.2 }, { transform: T(-360 / K, 300 / K, 1), opacity: 0 }], { size: 30, dur: 1400, delay: i * 160, ease: 'ease-in' }));
+  } else if (kind === 'confetti') {
+    many(50, (i) => { const side = i % 2 ? 1 : -1; fly(['🎊', '🎉', '🟡', '🔴', '🔵', '🟢', '🟣'][i % 7], { x: side > 0 ? W() - 10 : 10, y: H() * 0.8 }, [{ transform: T(0, 0, 0.6), opacity: 1 }, { transform: T(-side * rnd(80, W() * 0.55) / K, -rnd(H() * 0.35, H() * 0.7) / K, 1, rnd(-360, 360)), opacity: 1, offset: 0.55 }, { transform: T(-side * rnd(120, W() * 0.7) / K, -rnd(0, H() * 0.2) / K, 0.8, rnd(-720, 720)), opacity: 0 }], { size: i % 7 > 1 ? 12 : 24, dur: 2200, delay: (i % 10) * 40, ease: 'cubic-bezier(.1,.7,.4,1)' }); });
+  } else if (kind === 'hearts') {
+    many(36, (i) => fly(['💖', '💕', '💗', '💘', '💓'][i % 5], { x: rnd(0, W()), y: -40 }, [{ transform: T(0, 0, 1, 0) }, { transform: T(rnd(-40, 40) / K, (H() * 0.5) / K, 1.1, rnd(-30, 30)), offset: 0.5 }, { transform: T(rnd(-60, 60) / K, (H() + 60) / K, 1, rnd(-30, 30)) }], { size: rnd(20, 34), dur: rnd(2000, 2800), delay: i * 60, ease: 'linear' }));
   } else if (kind === 'dragon') {
     fly('🐉', { x: -120, y: H() * 0.35 }, [{ transform: T(0, 0, 3) }, { transform: T((W() / 2 + 120) / K, -60, 3.6, -6), offset: 0.5 }, { transform: T((W() + 260) / K, 0, 3) }], { cls: 'gold', size: 44, dur: 2800, ease: 'ease-in-out' });
     many(24, (i) => fly(['🪙', '✨', '🔥'][i % 3], { x: (W() * i) / 24, y: H() * 0.35 + rnd(-40, 40) }, [{ transform: T(0, 0, 0), opacity: 0 }, { transform: T(0, 30, 1.3), opacity: 1 }, { transform: T(0, 160, 0.6), opacity: 0 }], { size: 22, dur: 1200, delay: (2800 * i) / 24 }));
+  }
+}
+
+// ---------- 🏷️ Màn ra mắt danh hiệu khi vào phòng ----------
+export function titleEnter(html, name, parts = ['✨']) {
+  K = Math.max(1, Math.min(1.5, Math.min(W(), H() * 1.3) / 480));
+  const box = document.createElement('div');
+  box.className = 'title-enter';
+  box.innerHTML = `<div class="te-name"></div>${html}`;
+  box.querySelector('.te-name').textContent = `✨ ${name} đã vào phòng`;
+  document.body.appendChild(box);
+  box.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.12)', opacity: 1, offset: 0.15 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.85 }, { transform: 'translate(-50%,-80%) scale(.9)', opacity: 0 }], { duration: 2600, easing: 'ease-out', fill: 'forwards' }).onfinish = () => box.remove();
+  const c = { x: W() / 2, y: H() * 0.3 };
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    fly(parts[i % parts.length], c, [{ transform: T(0, 0, 0.3), opacity: 0 }, { transform: T(Math.cos(a) * 60, Math.sin(a) * 40, 0.8), opacity: 1, offset: 0.2 }, { transform: T(Math.cos(a) * 170, Math.sin(a) * 110 + 40, 1.1, rnd(-90, 90)), opacity: 0 }], { size: 22, dur: 1500, delay: 150 + (i % 6) * 40 });
   }
 }
