@@ -1,5 +1,5 @@
 // Giao diện 🛍️ Cửa hàng: các gian hàng, mua / dùng đồ, mở hộp quà, tặng xu.
-import { CATS, ITEMS, ITEM, BOX_PRICE, roomItems } from './shop.js';
+import { CATS, ITEMS, ITEM, BOX_PRICE, roomItems, titleHTML } from './shop.js';
 import { avaHTML } from './ava.js';
 import { fmtN } from './fmt.js';
 
@@ -54,7 +54,8 @@ function card(x) {
   d.className = 'shop-item' + (has ? ' has' : '') + (using && x.cat !== 'emote' ? ' using' : '') + (x.rare ? ' rare' : '');
   const icon = x.cat === 'back' ? backPreview(x.key) : x.cat === 'acc' ? `<span class="si-ic">${avaHTML(ctx.getAvatar(), x.key)}</span>` : `<span class="si-ic">${x.icon}</span>`;
   d.innerHTML = `${x.rare ? '<span class="si-rare">✨ Hiếm</span>' : ''}${icon}<b class="si-name"></b><button class="btn si-btn"></button>`;
-  d.querySelector('.si-name').textContent = x.cat === 'title' ? `${x.icon} ${x.name}` : x.name;
+  if (x.cat === 'title') { d.querySelector('.si-ic').remove(); d.querySelector('.si-name').innerHTML = titleHTML(x.key); d.querySelector('.si-name').classList.add('si-title'); }
+  else d.querySelector('.si-name').textContent = x.name;
   const b = d.querySelector('.si-btn');
   if (!has) { b.textContent = `🪙 ${fmtN(x.price)}`; b.classList.add('pink'); b.disabled = ctx.getCoins() < x.price; b.onclick = () => buy(x); }
   else if (x.cat === 'emote') { b.textContent = '✅ Đã có'; b.classList.add('soft'); b.disabled = true; }

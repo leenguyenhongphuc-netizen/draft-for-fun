@@ -7,7 +7,7 @@ import { createNet } from './net.js';
 import * as audio from './audio.js';
 import * as fx from './fx.js';
 import { openShop, refreshShop, equipped } from './shopui.js';
-import { BASE_AVATARS, BASE_ACCS, BASE_EMOTES, ITEMS, TITLE } from './shop.js';
+import { BASE_AVATARS, BASE_ACCS, BASE_EMOTES, ITEMS, TITLE, titleHTML } from './shop.js';
 import { avaHTML } from './ava.js';
 import * as uiXiDach from './ui/xidach.js';
 import * as uiBaiCao from './ui/baicao.js';
@@ -203,10 +203,9 @@ function renderMeChip() {
   c.querySelector('.e').textContent = myAvatar;
   c.querySelector('.a').textContent = myAcc;
   c.querySelector('.n').textContent = myName || 'Bạn';
-  const t = TITLE(equipped(store).title || '');
   let tt = c.querySelector('.me-title');
   if (!tt) { tt = document.createElement('span'); tt.className = 'me-title'; c.querySelector('.who').appendChild(tt); }
-  tt.textContent = t ? `${t.icon} ${t.name}` : '';
+  tt.innerHTML = titleHTML(equipped(store).title || '');
 }
 function renderGameHero() {
   const g = GAMES[pickedGame];
@@ -454,8 +453,7 @@ function renderSeats() {
       ${p.id === s.hostId ? '<div class="host" title="Chủ phòng">👑</div>' : ''}
       ${active ? '<div class="timer"></div>' : ''}`;
     tag.querySelector('.nm').textContent = (p.isBot ? '🤖 ' : '') + p.name + (pos === 0 ? ' (bạn)' : '');
-    const ttl = p.cos && TITLE(p.cos.title || '');
-    if (ttl) { const t = document.createElement('div'); t.className = 'ttl'; t.textContent = `${ttl.icon} ${ttl.name}`; tag.querySelector('.nm').after(t); }
+    if (p.cos && TITLE(p.cos.title || '')) tag.querySelector('.nm').insertAdjacentHTML('afterend', `<div class="ttl-row">${titleHTML(p.cos.title)}</div>`);
     if (isHost && pos !== 0 && s.state !== 'playing') {
       const k = document.createElement('button');
       k.className = 'kick'; k.textContent = '✕'; k.title = 'Mời ra';
@@ -1368,7 +1366,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261129-2105';
+const APP_VERSION = '20261130-0055';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

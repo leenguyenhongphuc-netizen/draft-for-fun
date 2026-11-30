@@ -89,6 +89,11 @@ export const ALL_AVATARS = [...BASE_AVATARS, ...ITEMS.filter((x) => x.cat === 'a
 export const ALL_ACCS = [...BASE_ACCS, ...ITEMS.filter((x) => x.cat === 'acc').map((x) => x.key)];
 export const ALL_EMOTES = [...BASE_EMOTES, ...ITEMS.filter((x) => x.cat === 'emote').map((x) => x.key)];
 export const TITLE = (k) => ITEM['title:' + k];
+/** Danh hiệu có hiệu ứng riêng (chuỗi HTML an toàn: chữ lấy từ danh mục cố định) */
+export function titleHTML(k) {
+  const t = TITLE(k);
+  return t ? `<span class="ttl t-${t.key}"><i>${t.icon}</i><span>${t.name}</span></span>` : '';
+}
 
 /** Giá phòng riêng theo theme (phòng "sang" đắt hơn) */
 export function roomItems(themes) {
