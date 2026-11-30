@@ -45,7 +45,7 @@ function buy(x, after) {
   });
 }
 
-function backPreview(key) { return `<div class="card back shop-back" data-back="${key}"></div>`; }
+function backPreview(key) { return `<div class="card back shop-back" data-preview data-back="${key}"></div>`; }
 
 function card(x) {
   const has = data().owned.includes(x.id);
