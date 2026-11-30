@@ -1323,3 +1323,6 @@ body[data-back="dragon"] .card.back, .card.back[data-back="dragon"] { background
 .fx-flash.ice { background: radial-gradient(circle, transparent 40%, rgba(129,212,250,.9)); }
 .fx-emo.ring.gold-ring { border-color: #ffd54f; box-shadow: 0 0 20px #ffd54f, inset 0 0 14px #fff59d; }
 .seat.talking { z-index: 12 !important; }
+/* Nút trong thẻ cửa hàng: không bao giờ tràn ra ngoài thẻ */
+.si-btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; min-width: 0; }
+.shop-item { min-width: 0; overflow: hidden; }

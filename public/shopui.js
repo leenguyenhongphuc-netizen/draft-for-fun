@@ -59,7 +59,7 @@ function card(x) {
   const b = d.querySelector('.si-btn');
   if (!has) { b.textContent = `🪙 ${fmtN(x.price)}`; b.classList.add('pink'); b.disabled = ctx.getCoins() < x.price; b.onclick = () => buy(x); }
   else if (x.cat === 'emote') { b.textContent = '✅ Đã có'; b.classList.add('soft'); b.disabled = true; }
-  else if (using) { b.textContent = '✔️ Đang dùng · Bỏ'; b.classList.add('mint'); b.onclick = () => { use(x, false); ctx.sfx.deselect(); render(); }; }
+  else if (using) { b.textContent = '✔️ Đang dùng'; b.title = 'Chạm để bỏ dùng'; b.classList.add('mint'); b.onclick = () => { use(x, false); ctx.sfx.deselect(); render(); }; }
   else { b.textContent = 'Dùng'; b.classList.add('soft'); b.onclick = () => { use(x, true); ctx.sfx.pop(); render(); }; }
   return d;
 }
