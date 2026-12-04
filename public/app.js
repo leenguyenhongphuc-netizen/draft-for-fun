@@ -253,6 +253,13 @@ function openThrow(emoji) {
   box.className = 'throw-pick';
   box.innerHTML = `<div class="thp-title">Ném ${emoji} vào ai?</div><div class="thp-list"></div><button class="thp-x">Thôi</button>`;
   const list = box.querySelector('.thp-list');
+  if (others.length > 1) {
+    const all = document.createElement('button');
+    all.className = 'thp-p thp-all';
+    all.innerHTML = '<span class="thp-av">🎯</span><b>Ném hết</b>';
+    all.onclick = () => { socket.emit('emote', { emoji, all: true, throw: true }); box.remove(); sfx.pop(); };
+    list.appendChild(all);
+  }
   others.forEach(([p, s]) => {
     const b = document.createElement('button');
     b.className = 'thp-p';
@@ -1057,9 +1064,13 @@ function onEvent(ev) {
     case 'emote': {
       // Ném emoji đã mua: bay vào người nhận rồi có hiệu ứng riêng
       if (ev.throw && ev.target != null && state.seats[ev.target]) {
-        fx.throwEmo(ev.emoji, seatPoint(ev.seat), seatPoint(ev.target));
+        const targets = ev.targets && ev.targets.length ? ev.targets : [ev.target];
+        targets.forEach((tg, k) => {
+          if (tg == null || !state.seats[tg]) return;
+          setTimeout(() => fx.throwEmo(ev.emoji, seatPoint(ev.seat), seatPoint(tg)), k * 160);
+        });
         (THROW_SFX[ev.emoji] || (() => sfx.bigCombo()))();
-        if (ev.target === state.mySeat) toast(`${nameOf(ev.seat)} vừa ném ${ev.emoji} vào bạn!`);
+        if (targets.includes(state.mySeat)) toast(`${nameOf(ev.seat)} vừa ném ${ev.emoji} vào bạn!`);
         break;
       }
       const name = state.seats[ev.seat] ? state.seats[ev.seat].name : '';
@@ -1445,7 +1456,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261204-1337';
+const APP_VERSION = '20261204-1339';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

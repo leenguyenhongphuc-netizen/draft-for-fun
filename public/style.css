@@ -1387,3 +1387,4 @@ body[data-scene="dicebet"] #board.dicebet.boat { left: 0; right: 0; transform: n
 .bt-paddle { border: 0; border-radius: 26px; background: linear-gradient(180deg, #5ee0ff, #1c9bd6); color: #fff; font-size: clamp(24px, 7vw, 34px); font-weight: 900; text-shadow: 0 3px 0 rgba(0,0,0,.25); box-shadow: 0 8px 0 #0f6fa3, 0 10px 18px rgba(0,0,0,.3); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; font-family: inherit; }
 .bt-paddle:active { transform: translateY(6px); box-shadow: 0 2px 0 #0f6fa3; }
 .bt-cv { touch-action: none; }
+.thp-p.thp-all { background: linear-gradient(180deg, #fff3c4, #ffd54f); border-color: #ffb300; }

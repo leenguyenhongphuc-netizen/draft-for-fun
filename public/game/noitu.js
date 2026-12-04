@@ -14,8 +14,10 @@ const BOT_MIN = 2500, BOT_RANGE = 3000;
 export function norm(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
 }
-const syl = (w) => w.trim().split(/\s+/);
-export const firstSyl = (w) => norm(syl(w)[0]);
+// Chữ (âm tiết) được so khớp NGUYÊN VẸN, có dấu: 'viên' khác 'viện', 'thư' khác 'thụ'
+const exact = (s) => String(s || '').toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
+const syl = (w) => exact(w).split(' ');
+export const firstSyl = (w) => syl(w)[0];
 export const lastSyl = (w) => { const a = syl(w); return a[a.length - 1]; };
 
 /** Kiểm tra một từ người chơi nói. Trả về lỗi (chuỗi) hoặc null nếu hợp lệ. */
@@ -27,7 +29,7 @@ export function checkWord(text, need, used) {
   if (parts.length < 2) return 'Phải có ít nhất 2 chữ nha (ví dụ: con cá)';
   if (parts.length > 4) return 'Tối đa 4 chữ thôi nha';
   if (!parts.every((p) => /^\p{L}+$/u.test(p))) return 'Chỉ gõ chữ cái thôi nha';
-  if (norm(parts[0]) !== norm(need)) return `Từ phải bắt đầu bằng "${need}" nha`;
+  if (exact(parts[0]) !== exact(need)) return `Từ phải bắt đầu bằng "${need}" (đúng dấu) nha`;
   if (used.has(norm(t))) return 'Từ này đã có rồi, nghĩ từ khác nha';
   return null;
 }
@@ -70,7 +72,7 @@ export class NoiTuRoom extends BaseRoom {
     const g = this.g;
     if (g.phase !== 'turn' || g.turn !== seat) return;
     const used = this.usedSet();
-    const opts = WORDS.filter((w) => firstSyl(w) === norm(g.need) && !used.has(norm(w)));
+    const opts = WORDS.filter((w) => firstSyl(w) === exact(g.need) && !used.has(norm(w)));
     if (!opts.length) return this.lose(seat, 'bí từ rồi 😵');
     this.accept(seat, opts[Math.floor(Math.random() * opts.length)]);
   }

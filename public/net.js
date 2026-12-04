@@ -280,7 +280,9 @@ export function createNet(playerId) {
         if (seat < 0) return;
         // Emoji đã mua có thể ném vào 1 người trong phòng (người nhận phải là ghế khác đang có người)
         const t = Number.isInteger(p.target) && p.target !== seat && room.seats[p.target] ? p.target : null;
-        hostHooks.emitEvent(room, { kind: 'emote', seat, emoji: clean(p.emoji, 8), target: t, throw: !!(p.throw && t != null) });
+        // 🎯 Ném hết: ném vào tất cả người khác đang có mặt
+        const all = p.all && p.throw ? room.seats.map((x, k) => (x && k !== seat ? k : -1)).filter((k) => k >= 0) : null;
+        hostHooks.emitEvent(room, { kind: 'emote', seat, emoji: clean(p.emoji, 8), target: t, targets: all, throw: !!(p.throw && (t != null || (all && all.length))) });
         return;
       }
     }

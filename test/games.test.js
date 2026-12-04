@@ -286,9 +286,12 @@ import { WORDS } from '../public/game/noitu-data.js';
 test('nối từ: luật kiểm tra từ', () => {
   const used = new Set([norm('con cá')]);
   assert.equal(checkWord('cá vàng', 'cá', used), null);
-  assert.equal(checkWord('ca vang', 'cá', used), null);          // không dấu vẫn được
-  assert.equal(checkWord('cà phê', 'cá', used), null);            // khác dấu nhưng cùng âm: được
+  assert.ok(checkWord('ca vang', 'cá', used));                    // thiếu dấu: không được
+  assert.ok(checkWord('cà phê', 'cá', used));                     // khác dấu: không được
   assert.ok(checkWord('bò vàng', 'cá', used));                    // sai chữ đầu
+  assert.equal(checkWord('thư viện', 'thư', used), null);
+  assert.ok(checkWord('thụ động', 'thư', used));                  // 'thụ' ≠ 'thư'
+  assert.ok(checkWord('viện bảo', 'viên', used));                 // 'viện' ≠ 'viên'
   assert.ok(checkWord('con cá', 'con', used));                    // đã dùng
   assert.ok(checkWord('cá', 'cá', used));                         // thiếu chữ
   assert.ok(checkWord('cá vàng1', 'cá', used));                   // có số
