@@ -37,7 +37,14 @@ function labelSprite(text, mine) {
   sp.scale.set(2.8, 0.7, 1); sp.renderOrder = 10;
   return sp;
 }
-const puffTex = () => (mats.puffTex ||= canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
+const puffTex = () => (mats.puffTex ||= canvasTex(128, 128, (g) => {
+  // Đám khói: vài cục tròn mềm chồng nhau, viền hơi xám cho có khối
+  [[64, 70, 40], [38, 74, 28], [92, 72, 30], [54, 46, 26], [80, 48, 24]].forEach(([x, y, r]) => {
+    const gr = g.createRadialGradient(x, y, r * 0.15, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.6, 'rgba(235,242,250,0.7)'); gr.addColorStop(1, 'rgba(220,230,240,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  });
+}));
 
 // ---------- Heo 3D (mặt hướng +X) ----------
 function makePig(tint) {
@@ -110,7 +117,9 @@ function buildCourse(scene, C) {
   const grp = new THREE.Group();
   const R = rngf(C.seed * 3 + 1);
   scene.background = col(M.sky);
-  scene.fog = new THREE.Fog(col(M.fog), 40, M.theme === 'swamp' ? 120 : 210);
+  const night = M.theme === 'swamp';
+  scene.fog = new THREE.Fog(col(M.fog), night ? 60 : 40, night ? 190 : 210);
+  if (S.hemi) { S.hemi.intensity = night ? 2.1 : 1.1; S.hemi.color.set(night ? 0xbfd0ff : 0xffffff); S.sun.intensity = night ? 1.6 : 1.2; S.sun.color.set(night ? 0xcad8ff : 0xffffff); S.lantern.visible = night; }
   const ribbon = (l1, l2, y, material, step = 2, vscale = 1 / 6) => {
     const pos = [], uv = [], idx = [];
     const cnt = Math.floor(C.total / step);
@@ -144,7 +153,7 @@ function buildCourse(scene, C) {
     });
   }
   if (M.theme === 'swamp') { // đom đóm
-    for (let k = 0; k < 40; k++) { const p = C.at(R() * C.total, (R() * 2 - 1) * (half + 14)); const f = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), new THREE.MeshBasicMaterial({ color: 0xd8ff7a })); f.position.set(p.x, 1 + R() * 4, -p.y); f.userData.fly = R() * 6; grp.add(f); }
+    for (let k = 0; k < 70; k++) { const p = C.at(R() * C.total, (R() * 2 - 1) * (half + 14)); const f = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xe8ff8a })); f.position.set(p.x, 1 + R() * 4, -p.y); f.userData.fly = R() * 6; const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0xd8ff7a, transparent: true, opacity: 0.55, depthWrite: false })); halo.scale.setScalar(2.2); f.add(halo); grp.add(f); }
   }
   // Cổng checkpoint + vạch đích
   const gate = (s, color, label, checker) => {
@@ -210,15 +219,16 @@ function initThree() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.5, 600);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa88, 1.1));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa88, 1.1); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(40, 80, 30); scene.add(sun);
   const raft = new THREE.Group();
   const tube = new THREE.Mesh(new THREE.TorusGeometry(RR - 0.5, 0.55, 12, 36), new THREE.MeshLambertMaterial({ color: 0xff8a50 })); tube.rotation.x = Math.PI / 2; tube.position.y = 0.4; raft.add(tube);
   for (let k = 0; k < 12; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.58, 8, 6), new THREE.MeshLambertMaterial({ color: k % 2 ? 0xffffff : 0xff5252 })); const a = (k / 12) * Math.PI * 2; b.position.set(Math.cos(a) * (RR - 0.5), 0.4, Math.sin(a) * (RR - 0.5)); b.scale.set(0.85, 0.55, 0.85); raft.add(b); }
+  const lantern = new THREE.PointLight(0xfff0b0, 90, 40, 1.6); lantern.position.set(0, 4, 0); lantern.visible = false; raft.add(lantern);
   scene.add(raft);
   const spr = [];
-  for (let k = 0; k < 48; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), transparent: true, depthWrite: false })); s.visible = false; s.userData = { life: 0, max: 1, v: new THREE.Vector3() }; scene.add(s); spr.push(s); }
-  S = { renderer, scene, camera, raft, pigs: [], labels: [], spr, course: null, C: null, key: '', cam: { x: 0, y: 0, ang: 0, init: false }, lastT: performance.now(), prevPuff: [], mark: null };
+  for (let k = 0; k < 90; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), transparent: true, depthWrite: false })); s.visible = false; s.userData = { life: 0, max: 1, v: new THREE.Vector3() }; scene.add(s); spr.push(s); }
+  S = { hemi, sun, lantern, renderer, scene, camera, raft, pigs: [], labels: [], spr, course: null, C: null, key: '', cam: { x: 0, y: 0, ang: 0, init: false }, lastT: performance.now(), prevPuff: [], mark: null };
 }
 
 function setupCourse(ht) {
@@ -324,7 +334,8 @@ function update(now, dt) {
   S.spr.forEach((sp) => {
     const u = sp.userData; if (u.life <= 0) { sp.visible = false; return; }
     u.life -= dt; const k = Math.max(0, u.life / u.max);
-    sp.position.addScaledVector(u.v, dt); sp.scale.setScalar(0.7 + (1 - k) * 1.8); sp.material.opacity = k * 0.7;
+    u.v.multiplyScalar(1 - dt * 2.2); sp.position.addScaledVector(u.v, dt);
+    sp.scale.setScalar((u.base || 0.6) + (1 - k) * 1.3); sp.material.opacity = Math.min(0.85, k * 1.1);
   });
   S.course.obsMeshes.forEach((m, k) => {
     const o = C.obs[k], p = obsPos(C, o, el);
@@ -362,11 +373,16 @@ function spawnPuff(pig, i, th) {
   const wp = new THREE.Vector3(); pig.getWorldPosition(wp);
   const b = blowAngle(i, live.ht.n, th);
   const dir = new THREE.Vector3(Math.cos(b), 0, -Math.sin(b));
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < 6; k++) {
     const sp = S.spr.find((q) => q.userData.life <= 0); if (!sp) return;
-    sp.visible = true; sp.position.copy(wp).addScaledVector(dir, 1.1 + k * 0.15); sp.position.y += 1.1;
-    sp.userData.v.copy(dir).multiplyScalar(7 + Math.random() * 3); sp.userData.v.x += (Math.random() - 0.5) * 2; sp.userData.v.z += (Math.random() - 0.5) * 2;
-    sp.userData.life = sp.userData.max = 0.5 + Math.random() * 0.2; sp.scale.setScalar(0.7); sp.material.opacity = 0.7;
+    const side = (Math.random() - 0.5) * 1.2;
+    sp.visible = true;
+    sp.position.copy(wp).addScaledVector(dir, 1.0 + k * 0.25); sp.position.y += 1.15;
+    const u = sp.userData;
+    u.v.copy(dir).multiplyScalar(5 + Math.random() * 3);
+    u.v.x += -dir.z * side * 3; u.v.z += dir.x * side * 3; u.v.y = 0.8 + Math.random() * 1.2;     // tản ra hai bên và bay lên nhẹ
+    u.life = u.max = 0.55 + Math.random() * 0.3; u.base = 0.5 + k * 0.1;
+    sp.material.rotation = Math.random() * 6.28; sp.scale.setScalar(u.base); sp.material.opacity = 0.9;
   }
 }
 
