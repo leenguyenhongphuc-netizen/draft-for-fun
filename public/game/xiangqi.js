@@ -203,8 +203,8 @@ export class XiangqiRoom extends BaseRoom {
     if (n.cap) g.cap[s].push(n.cap);
     g.st = n; g.last = [m.f, m.t]; g.n++;
     const check = inCheck(n);
-    this.hooks.emitEvent(this, { kind: 'xq', what: 'move', seat: s, cap: !!n.cap, check });
     const stt = status(n);
+    this.hooks.emitEvent(this, { kind: 'xq', what: 'move', seat: s, to: m.t, cap: !!n.cap, big: n.cap ? n.cap.toUpperCase() : '', check, mate: stt === 'mate' });
     if (stt === 'mate') return this.end(s, check ? 'Chiếu bí! 🎉' : 'Đối thủ hết nước đi! 🎉', check ? 'Bị chiếu bí' : 'Hết nước đi');
     if (stt === 'draw') return this.end(null, 'Hoà: 60 nước không ăn quân 🤝');
     this.beginTurn();

@@ -241,7 +241,7 @@ export class ChessRoom extends BaseRoom {
     g.st = n; g.last = [m.f, m.t]; g.hist.push(posKey(n));
     g.san.push(sqName(m.f) + sqName(m.t) + (m.p || ''));
     const stt = status(n, g.hist);
-    this.hooks.emitEvent(this, { kind: 'ch', what: 'move', seat: s, cap: !!n.cap, check: inCheck(n), castle: !!m.cs, promo: !!m.p });
+    this.hooks.emitEvent(this, { kind: 'ch', what: 'move', seat: s, to: m.t, cap: !!n.cap, big: n.cap ? n.cap.toUpperCase() : '', check: inCheck(n), mate: stt === 'mate', castle: !!m.cs, promo: !!m.p });
     if (stt === 'mate') return this.end(s, WHY.mate, 'Bị chiếu hết');
     if (stt) return this.end(null, WHY[stt]);
     this.beginTurn();

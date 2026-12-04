@@ -1,6 +1,7 @@
 // Giao diện 🀄 Cờ Tướng: bàn 9×10 có sông, cung, quân tròn chữ Hán. Chạm quân để thấy nước đi, chạm điểm đến để đi.
 // Bên dưới là bên của bạn (quân Đen thì bàn tự quay 180°).
 import { avaHTML } from '../ava.js';
+import { burst, shake, banner } from './boardfx.js';
 const CH = { K: '帥', A: '仕', E: '相', R: '俥', C: '炮', H: '傌', P: '兵', k: '將', a: '士', e: '象', r: '車', c: '砲', h: '馬', p: '卒' };
 let ui = null, cur = null, sel = -1;
 const red = (p) => p === p.toUpperCase();
@@ -39,7 +40,7 @@ const sqOf = (k) => (flipped() ? 89 - k : k);
 function onTap(ctx, k) {
   const s = cur, xq = s.xq, sq = sqOf(k);
   if (s.state !== 'playing' || s.turn !== s.mySeat) { if (s.state === 'playing') ctx.toast('Chưa tới lượt bạn nha ⏳'); return; }
-  if (sel >= 0 && (xq.moves[sel] || []).includes(sq)) { ctx.sfx.select(); ctx.socket.emit('act', { a: 'move', from: sel, to: sq }); sel = -1; draw(); return; }
+  if (sel >= 0 && (xq.moves[sel] || []).includes(sq)) { ctx.socket.emit('act', { a: 'move', from: sel, to: sq }); sel = -1; draw(); return; }
   sel = xq.moves[sq] ? (sel === sq ? -1 : sq) : -1;
   if (sel >= 0) ctx.sfx.select();
   draw();
@@ -54,6 +55,7 @@ function draw() {
     if (sq === sel) cls += ' sel';
     if (xq.last && (sq === xq.last[0] || sq === xq.last[1])) cls += ' last';
     if (sq === xq.check) cls += ' chk';
+    if (ui.land && ui.land.sq === sq && performance.now() - ui.land.t < 600) cls += ' land' + (ui.land.cap ? ' hit' : '');
     if (sel >= 0 && (xq.moves[sel] || []).includes(sq)) cls += p ? ' cap' : ' dot';
     if (b.className !== cls) b.className = cls;
     const t = p ? CH[p] : '';
@@ -94,10 +96,16 @@ export function render(s, prev, ctx) {
 
 export function onEvent(ev, ctx) {
   if (ev.kind !== 'xq') return;
-  if (ev.what === 'move') {
-    if (ev.seat !== ctx.mySeat()) (ev.cap ? ctx.sfx.pop : ctx.sfx.select)();
-    else if (ev.cap) ctx.sfx.pop();
-    if (ev.check) ctx.toast('🀄 Chiếu tướng!');
+  if (ev.what === 'move' && ui && cur && cur.xq) {
+    const k = flipped() ? 89 - ev.to : ev.to, x = ((k % 9) + 0.5) / 9 * 100, y = (((k / 9) | 0) + 0.5) / 10 * 100;
+    ui.land = { sq: ev.to, t: performance.now(), cap: ev.cap };
+    const wrap = ui.board.querySelector('.xq-wrap'), layer = ui.layer;
+    const big = ev.big === 'R' || ev.big === 'C' || ev.big === 'H';
+    if (ev.mate) { ctx.sfx.slam(1.3); setTimeout(ctx.sfx.gong, 160); burst(layer, x, y, 'mate', 1); shake(wrap, true); banner(wrap, 'CHIẾU BÍ!', true); }
+    else if (ev.check) { ctx.sfx.slam(ev.cap ? 1 : 0.6); setTimeout(ctx.sfx.checkAlarm, 120); if (ev.cap) burst(layer, x, y, 'capture', 1); shake(wrap, true); banner(wrap, 'CHIẾU TƯỚNG!'); }
+    else if (ev.cap) { ctx.sfx.slam(big ? 1.2 : 0.8); burst(layer, x, y, 'capture', big ? 1.4 : 1); shake(wrap, big); }
+    else ctx.sfx.tock();
+    draw();
   }
   if (ev.what === 'start') ctx.toast(`${ctx.nameOf(ev.red)} cầm quân Đỏ, đi trước 🔴`);
   if (ev.what === 'end') {

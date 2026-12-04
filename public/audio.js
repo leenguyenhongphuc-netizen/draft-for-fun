@@ -525,6 +525,25 @@ export const sfx = {
     const t = now();
     for (let i = 0; i < 6; i++) noise(sfxBus, t + i * 0.05, 0.03, { vol: 0.12, freq: 3000 + Math.random() * 1500, type: 'bandpass', q: 3 });
   },
+  // Cờ: đặt quân "cộp", ăn quân "đùng", chiếu "tít tít tít", chiếu hết "boong"
+  tock() { if (!ok()) return; const t = now(); tone(sfxBus, 330, t, 0.07, { vol: 0.2, glide: 0.6 }); noise(sfxBus, t, 0.04, { vol: 0.18, freq: 1800, type: 'bandpass', q: 1.5 }); },
+  slam(power = 1) {
+    if (!ok()) return; const t = now();
+    tone(sfxBus, 150, t, 0.32, { vol: 0.5 * power, glide: 0.3, release: 0.25 });
+    tone(sfxBus, 62, t, 0.45, { vol: 0.55 * power, glide: 0.5, release: 0.35 });
+    noise(sfxBus, t, 0.22, { vol: 0.4 * power, freq: 900, type: 'lowpass', q: 0.8 });
+    noise(sfxBus, t, 0.05, { vol: 0.35 * power, freq: 3500, type: 'highpass' });
+  },
+  checkAlarm() {
+    if (!ok()) return; const t = now();
+    for (let i = 0; i < 4; i++) tone(sfxBus, i % 2 ? 740 : 990, t + i * 0.11, 0.1, { type: 'square', vol: 0.12, cutoff: 3500 });
+    tone(sfxBus, 90, t, 0.3, { vol: 0.35, glide: 0.5 });
+  },
+  gong() {
+    if (!ok()) return; const t = now();
+    tone(sfxBus, 98, t, 1.4, { vol: 0.5, release: 1.2 }); tone(sfxBus, 147, t, 1.2, { vol: 0.3, release: 1 }); tone(sfxBus, 55, t, 1.5, { vol: 0.5, glide: 0.8, release: 1.3 });
+    noise(sfxBus, t, 0.5, { vol: 0.35, freq: 700, type: 'lowpass' });
+  },
   // Tiếng "bẹt bẹt" kiểu đánh rắm: sóng răng cưa trầm trượt xuống + rung nhanh (flutter) + chút hơi
   fart(vol = 1, pitch = 1) {
     if (!ok()) return;

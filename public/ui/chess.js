@@ -1,15 +1,16 @@
 // Giao diện ♟️ Cờ Vua: bàn 8×8 màu kẹo, chạm quân để thấy các ô đi được, chạm ô đích để đi.
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
+import { burst, shake, banner } from './boardfx.js';
 const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
 const TXT = '︎';                       // ép hiện chữ thay vì emoji trên iPhone
-let ui = null, cur = null, sel = -1, promo = null;
+let ui = null, cur = null, sel = -1, promo = null, curCtx = null;
 const white = (p) => p === p.toUpperCase();
 
 export function reset() { ui = null; sel = -1; promo = null; }
 
 function build(board, ctx) {
-  board.innerHTML = `<div class="ch-players"></div><div class="ch-wrap"><div class="ch-grid"></div><div class="ch-promo hidden"></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
+  board.innerHTML = `<div class="ch-players"></div><div class="ch-wrap"><div class="ch-grid"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
   const grid = board.querySelector('.ch-grid'), cells = [];
   for (let k = 0; k < 64; k++) { const c = document.createElement('button'); c.className = 'ch-sq'; c.dataset.k = k; grid.appendChild(c); cells.push(c); }
   grid.addEventListener('click', (e) => {
@@ -30,7 +31,7 @@ function onTap(ctx, k) {
   if (sel >= 0 && (ch.moves[sel] || []).includes(sq)) {
     const p = ch.b[sel];
     if (p && p.toUpperCase() === 'P' && (sq >> 3 === 0 || sq >> 3 === 7)) { promo = { from: sel, to: sq }; sel = -1; draw(ctx); return; }
-    ctx.sfx.select(); ctx.socket.emit('act', { a: 'move', from: sel, to: sq }); sel = -1; draw(ctx); return;
+    ctx.socket.emit('act', { a: 'move', from: sel, to: sq }); sel = -1; draw(ctx); return;
   }
   sel = ch.moves[sq] ? (sel === sq ? -1 : sq) : -1;
   if (sel >= 0) ctx.sfx.select();
@@ -45,6 +46,7 @@ function draw(ctx) {
     if (sq === sel) cls += ' sel';
     if (ch.last && (sq === ch.last[0] || sq === ch.last[1])) cls += ' last';
     if (sq === ch.check) cls += ' chk';
+    if (ui.land && ui.land.sq === sq && performance.now() - ui.land.t < 600) cls += ' land' + (ui.land.cap ? ' hit' : '');
     if (sel >= 0 && (ch.moves[sel] || []).includes(sq)) cls += p ? ' cap' : ' dot';
     if (c.className !== cls) c.className = cls;
     const html = p ? `<i class="pc ${white(p) ? 'w' : 'b'}">${GLYPH[p.toUpperCase()]}${TXT}</i>` : '';
@@ -61,7 +63,7 @@ function draw(ctx) {
 export function render(s, prev, ctx) {
   const board = ctx.$('#board');
   const ch = s.ch;
-  cur = s;
+  cur = s; curCtx = ctx;
   if (!ch) { board.className = 'hidden'; board.innerHTML = ''; ui = null; ctx.banner('', false); return; }
   board.className = 'chess';
   if (!ui || !board.contains(ui.grid)) ui = build(board, ctx);
@@ -95,10 +97,16 @@ export function render(s, prev, ctx) {
 
 export function onEvent(ev, ctx) {
   if (ev.kind !== 'ch') return;
-  if (ev.what === 'move') {
-    if (ev.seat !== ctx.mySeat()) (ev.cap ? ctx.sfx.pop : ctx.sfx.select)();
-    else if (ev.cap) ctx.sfx.pop();
-    if (ev.check) { ctx.toast('♚ Chiếu!'); ctx.sfx.lose && ev.seat !== ctx.mySeat() && ctx.sfx.deselect(); }
+  if (ev.what === 'move' && ui && cur && cur.ch) {
+    const k = flipped() ? 63 - ev.to : ev.to, x = ((k & 7) + 0.5) / 8 * 100, y = ((k >> 3) + 0.5) / 8 * 100;
+    ui.land = { sq: ev.to, t: performance.now(), cap: ev.cap };
+    const wrap = ui.board.querySelector('.ch-wrap'), layer = ui.board.querySelector('.ch-fx');
+    if (ev.mate) { ctx.sfx.slam(1.3); setTimeout(ctx.sfx.gong, 160); burst(layer, x, y, 'mate', 1); shake(wrap, true); banner(wrap, 'CHIẾU HẾT!', true); }
+    else if (ev.check) { ctx.sfx.slam(ev.cap ? 1 : 0.6); setTimeout(ctx.sfx.checkAlarm, 120); if (ev.cap) burst(layer, x, y, 'capture', 1); shake(wrap, true); banner(wrap, 'CHIẾU!'); }
+    else if (ev.cap) { ctx.sfx.slam(ev.big === 'Q' ? 1.3 : ev.big === 'P' ? 0.7 : 1); burst(layer, x, y, 'capture', ev.big === 'Q' ? 1.5 : 1); shake(wrap, ev.big === 'Q' || ev.big === 'R'); }
+    else ctx.sfx.tock();
+    if (ev.promo) { ctx.toast('👑 Phong cấp!'); setTimeout(ctx.sfx.coin, 200); }
+    draw(ctx);
   }
   if (ev.what === 'start') ctx.toast(`${ctx.nameOf(ev.white)} cầm quân trắng, đi trước ⚪`);
   if (ev.what === 'end') {
