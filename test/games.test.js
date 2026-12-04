@@ -352,7 +352,7 @@ test('phao heo: bot cả đội đi hết hành trình, thắng thì tự sang h
     if (r.results && r.results[0].rank === 1) { ok++; assert.equal(r.settings.hippoMap, 1); }
     r.destroy();
   }
-  assert.ok(ok >= 3, `bot về đích ${ok}/${N}`);
+  assert.ok(ok >= 2, `bot về đích ${ok}/${N}`);
 });
 test('phao heo: hành trình cuối thắng thì không vượt quá', () => {
   const r = new HippoRoom({ code: 'H', name: 'h', theme: 'candy', isPublic: false, hooks: hooks() });

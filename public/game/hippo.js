@@ -9,6 +9,9 @@ import { BaseRoom } from './base.js';
 export const TICK = 50;
 export const COUNT_MS = 3500;       // thời gian chờ cơ bản; mỗi chú heo nhảy lên phao thêm 1 giây
 export const countMs = (n) => COUNT_MS + n * 1000;
+const WSCALE = 0.8;               // sông hẹp lại cho phải bẻ lái liên tục
+const CSCALE = 1.5;                // khúc cua gắt hơn
+const SPIKE_PENALTY = 6;           // dính gai: mất 6 giây
 export const START_S = 16;          // phao xuất phát cách đầu sông 16m (phía sau là cầu tàu cho heo nhảy lên phao)
 export const RR = 2.0;             // bán kính phao (mét)
 export const PUFF_S = 0.26;        // một lần xì kéo dài (giây)
@@ -25,25 +28,25 @@ const OMEGA_MAX = 3.2;
 // spacing: khoảng cách vật cản · gateP: xác suất có cổng hẹp · moveP: vật cản đung đưa · whirl: số xoáy nước
 // cur: số đoạn dòng chảy · drag: nước cản (băng thì trơn). L/time/whirl/cur là số GỐC của cả vùng, hành trình sẽ nhân theo hệ số f.
 export const BIOMES = [
-  { id: 'xuan', icon: '🌊', name: 'Sông Xuân', theme: 'river', stars: 1, L: 300, W: 20, time: 110, curve: 0.012, spacing: 38, gateP: 0, moveP: 0, whirl: 0, cur: 1, drag: 0.4, types: ['rock', 'log'],
+  { id: 'xuan', icon: '🌊', name: 'Sông Xuân', theme: 'river', stars: 1, L: 300, W: 20, time: 110, curve: 0.012, spacing: 38, gateP: 0, moveP: 0, whirl: 0, cur: 1, drag: 0.4, types: ['rock', 'log', 'spike'],
     sky: '#a8e0ff', water: '#3bb7f0', bank: '#79cf70', fog: '#cfeeff' },
-  { id: 'tre', icon: '🎋', name: 'Rừng Tre', theme: 'bamboo', stars: 2, L: 360, W: 17, time: 120, curve: 0.022, spacing: 32, gateP: 0.18, moveP: 0.1, whirl: 0, cur: 1, drag: 0.4, types: ['log', 'rock', 'log'],
+  { id: 'tre', icon: '🎋', name: 'Rừng Tre', theme: 'bamboo', stars: 2, L: 360, W: 17, time: 120, curve: 0.022, spacing: 32, gateP: 0.18, moveP: 0.1, whirl: 0, cur: 1, drag: 0.4, types: ['log', 'rock', 'spike'],
     sky: '#c8f0c0', water: '#38b59a', bank: '#5fae52', fog: '#dff7d6' },
-  { id: 'sen', icon: '🪷', name: 'Hồ Sen', theme: 'lotus', stars: 2, L: 380, W: 22, time: 125, curve: 0.02, spacing: 34, gateP: 0.1, moveP: 0.1, whirl: 3, cur: 0, drag: 0.4, types: ['rock', 'lily'],
+  { id: 'sen', icon: '🪷', name: 'Hồ Sen', theme: 'lotus', stars: 2, L: 380, W: 22, time: 125, curve: 0.02, spacing: 34, gateP: 0.1, moveP: 0.1, whirl: 3, cur: 0, drag: 0.4, types: ['rock', 'lily', 'spike'],
     sky: '#ffd6ec', water: '#5cc7d8', bank: '#98d68a', fog: '#ffe9f3' },
-  { id: 'bien', icon: '🏝️', name: 'Biển San Hô', theme: 'sea', stars: 3, L: 420, W: 26, time: 130, curve: 0.02, spacing: 30, gateP: 0.15, moveP: 0.4, whirl: 1, cur: 3, drag: 0.36, types: ['buoy', 'rock', 'jelly'],
+  { id: 'bien', icon: '🏝️', name: 'Biển San Hô', theme: 'sea', stars: 3, L: 420, W: 26, time: 130, curve: 0.02, spacing: 30, gateP: 0.15, moveP: 0.4, whirl: 1, cur: 3, drag: 0.36, types: ['buoy', 'rock', 'jelly', 'spike'],
     sky: '#8fd3ff', water: '#1e9be0', bank: '#f2dca0', fog: '#bfe7ff' },
-  { id: 'tuyet', icon: '🏔️', name: 'Núi Tuyết', theme: 'snow', stars: 3, L: 440, W: 15, time: 135, curve: 0.03, spacing: 27, gateP: 0.25, moveP: 0.15, whirl: 0, cur: 1, drag: 0.14, types: ['ice', 'ice', 'rock'],
+  { id: 'tuyet', icon: '🏔️', name: 'Núi Tuyết', theme: 'snow', stars: 3, L: 440, W: 15, time: 135, curve: 0.03, spacing: 27, gateP: 0.25, moveP: 0.15, whirl: 0, cur: 1, drag: 0.14, types: ['ice', 'spike', 'rock', 'ice'],
     sky: '#dcefff', water: '#8fd0f2', bank: '#f4f9ff', fog: '#eaf5ff' },
-  { id: 'lua', icon: '🌋', name: 'Hẻm Núi Lửa', theme: 'volcano', stars: 4, L: 480, W: 14, time: 145, curve: 0.034, spacing: 25, gateP: 0.3, moveP: 0.35, whirl: 2, cur: 3, drag: 0.4, types: ['lava', 'rock', 'geyser'],
+  { id: 'lua', icon: '🌋', name: 'Hẻm Núi Lửa', theme: 'volcano', stars: 4, L: 480, W: 14, time: 145, curve: 0.034, spacing: 25, gateP: 0.3, moveP: 0.35, whirl: 2, cur: 3, drag: 0.4, types: ['lava', 'spike', 'geyser', 'spike', 'rock'],
     sky: '#ff9f6b', water: '#e85d2f', bank: '#4a3a3a', fog: '#ffb48a' },
-  { id: 'dam', icon: '🌙', name: 'Đầm Lầy Đêm', theme: 'swamp', stars: 4, L: 520, W: 15, time: 155, curve: 0.036, spacing: 24, gateP: 0.32, moveP: 0.4, whirl: 4, cur: 2, drag: 0.42, types: ['log', 'log', 'rock'],
+  { id: 'dam', icon: '🌙', name: 'Đầm Lầy Đêm', theme: 'swamp', stars: 4, L: 520, W: 15, time: 155, curve: 0.036, spacing: 24, gateP: 0.32, moveP: 0.4, whirl: 4, cur: 2, drag: 0.42, types: ['log', 'spike', 'rock', 'spike'],
     sky: '#1d2a52', water: '#2c6b6b', bank: '#2d4a3a', fog: '#2a3a63' },
-  { id: 'thac', icon: '🌈', name: 'Thác Cuối Cùng', theme: 'falls', stars: 5, L: 640, W: 13, time: 190, curve: 0.04, spacing: 21, gateP: 0.38, moveP: 0.5, whirl: 5, cur: 5, drag: 0.38, types: ['rock', 'log', 'geyser', 'ice'],
+  { id: 'thac', icon: '🌈', name: 'Thác Cuối Cùng', theme: 'falls', stars: 5, L: 640, W: 13, time: 190, curve: 0.04, spacing: 21, gateP: 0.38, moveP: 0.5, whirl: 5, cur: 5, drag: 0.38, types: ['spike', 'log', 'geyser', 'spike', 'ice'],
     sky: '#b8c8ff', water: '#2f8fe0', bank: '#7a8a6a', fog: '#d6e0ff' },
-  { id: 'sa', icon: '🏜️', name: 'Sa Mạc Ốc Đảo', theme: 'desert', stars: 2, L: 380, W: 19, time: 125, curve: 0.02, spacing: 33, gateP: 0.12, moveP: 0.15, whirl: 1, cur: 2, drag: 0.4, types: ['rock', 'log', 'rock'],
+  { id: 'sa', icon: '🏜️', name: 'Sa Mạc Ốc Đảo', theme: 'desert', stars: 2, L: 380, W: 19, time: 125, curve: 0.02, spacing: 33, gateP: 0.12, moveP: 0.15, whirl: 1, cur: 2, drag: 0.4, types: ['rock', 'log', 'spike'],
     sky: '#ffe7a8', water: '#46c9c0', bank: '#ecd08a', fog: '#fff0c8' },
-  { id: 'keo', icon: '🍭', name: 'Xứ Kẹo Ngọt', theme: 'candy', stars: 3, L: 400, W: 18, time: 130, curve: 0.026, spacing: 29, gateP: 0.2, moveP: 0.3, whirl: 3, cur: 2, drag: 0.3, types: ['buoy', 'jelly', 'lily'],
+  { id: 'keo', icon: '🍭', name: 'Xứ Kẹo Ngọt', theme: 'candy', stars: 3, L: 400, W: 18, time: 130, curve: 0.026, spacing: 29, gateP: 0.2, moveP: 0.3, whirl: 3, cur: 2, drag: 0.3, types: ['buoy', 'jelly', 'lily', 'spike'],
     sky: '#ffd9f0', water: '#8fd8ff', bank: '#ffc4e1', fog: '#ffe6f6' },
 ];
 const BIO = Object.fromEntries(BIOMES.map((b) => [b.id, b]));
@@ -62,7 +65,7 @@ export const MAPS = [
 ];
 export const mapStars = (M) => Math.round(M.zones.reduce((a, z) => a + BIO[z].stars, 0) / M.zones.length);
 
-const OBS_R = { rock: 1.3, log: 1.5, lily: 1.7, buoy: 1.1, jelly: 1.3, ice: 1.6, lava: 1.4, geyser: 1.5 };
+const OBS_R = { spike: 1.25, rock: 1.3, log: 1.5, lily: 1.7, buoy: 1.1, jelly: 1.3, ice: 1.6, lava: 1.4, geyser: 1.5 };
 
 /** Số ngẫu nhiên có hạt giống: mọi máy dựng cùng một con sông */
 function rng(seed) {
@@ -79,21 +82,20 @@ export function makeCourse(mapIdx, seed, n = 4) {
   let acc = 0, time = 0;
   M.zones.forEach((id, k) => {
     const B = BIO[id], len = Math.round(B.L * M.f);
-    zones.push({ id, B, k, s0: acc, s1: acc + len, len, half: B.W / 2 });
-    acc += len; time += B.time * M.f;
+    zones.push({ id, B, k, s0: acc, s1: acc + len, len, half: B.W * WSCALE / 2 });
+    acc += len; time += B.time * M.f * 1.5;
   });
   const L = acc, total = L + 60;
   const zi = (s) => { for (let k = 0; k < zones.length - 1; k++) if (s < zones[k].s1) return k; return zones.length - 1; };
   const px = [0], py = [0], ps = [0];            // ps: hướng đường tim tại mỗi điểm
-  let psi = 0, kap = 0, target = 0, segLeft = 0;
-  const sign0 = R() < 0.5 ? 1 : -1;
+  let psi = 0, kap = 0, target = 0, segLeft = 0, flip = R() < 0.5 ? 1 : -1;
   for (let i = 1; i <= total; i++) {
-    const cv = zones[zi(i)].B.curve;
-    if (--segLeft <= 0) { segLeft = 22 + R() * 38; target = (R() * 2 - 1) * cv; if (i < START_S + 12) target = 0; }
-    if (Math.abs(target) > cv) target = Math.sign(target) * cv;
-    kap += (target - kap) * 0.07;
-    psi += kap * sign0;
-    if (Math.abs(psi) > 1.5) { psi *= 0.995; target = -Math.sign(psi) * cv * 0.8; }   // không để sông cuộn lại quá gắt
+    const cv = zones[zi(i)].B.curve * CSCALE;
+    // Uốn lượn liên tục: mỗi đoạn ngắn đổi chiều cua, phải bẻ lái chứ không thể xì thẳng một mạch
+    if (--segLeft <= 0) { segLeft = 16 + R() * 26; flip = -flip; target = flip * cv * (0.55 + R() * 0.45); if (i < START_S + 12) target = 0; }
+    kap += (target - kap) * 0.08;
+    psi += kap;
+    if (Math.abs(psi) > 2.0) { psi *= 0.995; target = -Math.sign(psi) * cv * 0.8; }   // không để sông cuộn lại quá gắt
     px.push(px[i - 1] + Math.cos(psi)); py.push(py[i - 1] + Math.sin(psi)); ps.push(psi);
   }
   const at = (s, l = 0) => {
@@ -109,7 +111,7 @@ export function makeCourse(mapIdx, seed, n = 4) {
     if (k > 0 && s < z.s0 + 10) return { k, a: zones[k - 1].B, b: z.B, t: sm((s - (z.s0 - 10)) / 20) };
     return { k, a: z.B, b: z.B, t: 0 };
   };
-  const half = (s) => { const m = zmix(s); return (m.a.W + (m.b.W - m.a.W) * m.t) / 2; };
+  const half = (s) => { const m = zmix(s); return (m.a.W + (m.b.W - m.a.W) * m.t) * WSCALE / 2; };
   const drag = (s) => zones[zi(s)].B.drag;
   const dens = n === 2 ? 1.35 : n === 3 ? 1.12 : 1;      // ít người thì thưa vật cản hơn
   const obs = [], whirls = [], cur = [];
@@ -134,11 +136,11 @@ export function makeCourse(mapIdx, seed, n = 4) {
         if (mover) o.m = { A: +(2.5 + R() * Math.max(1, hh - r - 4)).toFixed(2), f: +(0.5 + R() * 0.8).toFixed(2), ph: +(R() * 6.28).toFixed(2) };
         obs.push(o);
       }
-      s += (B.spacing * (0.75 + R() * 0.5)) * dens;
+      s += (B.spacing * 0.92 * (0.75 + R() * 0.5)) * dens;
     }
     const share = z.len / B.L;                                    // vùng bị rút ngắn thì xoáy/dòng chảy cũng ít đi
     const nw = Math.floor(B.whirl * share + R()), nc = Math.floor(B.cur * share + R());
-    for (let k = 0; k < nw; k++) whirls.push({ s: +(z.s0 + 20 + R() * Math.max(1, z.len - 40)).toFixed(1), l: +((R() * 2 - 1) * (hz - 6)).toFixed(2), r: +(4.5 + R() * 1.5).toFixed(2), dir: R() < 0.5 ? 1 : -1, z: z.k });
+    for (let k = 0; k < nw; k++) whirls.push({ s: +(z.s0 + 20 + R() * Math.max(1, z.len - 40)).toFixed(1), l: +((R() * 2 - 1) * (hz - 6)).toFixed(2), r: +Math.min(4.5 + R() * 1.5, hz * 0.5).toFixed(2), dir: R() < 0.5 ? 1 : -1, z: z.k });
     for (let k = 0; k < nc; k++) { const s0 = z.s0 + 14 + R() * Math.max(1, z.len - 60); cur.push({ s0: +s0.toFixed(1), s1: +Math.min(z.s1 - 4, s0 + 28 + R() * 18).toFixed(1), a: +((R() < 0.35 ? -1 : 1) * (2.5 + R() * 2)).toFixed(2), z: z.k }); }
   });
   const cps = zones.slice(0, -1).map((z) => z.s1);               // mỗi ranh giới vùng là một checkpoint
@@ -240,16 +242,21 @@ export class HippoRoom extends BaseRoom {
 
     // Dòng chảy và xoáy nước
     C.cur.forEach((c) => { if (si >= c.s0 && si <= c.s1 && Math.abs(lat) < C.half(si)) { ax += tx * c.a; ay += ty * c.a; } });
+    let inWhirl = false;
     C.whirls.forEach((w) => {
       const p = C.at(w.s, w.l);
       const dx = Rf.x - p.x, dy = Rf.y - p.y, d = Math.hypot(dx, dy);
       if (d < w.r + RR && d > 0.01) {
         const k = 1 - d / (w.r + RR);
-        ax += (-dy / d) * w.dir * 7 * k - (dx / d) * 2 * k;       // cuốn vòng quanh xoáy
-        ay += (dx / d) * w.dir * 7 * k - (dy / d) * 2 * k;
-        alpha += w.dir * 4 * k;
+        ax += (-dy / d) * w.dir * 11 * k - (dx / d) * 3.5 * k;      // cuốn vòng quanh và hút vào tâm xoáy
+        ay += (dx / d) * w.dir * 11 * k - (dy / d) * 3.5 * k;
+        alpha += w.dir * 7 * k;
+        if (d < w.r * 0.55) { Rf.vx *= 1 - Math.min(1, 1.0 * dt); Rf.vy *= 1 - Math.min(1, 1.0 * dt); }   // giữa xoáy: nước rất nặng, khó thoát
+        inWhirl = true;
       }
     });
+    if (inWhirl && !g.inWhirl) this.hooks.emitEvent(this, { kind: 'ht', what: 'whirl' });
+    g.inWhirl = inWhirl;
 
     Rf.vx += ax * dt; Rf.vy += ay * dt;
     const dg = C.drag(si); Rf.vx -= Rf.vx * dg * dt; Rf.vy -= Rf.vy * dg * dt;
@@ -284,8 +291,10 @@ export class HippoRoom extends BaseRoom {
       const nx3 = dx / d, ny3 = dy / d;
       Rf.x = p.x + nx3 * min; Rf.y = p.y + ny3 * min;
       const vn = Rf.vx * nx3 + Rf.vy * ny3;
-      if (vn < 0) { Rf.vx -= 1.5 * vn * nx3; Rf.vy -= 1.5 * vn * ny3; }
-      Rf.vx *= 0.72; Rf.vy *= 0.72;
+      const spike = o.type === 'spike';
+      if (vn < 0) { const e = spike ? 2.2 : 1.5; Rf.vx -= e * vn * nx3; Rf.vy -= e * vn * ny3; }
+      Rf.vx *= spike ? 0.5 : 0.72; Rf.vy *= spike ? 0.5 : 0.72;
+      if (spike && !o.t) { g.el += SPIKE_PENALTY; Rf.om += (Math.random() < 0.5 ? -1 : 1) * 1.6; this.hooks.emitEvent(this, { kind: 'ht', what: 'spike', pen: SPIKE_PENALTY }); }
       if (!o.t) Rf.om += (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.8);
       o.t = true;
       if (!o.hit) { o.hit = true; g.bumps++; this.hooks.emitEvent(this, { kind: 'ht', what: 'hit', type: o.type }); }
@@ -322,16 +331,27 @@ export class HippoRoom extends BaseRoom {
       let side = lat >= ox ? 1 : -1;
       // Khe giữa vật cản và bờ không đủ rộng cho phao => phải đi vòng phía bên kia
       const room = side > 0 ? hh - (ox + o.r) : (ox - o.r) + hh;
-      if (room < RR * 2 + 0.8) {
+      if (room < RR * 1.75 + 0.4) {
         side = -side;
-        if (o.s - si < RR + o.r + 3) retreat = true;                 // đang kẹt trong khe => lùi ra trước
+        if (o.s - si < RR + o.r + 1 && (g.idle > 0.8 || Math.hypot(Rf.vx, Rf.vy) < 1)) retreat = true;                 // đang kẹt trong khe => lùi ra trước
       }
       off += side * (o.r + RR + 1.5 - (side === (lat >= ox ? 1 : -1) ? gapL : -gapL)) * 0.9;
+    }
+    for (const w of C.whirls) {
+      if (w.s < si - 4 || w.s > si + look + 8) continue;
+      const p = C.at(w.s, w.l), wl = (p.x - C.px[si]) * nx + (p.y - C.py[si]) * ny, gl = Math.abs(lat - wl), rr = w.r * 0.55;
+      if (gl > rr + RR + 2) continue;
+      off += (lat >= wl ? 1 : -1) * (rr + RR + 1.5 - gl) * 0.8;
     }
     const lim = hh - RR - 0.5;
     off = Math.max(-lim, Math.min(lim, lat + off));
     const tgt = C.at(Math.max(0, Math.min(C.total - 2, si + (retreat ? -6 : look))), off);
     let dx = tgt.x - Rf.x - Rf.vx * 0.9, dy = tgt.y - Rf.y - Rf.vy * 0.9;
+    for (const w of C.whirls) {       // đang trong xoáy: xì thẳng ra ngoài tâm xoáy (kèm chút hướng sông) để thoát
+      if (Math.abs(w.s - si) > w.r + 8) continue;
+      const p = C.at(w.s, w.l), wx = Rf.x - p.x, wy = Rf.y - p.y, wd = Math.hypot(wx, wy);
+      if (wd < w.r + RR && wd > 0.01) { dx = wx / wd + Math.cos(h) * 0.5; dy = wy / wd + Math.sin(h) * 0.5; break; }
+    }
     const dm = Math.hypot(dx, dy) || 1; dx /= dm; dy /= dm;
     const speed = Math.hypot(Rf.vx, Rf.vy);
     const want = speed > 9 ? 0.4 : 1;

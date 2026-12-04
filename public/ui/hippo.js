@@ -107,6 +107,12 @@ function makeObstacle(o, M) {      // M: vùng (biome) chứa vật cản
   else if (o.type === 'lily') { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.3, 14), lam('lp', 0x4fb86a)); m.position.y = 0.15; g.add(m); const f = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.9, 8), lam('lt', 0xff8fc0)); f.position.y = 0.7; g.add(f); }
   else if (o.type === 'buoy') { const a = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), lam('by', 0xff4d4d)); a.position.y = r * 0.6; g.add(a); const b = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r * 0.7, 0.35, 12), lam('bw', 0xffffff)); b.position.y = r * 0.6; g.add(b); }
   else if (o.type === 'jelly') { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam('jf', 0xff9ad0, { transparent: true, opacity: 0.85 })); m.position.y = 0.2; g.add(m); for (let k = 0; k < 5; k++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 1.4, 5), lam('jt', 0xff6fb5)); t.position.set(Math.cos(k * 1.26) * r * 0.5, -0.4, Math.sin(k * 1.26) * r * 0.5); g.add(t); } }
+  else if (o.type === 'spike') {      // bóng gai: cầu đen đầy gai nhọn đỏ, nhìn là biết đau
+    const body = new THREE.Mesh(new THREE.SphereGeometry(r * 0.62, 10, 8), lam('spb', 0x2b2330)); body.position.y = r * 0.55; g.add(body);
+    const cone = new THREE.ConeGeometry(r * 0.16, r * 0.7, 6);
+    for (let k = 0; k < 18; k++) { const a = Math.acos(1 - 2 * (k + 0.5) / 18), b = k * 2.4; const sp = new THREE.Mesh(cone, lam('sps', k % 3 ? 0xd8dce8 : 0xff4d4d)); const dir = new THREE.Vector3(Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)); sp.position.set(dir.x * r * 0.8, r * 0.55 + dir.y * r * 0.8, dir.z * r * 0.8); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(sp); }
+    g.userData.spin = 0.6;
+  }
   else if (o.type === 'ice') { const m = new THREE.Mesh(new THREE.OctahedronGeometry(r, 0), lam('ic', 0xcfeeff, { transparent: true, opacity: 0.92 })); m.scale.y = 1.3; m.position.y = r * 0.5; g.add(m); }
   else if (o.type === 'lava') { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), new THREE.MeshLambertMaterial({ color: 0x3a2a2a, emissive: 0xff4a1a, emissiveIntensity: 0.7 })); m.position.y = r * 0.3; g.add(m); }
   else { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.8, 3, 10), lam('gy', 0xbfe6ff, { transparent: true, opacity: 0.8 })); m.position.y = 1.5; g.add(m); g.userData.geyser = true; }
@@ -389,6 +395,7 @@ function update(now, dt) {
     const o = C.obs[k], p = obsPos(C, o, el);
     const bob = o.type === 'jelly' || o.type === 'buoy' ? Math.sin(t * 2 + k) * 0.25 : 0;
     m.position.set(p.x, bob, -p.y);
+    if (m.userData.spin) m.rotation.y = t * m.userData.spin + k;
     if (m.userData.geyser) m.scale.y = 0.6 + 0.5 * (0.5 + 0.5 * Math.sin(t * 3 + k * 2));
   });
   S.course.whirlMeshes.forEach((w) => { w.g.rotation.y += dt * 1.6 * -w.dir; });
@@ -471,6 +478,8 @@ export function onEvent(ev, ctx) {
   if (ev.snap && live) { live.snap = ev.snap; live.recvAt = performance.now(); }
   if (ev.what === 'go') { ctx.sfx.bigCombo(); ctx.toast('🐷 Xì hơi nào cả đội!'); }
   if (ev.what === 'hit') { ctx.sfx.pass(); if (ui) ui.shake = 0.35; }
+  if (ev.what === 'spike') { ctx.sfx.lose(); ctx.toast(`💥 Dính gai! Phao bị xì hơi, mất ${ev.pen} giây`); if (ui) ui.shake = 0.7; }
+  if (ev.what === 'whirl') { ctx.sfx.deselect(); ctx.toast('🌀 Dính xoáy nước! Xì mạnh để thoát ra'); }
   if (ev.what === 'wall') { ctx.sfx.select(); if (ui) ui.shake = 0.2; }
   if (ev.what === 'cp') { ctx.sfx.coin(); const zb = S && S.C && S.C.zones[ev.z]; ctx.toast(zb ? `${zb.B.icon} Vào ${zb.B.name}!` : `✓ Qua checkpoint ${ev.n}!`); }
   if (ev.what === 'win') {
