@@ -1483,3 +1483,15 @@ body[data-scene="dicebet"] #board.dicebet.snake { left: 0; right: 0; transform: 
 @keyframes xqSlam { 0% { transform: translate(-50%, -110%) scale(1.7); filter: brightness(1.6); } 55% { transform: translate(-50%, -50%) scale(.8, 1.2); } 100% { transform: translate(-50%, -50%); filter: none; } }
 .ch-sq.chk .pc, .xq-pt.chk { animation: chkPulse .6s ease-in-out infinite alternate; }
 @keyframes chkPulse { to { filter: drop-shadow(0 0 10px #ff2a2a) brightness(1.15); } }
+
+/* ---------- Sảnh: nhóm game ---------- */
+.game-pick { display: block; }
+.hub-cat { font-weight: 800; font-size: 14px; color: var(--ink-soft); margin: 12px 2px 6px; }
+.hub-cat:first-child { margin-top: 2px; }
+.hub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hub-grid .game-card { padding: 10px 4px 8px; border-radius: 16px; min-width: 0; }
+.hub-grid .game-card .g-icon { font-size: 30px; }
+.hub-grid .game-card .g-name { font-size: 13.5px; text-align: center; line-height: 1.15; }
+.hub-grid .game-card .g-desc { font-size: 10.5px; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hub-grid .g-rooms { top: 3px; right: 4px; font-size: 10px; }
+@media (min-width: 700px) { .hub-grid { grid-template-columns: repeat(4, 1fr); } }

@@ -335,13 +335,34 @@ function initLobby() {
   $('#editProfile').onclick = () => { showStep('stepProfile'); sfx.pop(); };
 
   const gp = $('#gamePick');
-  Object.entries(GAMES).forEach(([k, g]) => {
-    const b = document.createElement('button');
-    b.className = 'game-card';
-    b.dataset.game = k;
-    b.innerHTML = `<span class="g-icon">${g.icon}</span><span class="g-name">${g.name}</span><span class="g-desc">${g.desc}</span>`;
-    b.onclick = () => { pickedGame = k; store.set('game', k); sfx.pop(); showStep('stepGame'); };
-    gp.appendChild(b);
+  const CATS = [
+    ['🃏 Đánh bài', ['tienlen', 'xidach', 'baicao']],
+    ['♟️ Cờ', ['chess', 'xiangqi', 'caro']],
+    ['🏠 Bàn chơi gia đình', ['cangua', 'typhu', 'loto']],
+    ['🎲 May rủi', ['poker', 'baucua', 'taixiu']],
+    ['🧠 Đố vui', ['duoihinh', 'noitu', 'spin']],
+    ['🎮 Hành động', ['hippo', 'snake', 'duathu']],
+  ];
+  const placed = new Set(CATS.flatMap((c) => c[1]));
+  const rest = Object.keys(GAMES).filter((k) => !placed.has(k));
+  if (rest.length) CATS.push(['✨ Khác', rest]);
+  CATS.forEach(([title, keys]) => {
+    const h = document.createElement('div');
+    h.className = 'hub-cat';
+    h.textContent = title;
+    gp.appendChild(h);
+    const grid = document.createElement('div');
+    grid.className = 'hub-grid';
+    keys.filter((k) => GAMES[k]).forEach((k) => {
+      const g = GAMES[k];
+      const b = document.createElement('button');
+      b.className = 'game-card';
+      b.dataset.game = k;
+      b.innerHTML = `<span class="g-icon">${g.icon}</span><span class="g-name">${g.name}</span><span class="g-desc">${g.desc}</span>`;
+      b.onclick = () => { pickedGame = k; store.set('game', k); sfx.pop(); showStep('stepGame'); };
+      grid.appendChild(b);
+    });
+    gp.appendChild(grid);
   });
   $('#backHub').onclick = () => { showStep('stepHub'); sfx.pop(); };
   $('#createBtn').onclick = () => {
@@ -1486,7 +1507,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261204-1715';
+const APP_VERSION = '20261204-1723';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

@@ -10,6 +10,42 @@ export const TURN_MS = 20000;
 export const LIVES = 3;
 const BOT_MIN = 2500, BOT_RANGE = 3000;
 
+// ---------- Từ điển cho bot (nạp lười: chỉ tải khi có phòng Nối Từ) ----------
+// byFirst: chữ đầu -> danh sách từ. Từ thông dụng được bot ưu tiên, từ hiếm chỉ dùng khi hết từ thông dụng.
+let DICT = null, dictLoading = null;
+const buildIndex = (txt, into) => { for (const w of txt.split('\n')) { const t = w.trim(); if (!t) continue; const f = firstSyl(t); (into.get(f) || into.set(f, []).get(f)).push(t); } return into; };
+export function loadDict() {
+  if (DICT || dictLoading) return dictLoading;
+  dictLoading = import('./noitu-dict.js').then((m) => {
+    const common = buildIndex(WORDS.join('\n') + '\n' + m.COMMON, new Map()), more = buildIndex(m.MORE, new Map());
+    DICT = { common, more };
+  }).catch(() => { dictLoading = null; });
+  return dictLoading;
+}
+const baseIndex = () => buildIndex(WORDS.join('\n'), new Map());
+let BASE = null;
+const count = (idx, key, used) => { let n = 0; for (const w of idx.get(key) || []) if (!used.has(norm(w))) n++; return n; };
+
+/** Bot chọn từ: lấy từ thông dụng trước; hay chọn từ khiến người sau khó nối (ít từ bắt đầu bằng chữ cuối) */
+export function botWord(need, used, smart = 0.45) {
+  const key = exact(need);
+  const idxs = DICT ? [DICT.common, DICT.more] : [BASE || (BASE = baseIndex())];
+  for (const idx of idxs) {
+    const opts = (idx.get(key) || []).filter((w) => !used.has(norm(w)));
+    if (!opts.length) continue;
+    const sample = opts.length > 30 ? Array.from({ length: 30 }, () => opts[Math.floor(Math.random() * opts.length)]) : opts;
+    if (Math.random() > smart) return sample[Math.floor(Math.random() * sample.length)];
+    let best = sample[0], bs = 1e9;
+    for (const w of sample) {
+      const nxt = idxs.reduce((a, ix) => a + count(ix, lastSyl(w), used), 0);
+      const sc = nxt + Math.random() * 2;
+      if (sc < bs) { bs = sc; best = w; }
+    }
+    return best;
+  }
+  return null;
+}
+
 /** Bỏ dấu, chữ thường, gọn khoảng trắng: để so khớp chữ đầu / từ đã dùng */
 export function norm(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
@@ -37,6 +73,7 @@ export function checkWord(text, need, used) {
 export class NoiTuRoom extends BaseRoom {
   static GAME = 'noitu';
   static MAX = 8;
+  constructor(opts) { super(opts); loadDict(); }
   minPlayers() { return 1; }
   inGame(s) { return !!(this.g && this.g.inGame && this.g.inGame[s]); }
 
@@ -72,9 +109,9 @@ export class NoiTuRoom extends BaseRoom {
     const g = this.g;
     if (g.phase !== 'turn' || g.turn !== seat) return;
     const used = this.usedSet();
-    const opts = WORDS.filter((w) => firstSyl(w) === exact(g.need) && !used.has(norm(w)));
-    if (!opts.length) return this.lose(seat, 'bí từ rồi 😵');
-    this.accept(seat, opts[Math.floor(Math.random() * opts.length)]);
+    const w = botWord(g.need, used);
+    if (!w) return this.lose(seat, 'bí từ rồi 😵');
+    this.accept(seat, w);
   }
 
   accept(seat, text) {
