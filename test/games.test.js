@@ -377,3 +377,86 @@ test('phao heo: xì lệch tâm làm phao quay', () => {
   assert.ok(Math.abs(r.g.raft.om) > 0.2, 'phao phải quay');
   r.destroy();
 });
+
+import * as CH from '../public/game/chess.js';
+import * as XQ from '../public/game/xiangqi.js';
+import { SnakeRoom, COLS, cellOf } from '../public/game/snake.js';
+const perft = (M, st, d) => (d === 0 ? 1 : M.legal(st).reduce((a, m) => a + perft(M, M.apply(st, m), d - 1), 0));
+const fenSt = (f) => { const [pl, t, c, ep] = f.split(' '); const b = []; for (const ch of pl) { if (ch === '/') continue; if (ch >= '1' && ch <= '8') for (let k = 0; k < +ch; k++) b.push(''); else b.push(ch); } return { b, t, c: c === '-' ? '' : c, ep: ep === '-' ? -1 : 'abcdefgh'.indexOf(ep[0]) + (8 - +ep[1]) * 8, hm: 0, fm: 1 }; };
+const sq = (n) => 'abcdefgh'.indexOf(n[0]) + (8 - +n[1]) * 8;
+
+test('cờ vua: số nước đi chuẩn (perft) gồm nhập thành, bắt tốt qua đường, phong cấp', () => {
+  assert.equal(perft(CH, CH.startState(), 3), 8902);
+  assert.equal(perft(CH, fenSt('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -'), 2), 2039);
+});
+test('cờ vua: chiếu hết kiểu "cờ thủ" trong 4 nước và hoà do hết nước đi', () => {
+  let st = CH.startState();
+  for (const [a, b] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) {
+    const m = CH.legal(st).find((x) => x.f === sq(a) && x.t === sq(b)); assert.ok(m, `${a}${b}`); st = CH.apply(st, m);
+  }
+  assert.equal(CH.status(st), 'mate');
+  assert.equal(CH.status(fenSt('7k/5Q2/6K1/8/8/8/8/8 b - -')), 'stale');
+  assert.equal(CH.status(fenSt('8/8/8/4k3/8/8/8/K7 w - -')), 'material');
+});
+test('cờ vua: bot đi được nước hợp lệ; phòng nhận nước đi và từ chối nước sai', () => {
+  const mv = CH.botMove(CH.startState(), 60);
+  assert.ok(CH.legal(CH.startState()).some((x) => x.f === mv.f && x.t === mv.t));
+  const r = new CH.ChessRoom({ code: 'C', name: 'c', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.addBot();
+  assert.equal(r.start(), null); r.destroy();
+  const white = r.g.white; assert.equal(r.turnSeat(), white);
+  assert.ok(r.action(white, { a: 'move', from: sq('e2'), to: sq('e5') }));          // không hợp lệ
+  assert.equal(r.action(white, { a: 'move', from: sq('e2'), to: sq('e4') }), null);
+  assert.equal(r.turnSeat(), 1 - white);
+  r.destroy();
+});
+test('cờ tướng: số nước đi chuẩn (perft), Tướng đối mặt là bị chiếu', () => {
+  assert.equal(perft(XQ, XQ.startState(), 2), 1920);
+  assert.equal(XQ.legal(XQ.startState()).length, 44);
+  const b = new Array(90).fill(''); b[4] = 'k'; b[85] = 'K'; b[40] = 'P';       // hai tướng cùng cột, giữa có tốt đỏ
+  assert.equal(XQ.inCheck({ b, t: 'r', hm: 0 }, true), false);
+  b[40] = ''; assert.equal(XQ.inCheck({ b, t: 'r', hm: 0 }, true), true);
+  // quân tốt không được đi lùi / ngang trước khi qua sông; Pháo cần ngòi
+  const st = XQ.startState();
+  const pm = XQ.legal(st).filter((m) => m.f === 6 * 9);
+  assert.deepEqual(pm.map((m) => m.t), [5 * 9]);
+  const cm = XQ.legal(st).filter((m) => m.f === 7 * 9 + 1 && st.b[m.t]);
+  assert.deepEqual(cm.map((m) => m.t).sort(), [1].sort());                         // Pháo đỏ nhảy qua Mã ăn Mã đen ở cột 1
+});
+test('cờ tướng: bot và phòng chơi chạy được', () => {
+  const m = XQ.botMove(XQ.startState(), 60); assert.ok(m);
+  const r = new XQ.XiangqiRoom({ code: 'X', name: 'x', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.addBot();
+  assert.equal(r.start(), null); r.destroy();
+  assert.ok(r.action(r.turnSeat(), { a: 'move', from: 0, to: 80 }));
+  const mv = XQ.legal(r.g.st)[0];
+  assert.equal(r.action(r.turnSeat(), { a: 'move', from: mv.f, to: mv.t }), null);
+  r.destroy();
+});
+test('rắn: ăn mồi thì dài ra, đụng tường thì chết, bot chơi hết ván', () => {
+  const r = new SnakeRoom({ code: 'S', name: 's', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.addBot();
+  assert.equal(r.start(), null); r.destroy(); r.startLoop = () => {};
+  r.g.phase = 'run';
+  const me = r.g.sn[0]; r.g.bots = {};
+  const head = me.body[0], hx = head % COLS, hy = (head / COLS) | 0;
+  const ahead = cellOf(hx + [0, 1, 0, -1][me.dir], hy + [-1, 0, 1, 0][me.dir]);
+  r.g.food = [{ i: ahead, k: 'coin' }]; const len = me.body.length;
+  r.step();
+  assert.equal(me.score, 30);
+  for (let k = 0; k < 4; k++) r.step();
+  assert.ok(me.alive ? me.body.length >= len + 3 : true);
+  // đâm tường
+  me.alive = true; me.body = [cellOf(0, 5), cellOf(1, 5), cellOf(2, 5)]; me.dir = 3; me.q = []; me.grow = 0;
+  r.g.sn[1].alive = true;
+  r.step();
+  assert.equal(me.alive, false);
+  r.destroy();
+  const r2 = new SnakeRoom({ code: 'S', name: 's', theme: 'candy', isPublic: false, hooks: hooks() });
+  for (let i = 0; i < 3; i++) r2.addBot();
+  r2.start(); r2.destroy(); r2.startLoop = () => {}; r2.g.phase = 'run';
+  for (let k = 0; k < 3000 && r2.state === 'playing'; k++) r2.step();
+  assert.equal(r2.state, 'ended');
+  assert.equal(r2.results.length, 3);
+  assert.equal(r2.results.reduce((a, x) => a + x.parts, 0), 0);
+});
