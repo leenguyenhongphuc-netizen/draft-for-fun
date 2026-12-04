@@ -316,35 +316,56 @@ test('nối từ: 4 bot chơi đến hết, còn đúng 1 người có mạng', 
 });
 
 
-import { HippoRoom, makeCourse, MAPS, blowAngle, seatAngle } from '../public/game/hippo.js';
-test('phao heo: 8 màn, sông cố định theo hạt giống, có vật cản và checkpoint', () => {
-  assert.equal(MAPS.length, 8);
+import { HippoRoom, makeCourse, MAPS, BIOMES, blowAngle, seatAngle, countMs } from '../public/game/hippo.js';
+test('phao heo: 4 hành trình dài ghép nhiều vùng, sông cố định theo hạt giống', () => {
+  assert.equal(MAPS.length, 4);
+  assert.equal(BIOMES.length, 8);
+  assert.equal(MAPS[0].zones.length, 8);                       // hành trình đầu gộp đủ 8 vùng
   MAPS.forEach((m, k) => {
     const a = makeCourse(k, 42, 4), b = makeCourse(k, 42, 4);
     assert.deepEqual(a.obs, b.obs);
     assert.equal(a.px.length, a.total + 1);
-    assert.ok(a.obs.length >= 8 && a.cps.length === 2);
+    assert.equal(a.zones.length, m.zones.length);
+    assert.equal(a.cps.length, m.zones.length - 1);            // mỗi ranh giới vùng một checkpoint
+    assert.ok(a.obs.length >= 20 && a.L >= 1000 && a.time >= 300, `hành trình ${k} phải dài`);
     assert.ok(Math.abs(a.at(10).x - a.px[10]) < 1e-6);
   });
-  // Màn càng cao càng khó: nhiều vật cản hơn / sông hẹp hơn
-  assert.ok(MAPS[7].W < MAPS[0].W && MAPS[7].stars > MAPS[0].stars);
+  // Vùng sau hẹp hơn vùng đầu, bề rộng đổi mượt ở ranh giới
+  const c = makeCourse(0, 7, 4);
+  assert.ok(c.half(c.zones[7].s0 + 40) < c.half(40));
+  const bd = c.zones[0].s1;
+  assert.ok(Math.abs(c.half(bd - 12) - c.half(bd + 12)) < c.half(bd - 12));
   // heo số 0 ngồi phía sau phao lúc xuất phát: xì thì phao đi tới (hướng đẩy ~ +x)
   const b0 = blowAngle(0, 4, 0);
   assert.ok(-Math.cos(b0) > 0.7);
   assert.ok(seatAngle(1, 4) !== seatAngle(0, 4));
+  assert.ok(countMs(4) > countMs(2));                          // đủ thời gian cho từng heo nhảy lên phao
 });
-test('phao heo: bot cả đội về đích màn dễ, và qua màn thì tự sang màn kế', () => {
-  let ok = 0; const N = 8;
+test('phao heo: bot cả đội đi hết hành trình, thắng thì tự sang hành trình kế', () => {
+  let ok = 0; const N = 6;
   for (let k = 0; k < N; k++) {
     const r = new HippoRoom({ code: 'H', name: 'h', theme: 'candy', isPublic: false, hooks: hooks() });
-    for (let i = 0; i < 4; i++) r.addBot();
+    for (let i = 0; i < 3; i++) r.addBot();
     r.start(); r.destroy(); r.startLoop = () => {};
     r.g.phase = 'race';
-    for (let s = 0; s < 4000 && r.state === 'playing'; s++) r.step(0.05);
+    for (let s = 0; s < 16000 && r.state === 'playing'; s++) r.step(0.05);
     if (r.results && r.results[0].rank === 1) { ok++; assert.equal(r.settings.hippoMap, 1); }
     r.destroy();
   }
-  assert.ok(ok >= 6, `bot về đích ${ok}/${N}`);
+  assert.ok(ok >= 3, `bot về đích ${ok}/${N}`);
+});
+test('phao heo: hành trình cuối thắng thì không vượt quá', () => {
+  const r = new HippoRoom({ code: 'H', name: 'h', theme: 'candy', isPublic: false, hooks: hooks() });
+  for (let i = 0; i < 2; i++) r.addBot();
+  r.settings = { ...r.settings, hippoMap: MAPS.length - 1 };
+  r.start(); r.destroy(); r.startLoop = () => {};
+  r.g.phase = 'race'; r.g.bots = {};
+  r.g.si = r.g.course.L - 1;
+  const R = r.g.raft, p = r.g.course.at(r.g.course.L + 1); R.x = p.x; R.y = p.y;
+  r.step(0.05);
+  assert.equal(r.results[0].rank, 1);
+  assert.equal(r.settings.hippoMap, MAPS.length - 1);
+  r.destroy();
 });
 test('phao heo: xì lệch tâm làm phao quay', () => {
   const r = new HippoRoom({ code: 'H', name: 'h', theme: 'candy', isPublic: false, hooks: hooks() });

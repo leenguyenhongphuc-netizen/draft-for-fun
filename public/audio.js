@@ -525,6 +525,29 @@ export const sfx = {
     const t = now();
     for (let i = 0; i < 6; i++) noise(sfxBus, t + i * 0.05, 0.03, { vol: 0.12, freq: 3000 + Math.random() * 1500, type: 'bandpass', q: 3 });
   },
+  // Tiếng "bẹt bẹt" kiểu đánh rắm: sóng răng cưa trầm trượt xuống + rung nhanh (flutter) + chút hơi
+  fart(vol = 1, pitch = 1) {
+    if (!ok()) return;
+    const c = ensure(); const t = now();
+    const dur = 0.24 + Math.random() * 0.2;
+    const f0 = (95 + Math.random() * 60) * pitch;
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.55, t + dur);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 4;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5 * vol, t + 0.02);
+    g.gain.setValueAtTime(0.5 * vol, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    // rung "brrt": LFO vuông điều biến độ lớn
+    const am = c.createGain(); am.gain.value = 0.55;
+    const lfo = c.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 28 + Math.random() * 14;
+    const lg = c.createGain(); lg.gain.value = 0.45;
+    lfo.connect(lg); lg.connect(am.gain);
+    o.connect(lp); lp.connect(am); am.connect(g); g.connect(sfxBus);
+    o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+    noise(sfxBus, t, dur * 0.8, { vol: 0.12 * vol, freq: 260, type: 'bandpass', q: 1.2 });
+  },
   pop() { if (!ok()) return; tone(sfxBus, 700, now(), 0.08, { vol: 0.08, glide: 2.2 }); },
   coin() { if (!ok()) return; const t = now(); tone(sfxBus, midi(83), t, 0.06, { type: 'square', vol: 0.04, cutoff: 4000 }); tone(sfxBus, midi(88), t + 0.07, 0.2, { type: 'square', vol: 0.04, cutoff: 4000, release: 0.3 }); },
   error() { if (!ok()) return; const t = now(); tone(sfxBus, 220, t, 0.1, { type: 'square', vol: 0.04, cutoff: 1200 }); tone(sfxBus, 180, t + 0.1, 0.15, { type: 'square', vol: 0.04, cutoff: 1200 }); },
