@@ -1357,3 +1357,33 @@ body[data-scene="dicebet"] #board.dicebet.noitu { bottom: calc(150px + env(safe-
 .thp-p:active { transform: scale(.95); }
 .thp-av { font-size: 22px; }
 .thp-x { margin-top: 10px; border: 0; background: #fff; border-radius: 999px; padding: 6px 18px; font: inherit; font-weight: 800; color: var(--pink-d); cursor: pointer; }
+
+/* ---------- 🛶 Đua Thuyền Giấy ---------- */
+body[data-scene="dicebet"] #board.dicebet.boat { left: 0; right: 0; transform: none; width: auto; top: calc(58px + env(safe-area-inset-top)); bottom: calc(8px + env(safe-area-inset-bottom)); padding: 0 8px; gap: 8px; display: flex; flex-direction: column; overflow: hidden; }
+.bt-stage { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 900px; margin: 0 auto; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #f0c24f, 0 12px 26px rgba(0,0,0,.4); background: #7cc8ff; touch-action: none; }
+.bt-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bt-top { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+.bt-pos { background: #fff; border-radius: 14px; padding: 2px 10px; font-weight: 900; color: #7d0f1d; box-shadow: 0 3px 0 rgba(0,0,0,.2); line-height: 1; display: flex; align-items: baseline; }
+.bt-pos:empty { display: none; }
+.bt-pos b { font-size: 34px; } .bt-pos small { font-size: 15px; margin-left: 2px; }
+.bt-pos.r1 { background: linear-gradient(180deg, #fff59d, #ffd54f); } .bt-pos.r2 { background: linear-gradient(180deg, #fff, #dfe6ee); } .bt-pos.r3 { background: linear-gradient(180deg, #ffe0c2, #ffb27a); }
+.bt-zone { background: rgba(0,0,0,.45); color: #fff; font-weight: 800; font-size: 13px; border-radius: 999px; padding: 2px 10px; align-self: flex-start; }
+.bt-track { position: absolute; left: 14px; right: 40px; bottom: 12px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.75); box-shadow: 0 2px 4px rgba(0,0,0,.25); pointer-events: none; }
+.bt-track > i { position: absolute; right: -28px; top: -12px; font-style: normal; font-size: 20px; }
+.bt-track > span { position: absolute; top: -12px; transform: translateX(-50%); font-size: 18px; line-height: 1; }
+.bt-track > span.me { font-size: 24px; top: -15px; z-index: 2; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #ff4f6d); }
+.bt-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(70px, 22vw, 130px); font-weight: 900; color: #fff; text-shadow: 0 6px 0 #ff4f6d, 0 10px 20px rgba(0,0,0,.4); pointer-events: none; }
+.bt-count.pop { animation: pop .45s; }
+.bt-ticker { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); opacity: 0; background: rgba(255,255,255,.95); border-radius: 999px; padding: 4px 14px; font-weight: 800; pointer-events: none; }
+.bt-podium { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(255,255,255,.96); border-radius: 20px; padding: 10px 14px; min-width: 230px; box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: pop .5s; }
+.bt-podium.hidden { display: none; }
+.bt-pod-title { text-align: center; font-weight: 900; color: #7d0f1d; font-size: 18px; margin-bottom: 4px; }
+.bt-pod { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 12px; font-weight: 800; color: #5b3030; }
+.bt-pod.p1 { background: #fff3c4; } .bt-pod span:nth-child(2) { font-size: 26px; } .bt-pod b { flex: 1; }
+.bt-ctrl { flex: none; display: grid; grid-template-columns: 96px 1fr 96px; gap: 10px; align-items: stretch; height: clamp(90px, 20vh, 130px); }
+.bt-ctrl.hidden { display: none; }
+.bt-steer { border: 0; border-radius: 22px; background: linear-gradient(180deg, #fff, #ffe6ef); color: #c4122a; font-size: 40px; font-weight: 900; box-shadow: 0 6px 0 #f2b6c6, 0 8px 16px rgba(0,0,0,.25); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bt-steer:active { transform: translateY(4px); box-shadow: 0 2px 0 #f2b6c6; }
+.bt-paddle { border: 0; border-radius: 26px; background: linear-gradient(180deg, #5ee0ff, #1c9bd6); color: #fff; font-size: clamp(24px, 7vw, 34px); font-weight: 900; text-shadow: 0 3px 0 rgba(0,0,0,.25); box-shadow: 0 8px 0 #0f6fa3, 0 10px 18px rgba(0,0,0,.3); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; font-family: inherit; }
+.bt-paddle:active { transform: translateY(6px); box-shadow: 0 2px 0 #0f6fa3; }
+.bt-cv { touch-action: none; }

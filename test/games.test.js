@@ -311,3 +311,33 @@ test('nối từ: 4 bot chơi đến hết, còn đúng 1 người có mạng', 
     assert.equal(r.results[0].rank, 1);
   }
 });
+
+import { BoatRoom, makeTrack, TRACK_L } from '../public/game/boat.js';
+test('đua thuyền: đường đua có chướng ngại, sao, checkpoint; bot về đích, xếp hạng đủ', () => {
+  const tr = makeTrack(12345);
+  assert.equal(tr.L, TRACK_L);
+  assert.ok(tr.obs.length > 20 && tr.stars.length > 5 && tr.cps.length === 3);
+  assert.deepEqual(makeTrack(7).obs, makeTrack(7).obs);   // cùng hạt giống -> cùng đường
+  for (let k = 0; k < 8; k++) {
+    const r = new BoatRoom({ code: 'B', name: 'b', theme: 'candy', isPublic: false, hooks: hooks() });
+    r.join({ id: 'host', name: 'H', avatar: '🐱' }); r.addBot(); r.addBot(); r.addBot();
+    assert.equal(r.start(), null);
+    r.destroy();
+    const g = r.g;
+    g.startAt = Date.now() - 1; g.phase = 'race';
+    const t0 = Date.now();
+    for (let i = 0; i < 6000 && g.phase === 'race'; i++) {
+      const now = t0 + i * 50;
+      Object.values(g.boats).forEach((b) => { if (!b.done) r.botThink(b, 0.05); });
+      Object.values(g.boats).forEach((b) => r.step(b, 0.05, now));
+      if (!g.endAt && Object.values(g.boats).some((b) => b.done)) g.endAt = now + 12000;
+      if (Object.values(g.boats).every((b) => b.done) || (g.endAt && now >= g.endAt)) r.settle();
+    }
+    assert.equal(g.phase, 'done');
+    assert.equal(r.state, 'ended');
+    assert.equal(r.results.length, 4);
+    assert.ok(r.results.some((x) => x.note.startsWith('về đích')), 'phải có người về đích');
+    assert.deepEqual(r.results.map((x) => x.rank), [1, 2, 3, 4]);
+    r.destroy();
+  }
+});
