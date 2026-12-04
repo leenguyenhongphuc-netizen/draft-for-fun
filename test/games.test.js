@@ -315,32 +315,32 @@ test('nối từ: 4 bot chơi đến hết, còn đúng 1 người có mạng', 
   }
 });
 
-import { BoatRoom, makeTrack, TRACK_L } from '../public/game/boat.js';
-test('đua thuyền: đường đua có chướng ngại, sao, checkpoint; bot về đích, xếp hạng đủ', () => {
-  const tr = makeTrack(12345);
-  assert.equal(tr.L, TRACK_L);
-  assert.ok(tr.obs.length > 20 && tr.stars.length > 5 && tr.cps.length === 3);
-  assert.deepEqual(makeTrack(7).obs, makeTrack(7).obs);   // cùng hạt giống -> cùng đường
-  for (let k = 0; k < 8; k++) {
-    const r = new BoatRoom({ code: 'B', name: 'b', theme: 'candy', isPublic: false, hooks: hooks() });
-    r.join({ id: 'host', name: 'H', avatar: '🐱' }); r.addBot(); r.addBot(); r.addBot();
-    assert.equal(r.start(), null);
-    r.destroy();
-    const g = r.g;
-    g.startAt = Date.now() - 1; g.phase = 'race';
-    const t0 = Date.now();
-    for (let i = 0; i < 6000 && g.phase === 'race'; i++) {
-      const now = t0 + i * 50;
-      Object.values(g.boats).forEach((b) => { if (!b.done) r.botThink(b, 0.05); });
-      Object.values(g.boats).forEach((b) => r.step(b, 0.05, now));
-      if (!g.endAt && Object.values(g.boats).some((b) => b.done)) g.endAt = now + 12000;
-      if (Object.values(g.boats).every((b) => b.done) || (g.endAt && now >= g.endAt)) r.settle();
+
+import { HippoRoom, makeCourse, thrustAngle, LEN } from '../public/game/hippo.js';
+test('phao hà mã: đường sông cố định theo hạt giống, lực đẩy trải đều quanh phao', () => {
+  assert.deepEqual(makeCourse(99).obs, makeCourse(99).obs);
+  assert.ok(makeCourse(5).obs.length > 10);
+  assert.ok(makeCourse(5, 0.45).obs.length < makeCourse(5, 1).obs.length);
+  // 4 hà mã: 4 hướng đẩy cách đều nhau; 2 hà mã: một người đẩy tới, một người đẩy lên
+  assert.equal(Math.round(thrustAngle(0, 4) * 100), 0);
+  assert.equal(Math.round(thrustAngle(1, 4) * 100), Math.round((Math.PI / 2) * 100));
+  assert.equal(Math.round(thrustAngle(1, 2) * 100), Math.round((Math.PI / 2) * 100));
+});
+test('phao hà mã: 4 bot cùng xì, cả đội về đích được đa số ván', () => {
+  let now = 2_000_000;
+  const realNow = Date.now; Date.now = () => now;
+  try {
+    let ok = 0; const N = 16;
+    for (let k = 0; k < N; k++) {
+      const r = new HippoRoom({ code: 'H', name: 'h', theme: 'candy', isPublic: false, hooks: hooks() });
+      for (let i = 0; i < 4; i++) r.addBot();
+      r.start(); r.destroy(); r.startLoop = () => {};
+      r.g.startAt = now - 1; r.g.phase = 'race';
+      for (let s = 0; s < 4000 && r.state === 'playing'; s++) { now += 50; r.tick(); }
+      if (r.results && r.results[0].rank === 1) ok++;
+      r.destroy();
     }
-    assert.equal(g.phase, 'done');
-    assert.equal(r.state, 'ended');
-    assert.equal(r.results.length, 4);
-    assert.ok(r.results.some((x) => x.note.startsWith('về đích')), 'phải có người về đích');
-    assert.deepEqual(r.results.map((x) => x.rank), [1, 2, 3, 4]);
-    r.destroy();
-  }
+    assert.ok(ok >= Math.ceil(N * 0.7), `bot về đích ${ok}/${N}`);
+    assert.ok(LEN > 0);
+  } finally { Date.now = realNow; }
 });

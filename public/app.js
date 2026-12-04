@@ -21,7 +21,7 @@ import * as uiSpin from './ui/spin.js';
 import * as uiDuoiHinh from './ui/duoihinh.js';
 import * as uiDuaThu from './ui/duathu.js';
 import * as uiNoiTu from './ui/noitu.js';
-import * as uiBoat from './ui/boat.js';
+import * as uiHippo from './ui/hippo.js';
 
 const GAMES = {
   tienlen: { icon: '🃏', name: 'Tiến Lên', desc: 'Miền Nam · 2–4 người', ui: null },
@@ -38,7 +38,7 @@ const GAMES = {
   duoihinh: { icon: '🧩', name: 'Đuổi Hình Bắt Chữ', desc: 'Nhìn emoji đoán chữ · tới 10 người', ui: uiDuoiHinh },
   duathu: { icon: '🏇', name: 'Đua Thú', desc: 'Chọn thú chạy đua · tới 8 người', ui: uiDuaThu },
   noitu: { icon: '🔤', name: 'Nối Từ', desc: 'Nối chữ cuối · 3 mạng · tới 8 người', ui: uiNoiTu },
-  boat: { icon: '🛶', name: 'Đua Thuyền', desc: 'Chèo thuyền giấy vượt sông · 2–4 người', ui: uiBoat },
+  hippo: { icon: '🦛', name: 'Phao Hà Mã', desc: 'Cùng xì hơi đẩy phao · 2–4 người', ui: uiHippo },
 };
 
 const $ = (s) => document.querySelector(s);
@@ -149,7 +149,7 @@ const HOWTO = {
   caro: ['2 người, ✕ đi trước (đổi lượt mỗi ván).', 'Ai có 5 quân liên tiếp ngang, dọc hoặc chéo là thắng.', 'Luật Việt Nam: bị chặn cả 2 đầu thì không tính (chủ phòng tắt được trong ⚙️ Luật).'],
   spin: ['Lần lượt từng người bấm quay. Trúng ô nào làm thử thách ô đó: hát, nhảy, gây cười, bắt chước, chúc Tết, đố vui, nâng ly…', 'Làm xong được 1 ⭐, chịu thua thì bị phạt nhẹ cho vui. Ô 🍀 May mắn luôn được sao.', 'Thử thách vui vẻ cho cả nhà, không tính xu. Chủ phòng dừng lúc nào cũng được.'],
   duoihinh: ['Mỗi ván 10 câu, nhìn emoji đoán ra chữ (thành ngữ, món ăn, ngày Tết, địa danh…).', 'Gõ đáp án, không dấu cũng được. Cứ 10 giây lộ thêm vài chữ cái gợi ý.', 'Đoán đúng càng sớm càng nhiều điểm (5 · 4 · 3 · 2 · 1), đoán trước khi có gợi ý +1. Chỉ tính điểm cho vui.'],
-  boat: ['Chạm CHÈO (hoặc Space) để tăng tốc, giữ ◀ ▶ (hoặc phím mũi tên) để lái.', 'Né đá 🪨, khúc gỗ 🪵 và xoáy nước 🌀. Nhặt ⭐ để tăng tốc tạm thời.', 'Qua đủ đoạn sông và về đích trước là thắng. Chỉ để vui, không tính xu.'],
+  hippo: ['Hà mã cùng ngồi trên một chiếc phao. Bấm 💨 XÌ HƠI để hà mã thổi ra ngoài, phao bị đẩy về phía ngược lại.', 'Hà mã phía sau xì thì phao tới trước. Hà mã hai bên xì để lái sang trái hoặc phải.', 'Cả đội phải đưa phao về đích trước khi hết giờ. Tránh đá 🪨 và khúc gỗ 🪵 nha.'],
   noitu: ['Lần lượt nói một từ 2 chữ. Chữ đầu của từ mới phải trùng chữ cuối của từ trước (con cá → cá vàng → vàng bạc…).', 'Mỗi người có 3 mạng ❤️. Sai luật, hết 20 giây hoặc bỏ cuộc thì mất 1 mạng.', 'Người cuối cùng còn mạng là thắng. Từ không được lặp lại.'],
   duathu: ['Mỗi người chọn 1 con thú (mỗi con 1 người), rồi cả đàn chạy 2 vòng quanh trường đua.', 'Chia thưởng đều: nửa số người có thú về trước mỗi người +1 phần, nửa về sau mỗi người −1 phần (lẻ người thì người ở giữa hoà).', 'Có tăng tốc 💨, thỏ ngủ quên 💤, rùa nước rút… nhưng ai cũng có cơ hội như nhau.'],
   loto: ['Sân khấu xổ liên tục: mở bán vé → xổ số → có người KINH.', 'Mỗi vòng mua tối đa 3 vé. Hàng nào đủ 5 số là KINH!', 'Vào phòng lúc nào cũng được, chờ vòng sau mua vé.'],
@@ -157,7 +157,7 @@ const HOWTO = {
 
 // ---------- Cảnh riêng từng game ----------
 // Game bài dùng phòng 3D (tự đổi phòng ngẫu nhiên mỗi ván); Cá Ngựa, Tỷ Phú, Lô Tô có cảnh riêng.
-const SCENE_OF = { tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet', boat: 'dicebet' };
+const SCENE_OF = { tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet', hippo: 'dicebet' };
 let curScene = null, curGame = null;
 const d = (e, l, t, size = 38, cls = 'float', delay = 0) => `<span class="decor ${cls}" style="left:${l};top:${t};font-size:${size}px;animation-delay:${delay}s">${e}</span>`;
 const lights = (n, colors) => `<div class="lights">${Array.from({ length: n }, (_, i) => `<i style="--c:${colors[i % colors.length]};--d:${(i % 3) * 0.4}s"></i>`).join('')}</div>`;
@@ -791,7 +791,7 @@ function renderControls() {
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#addBotBtn').classList.toggle('hidden', !isHost || count >= max);
     $('#startBtn').disabled = count < solo;
-    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'boat' ? 'Xuất phát! 🛶' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : 'Bắt đầu 🃏';
+    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'hippo' ? 'Xuất phát! 🦛' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : 'Bắt đầu 🃏';
   }
 }
 
@@ -881,7 +881,7 @@ $('#chatForm').onsubmit = (e) => {
 };
 renderEmoteBar();
 document.addEventListener('keydown', (e) => {
-  if (!state || document.activeElement.tagName === 'INPUT' || state.game === 'boat') return;
+  if (!state || document.activeElement.tagName === 'INPUT' || state.game === 'hippo') return;
   if (e.key === 'Enter' && !$('#playBtn').disabled) $('#playBtn').click();
   if (e.key === ' ' && !$('#passBtn').disabled) { e.preventDefault(); $('#passBtn').click(); }
   if (e.key === 'h') $('#hintBtn').click();
@@ -1142,7 +1142,7 @@ const GAME_RULE_TEXT = {
   baucua: 'Nhà cái xoay vòng. Mỗi hột ra đúng con đã đặt ăn 1 lần tiền cược (ra 2 hột ăn gấp 2…), không ra thì mất. Cược tối đa bằng số xu đang có.',
   taixiu: 'Nhà cái xoay vòng. Tài 11–17, Xỉu 4–10, ăn 1:1. Bộ ba thì nhà cái ăn hết. Cược tối đa bằng số xu đang có.',
   duoihinh: 'Nhìn emoji đoán chữ, 10 câu mỗi ván. Đúng càng sớm càng nhiều điểm. Chỉ tính điểm cho vui, không tính xu.',
-  boat: 'Chèo thuyền giấy xuôi sông, tránh chướng ngại, về đích trước là thắng. Chỉ để vui, không tính xu.',
+  hippo: 'Cả đội cùng xì hơi để đưa phao về đích. Thắng hoặc thua chung. Chỉ để vui, không tính xu.',
   noitu: 'Nối từ 2 chữ theo chữ cuối. Mỗi người 3 mạng, sai luật, hết giờ hoặc bỏ cuộc thì mất mạng. Người cuối còn mạng thắng. Chỉ tính cho vui.',
   duathu: 'Mỗi người chọn 1 thú. Xếp hạng theo thứ tự về đích: nửa trên mỗi người +1 phần, nửa dưới mỗi người −1 phần (vd 8 người: 4 người đầu ăn của 4 người sau). Lẻ người thì người ở giữa hoà.',
   spin: 'Lần lượt quay, làm thử thách được ⭐. Chỉ để vui, không tính xu.',
@@ -1200,12 +1200,12 @@ function renderRules() {
     r.appendChild(control); list.appendChild(r);
     return r;
   };
-  if (!['spin', 'duoihinh', 'noitu', 'boat'].includes(state.game)) row('📒 Chế độ ghi sổ', 'Chơi cho vui: không trừ xu, ghi lại điểm thắng thua qua các ván, cuối buổi xem tổng kết.', sw('debt', st.debt), 'debt');
-  if (st.debt && !['spin', 'duoihinh', 'noitu', 'boat'].includes(state.game)) {
+  if (!['spin', 'duoihinh', 'noitu', 'hippo'].includes(state.game)) row('📒 Chế độ ghi sổ', 'Chơi cho vui: không trừ xu, ghi lại điểm thắng thua qua các ván, cuối buổi xem tổng kết.', sw('debt', st.debt), 'debt');
+  if (st.debt && !['spin', 'duoihinh', 'noitu', 'hippo'].includes(state.game)) {
     row('Mỗi phần =', 'Tiến Lên 4 người: nhất +3 phần, nhì +1, ba −1, bét −3.', seg(UNIT_CHOICES, st.unit, (v) => v, (v) => setRule({ unit: v })));
     row('Đơn vị', '"k" = nghìn đồng, hoặc chỉ tính điểm.', seg(UNIT_LABELS, st.unitLabel, (v) => v, (v) => setRule({ unitLabel: v })));
   }
-  if (!['spin', 'duoihinh', 'noitu', 'boat'].includes(state.game)) row('💰 Mức cược', `Nhân tiền thắng thua: 1 phần = ${(st.debt ? st.unit : 10) * (st.stake || 1)} ${st.debt ? st.unitLabel : 'xu'}.`, seg(STAKE_CHOICES, st.stake || 1, (v) => '×' + v, (v) => setRule({ stake: v })));
+  if (!['spin', 'duoihinh', 'noitu', 'hippo'].includes(state.game)) row('💰 Mức cược', `Nhân tiền thắng thua: 1 phần = ${(st.debt ? st.unit : 10) * (st.stake || 1)} ${st.debt ? st.unitLabel : 'xu'}.`, seg(STAKE_CHOICES, st.stake || 1, (v) => '×' + v, (v) => setRule({ stake: v })));
   if ((state.game || 'tienlen') === 'tienlen') RULES.forEach((r) => row(r.name, r.desc, sw(r.key, st[r.key])));
   else row(`${GAMES[state.game].icon} Luật ${GAMES[state.game].name}`, GAME_RULE_TEXT[state.game], document.createElement('span'));
   row('🤖 Bot nói đùa', 'Bot khiêu khích, khoe, ăn vạ, tỏ vẻ tội nghiệp trong lúc chơi cho vui.', sw('botTalk', st.botTalk !== false));
@@ -1456,7 +1456,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261204-1339';
+const APP_VERSION = '20261204-1350';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
