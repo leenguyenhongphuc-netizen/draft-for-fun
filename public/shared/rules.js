@@ -213,7 +213,7 @@ export const DEFAULT_SETTINGS = {
   scoring: 'rank',    // 'rank' = tính theo hạng · 'cards' = đếm lá: nhất ăn tất, mỗi lá còn lại 1 phần
   caroBlock: true,    // Caro: bị chặn 2 đầu thì không thắng
   botTalk: true,
-  hippoMap: 0,        // Phao heo: hành trình đang chơi (0–3)
+  hippoMap: 0,        // Phao heo: hành trình đang chơi (0–7)
   botSpeed: 'normal', // Tốc độ bot ra bài: slow | normal | fast      // Bot nói đùa, khiêu khích, ăn vạ cho vui
   debt: false,        // Chế độ ghi nợ
   unit: 1,            // 1 phần = bao nhiêu (điểm / nghìn)

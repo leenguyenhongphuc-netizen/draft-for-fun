@@ -41,6 +41,10 @@ export const BIOMES = [
     sky: '#1d2a52', water: '#2c6b6b', bank: '#2d4a3a', fog: '#2a3a63' },
   { id: 'thac', icon: '🌈', name: 'Thác Cuối Cùng', theme: 'falls', stars: 5, L: 640, W: 13, time: 190, curve: 0.04, spacing: 21, gateP: 0.38, moveP: 0.5, whirl: 5, cur: 5, drag: 0.38, types: ['rock', 'log', 'geyser', 'ice'],
     sky: '#b8c8ff', water: '#2f8fe0', bank: '#7a8a6a', fog: '#d6e0ff' },
+  { id: 'sa', icon: '🏜️', name: 'Sa Mạc Ốc Đảo', theme: 'desert', stars: 2, L: 380, W: 19, time: 125, curve: 0.02, spacing: 33, gateP: 0.12, moveP: 0.15, whirl: 1, cur: 2, drag: 0.4, types: ['rock', 'log', 'rock'],
+    sky: '#ffe7a8', water: '#46c9c0', bank: '#ecd08a', fog: '#fff0c8' },
+  { id: 'keo', icon: '🍭', name: 'Xứ Kẹo Ngọt', theme: 'candy', stars: 3, L: 400, W: 18, time: 130, curve: 0.026, spacing: 29, gateP: 0.2, moveP: 0.3, whirl: 3, cur: 2, drag: 0.3, types: ['buoy', 'jelly', 'lily'],
+    sky: '#ffd9f0', water: '#8fd8ff', bank: '#ffc4e1', fog: '#ffe6f6' },
 ];
 const BIO = Object.fromEntries(BIOMES.map((b) => [b.id, b]));
 
@@ -49,8 +53,12 @@ const BIO = Object.fromEntries(BIOMES.map((b) => [b.id, b]));
 export const MAPS = [
   { id: 'dai', icon: '🗺️', name: 'Đại Hành Trình', f: 0.4, zones: ['xuan', 'tre', 'sen', 'bien', 'tuyet', 'lua', 'dam', 'thac'], blurb: 'Đi hết 8 vùng, từ sông xuân tới thác cuối' },
   { id: 'tien', icon: '🧚', name: 'Vòng Quanh Tiên Cảnh', f: 0.45, zones: ['xuan', 'sen', 'tre', 'bien', 'sen', 'tuyet', 'bien', 'thac'], blurb: 'Hoa sen, rừng tre, biển xanh… nhiều xoáy và dòng chảy' },
+  { id: 'keo', icon: '🍬', name: 'Vương Quốc Kẹo Ngọt', f: 0.45, zones: ['keo', 'xuan', 'keo', 'sen', 'keo', 'bien', 'keo', 'thac'], blurb: 'Sông kẹo hồng, kẹo dẻo đung đưa, xoáy ngọt ngào' },
+  { id: 'sa', icon: '🐪', name: 'Sa Mạc Phiêu Lưu', f: 0.45, zones: ['sa', 'xuan', 'sa', 'bien', 'sa', 'tre', 'sa', 'lua'], blurb: 'Ốc đảo nối ốc đảo, cuối cùng là hẻm núi lửa nóng bỏng' },
   { id: 'bang', icon: '🔥', name: 'Băng Hỏa Tranh Hùng', f: 0.45, zones: ['tuyet', 'lua', 'tuyet', 'dam', 'lua', 'thac'], blurb: 'Lạnh trơn rồi lại nóng bỏng, sông hẹp, khó thở' },
+  { id: 'dem', icon: '🌌', name: 'Đêm Huyền Bí', f: 0.45, zones: ['dam', 'keo', 'sa', 'dam', 'tuyet', 'dam', 'lua', 'thac'], blurb: 'Đầm lầy đêm xen kẽ vùng lạ, đom đóm dẫn đường' },
   { id: 'huyen', icon: '👑', name: 'Huyền Thoại Phá Đảo', f: 0.5, zones: ['dam', 'thac', 'lua', 'tuyet', 'dam', 'lua', 'thac', 'thac'], blurb: 'Toàn vùng khó nhất nối liền. Phá đảo là huyền thoại!' },
+  { id: 'van', icon: '🐉', name: 'Vạn Dặm Trường Chinh', f: 0.5, zones: ['xuan', 'tre', 'sa', 'sen', 'keo', 'bien', 'tuyet', 'lua', 'dam', 'keo', 'thac', 'dam', 'thac'], blurb: 'Hành trình dài nhất: cả 10 vùng, không cho nghỉ!' },
 ];
 export const mapStars = (M) => Math.round(M.zones.reduce((a, z) => a + BIO[z].stars, 0) / M.zones.length);
 

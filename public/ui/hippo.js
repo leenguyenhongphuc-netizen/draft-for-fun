@@ -97,7 +97,7 @@ function tree(kind, R) {
   }
   return g;
 }
-const SCENE_KINDS = { river: ['tree', 'tree', 'cliff'], bamboo: ['bamboo', 'bamboo', 'tree'], lotus: ['tree', 'lotus', 'lotus'], sea: ['palm', 'palm', 'cliff'], snow: ['snowpine', 'snowpine', 'cliff'], volcano: ['cone', 'cliff', 'cone'], swamp: ['dead', 'dead', 'tree'], falls: ['cliff', 'tree', 'pine', 'cliff'] };
+const SCENE_KINDS = { river: ['tree', 'tree', 'cliff'], bamboo: ['bamboo', 'bamboo', 'tree'], lotus: ['tree', 'lotus', 'lotus'], sea: ['palm', 'palm', 'cliff'], snow: ['snowpine', 'snowpine', 'cliff'], volcano: ['cone', 'cliff', 'cone'], swamp: ['dead', 'dead', 'tree'], falls: ['cliff', 'tree', 'pine', 'cliff'], desert: ['palm', 'cliff', 'palm', 'dead'], candy: ['lotus', 'tree', 'lotus', 'palm'] };
 
 function makeObstacle(o, M) {      // M: vùng (biome) chứa vật cản
   const g = new THREE.Group();
@@ -114,7 +114,7 @@ function makeObstacle(o, M) {      // M: vùng (biome) chứa vật cản
 }
 
 // ---------- Dựng hành trình ----------
-const EDGE = { snow: 0xdbe9f7, volcano: 0x2a1f1f };
+const EDGE = { snow: 0xdbe9f7, volcano: 0x2a1f1f, desert: 0xd9b36a, candy: 0xff9ec7 };
 const zcol = (B, key) => { const k = `zc${key}${B.id}`; return (mats[k] ||= col(key === 'edge' ? (EDGE[B.theme] || 0x5a8a45) : B[key])); };
 const mixCol = (m, key, out) => out.copy(zcol(m.a, key)).lerp(zcol(m.b, key), m.t);
 

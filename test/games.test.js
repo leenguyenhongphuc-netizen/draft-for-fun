@@ -317,9 +317,9 @@ test('nối từ: 4 bot chơi đến hết, còn đúng 1 người có mạng', 
 
 
 import { HippoRoom, makeCourse, MAPS, BIOMES, blowAngle, seatAngle, countMs } from '../public/game/hippo.js';
-test('phao heo: 4 hành trình dài ghép nhiều vùng, sông cố định theo hạt giống', () => {
-  assert.equal(MAPS.length, 4);
-  assert.equal(BIOMES.length, 8);
+test('phao heo: 8 hành trình dài ghép nhiều vùng, sông cố định theo hạt giống', () => {
+  assert.equal(MAPS.length, 8);
+  assert.equal(BIOMES.length, 10);
   assert.equal(MAPS[0].zones.length, 8);                       // hành trình đầu gộp đủ 8 vùng
   MAPS.forEach((m, k) => {
     const a = makeCourse(k, 42, 4), b = makeCourse(k, 42, 4);
