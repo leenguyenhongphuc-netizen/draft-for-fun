@@ -316,31 +316,43 @@ test('nối từ: 4 bot chơi đến hết, còn đúng 1 người có mạng', 
 });
 
 
-import { HippoRoom, makeCourse, thrustAngle, LEN } from '../public/game/hippo.js';
-test('phao hà mã: đường sông cố định theo hạt giống, lực đẩy trải đều quanh phao', () => {
-  assert.deepEqual(makeCourse(99).obs, makeCourse(99).obs);
-  assert.ok(makeCourse(5).obs.length > 10);
-  assert.ok(makeCourse(5, 0.45).obs.length < makeCourse(5, 1).obs.length);
-  // 4 hà mã: 4 hướng đẩy cách đều nhau; 2 hà mã: một người đẩy tới, một người đẩy lên
-  assert.equal(Math.round(thrustAngle(0, 4) * 100), 0);
-  assert.equal(Math.round(thrustAngle(1, 4) * 100), Math.round((Math.PI / 2) * 100));
-  assert.equal(Math.round(thrustAngle(1, 2) * 100), Math.round((Math.PI / 2) * 100));
+import { HippoRoom, makeCourse, MAPS, blowAngle, seatAngle } from '../public/game/hippo.js';
+test('phao heo: 8 màn, sông cố định theo hạt giống, có vật cản và checkpoint', () => {
+  assert.equal(MAPS.length, 8);
+  MAPS.forEach((m, k) => {
+    const a = makeCourse(k, 42, 4), b = makeCourse(k, 42, 4);
+    assert.deepEqual(a.obs, b.obs);
+    assert.equal(a.px.length, a.total + 1);
+    assert.ok(a.obs.length >= 8 && a.cps.length === 2);
+    assert.ok(Math.abs(a.at(10).x - a.px[10]) < 1e-6);
+  });
+  // Màn càng cao càng khó: nhiều vật cản hơn / sông hẹp hơn
+  assert.ok(MAPS[7].W < MAPS[0].W && MAPS[7].stars > MAPS[0].stars);
+  // heo số 0 ngồi phía sau phao lúc xuất phát: xì thì phao đi tới (hướng đẩy ~ +x)
+  const b0 = blowAngle(0, 4, 0);
+  assert.ok(-Math.cos(b0) > 0.7);
+  assert.ok(seatAngle(1, 4) !== seatAngle(0, 4));
 });
-test('phao hà mã: 4 bot cùng xì, cả đội về đích được đa số ván', () => {
-  let now = 2_000_000;
-  const realNow = Date.now; Date.now = () => now;
-  try {
-    let ok = 0; const N = 16;
-    for (let k = 0; k < N; k++) {
-      const r = new HippoRoom({ code: 'H', name: 'h', theme: 'candy', isPublic: false, hooks: hooks() });
-      for (let i = 0; i < 4; i++) r.addBot();
-      r.start(); r.destroy(); r.startLoop = () => {};
-      r.g.startAt = now - 1; r.g.phase = 'race';
-      for (let s = 0; s < 4000 && r.state === 'playing'; s++) { now += 50; r.tick(); }
-      if (r.results && r.results[0].rank === 1) ok++;
-      r.destroy();
-    }
-    assert.ok(ok >= Math.ceil(N * 0.7), `bot về đích ${ok}/${N}`);
-    assert.ok(LEN > 0);
-  } finally { Date.now = realNow; }
+test('phao heo: bot cả đội về đích màn dễ, và qua màn thì tự sang màn kế', () => {
+  let ok = 0; const N = 8;
+  for (let k = 0; k < N; k++) {
+    const r = new HippoRoom({ code: 'H', name: 'h', theme: 'candy', isPublic: false, hooks: hooks() });
+    for (let i = 0; i < 4; i++) r.addBot();
+    r.start(); r.destroy(); r.startLoop = () => {};
+    r.g.phase = 'race';
+    for (let s = 0; s < 4000 && r.state === 'playing'; s++) r.step(0.05);
+    if (r.results && r.results[0].rank === 1) { ok++; assert.equal(r.settings.hippoMap, 1); }
+    r.destroy();
+  }
+  assert.ok(ok >= 6, `bot về đích ${ok}/${N}`);
+});
+test('phao heo: xì lệch tâm làm phao quay', () => {
+  const r = new HippoRoom({ code: 'H', name: 'h', theme: 'candy', isPublic: false, hooks: hooks() });
+  for (let i = 0; i < 4; i++) r.addBot();
+  r.start(); r.destroy(); r.startLoop = () => {};
+  r.g.bots = {}; r.g.phase = 'race';
+  assert.equal(r.g.raft.om, 0);
+  for (let k = 0; k < 20; k++) { r.puff(r.g.order[0]); r.step(0.05); }
+  assert.ok(Math.abs(r.g.raft.om) > 0.2, 'phao phải quay');
+  r.destroy();
 });

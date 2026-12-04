@@ -1359,23 +1359,33 @@ body[data-scene="dicebet"] #board.dicebet.noitu { bottom: calc(150px + env(safe-
 .thp-x { margin-top: 10px; border: 0; background: #fff; border-radius: 999px; padding: 6px 18px; font: inherit; font-weight: 800; color: var(--pink-d); cursor: pointer; }
 
 
-/* ---------- 🦛 Phao Hà Mã ---------- */
+/* ---------- 🐷 Phao Heo Xì Hơi (3D) ---------- */
 body[data-scene="dicebet"] #board.dicebet.hippo { left: 0; right: 0; transform: none; width: auto; top: calc(58px + env(safe-area-inset-top)); bottom: calc(8px + env(safe-area-inset-bottom)); padding: 0 8px; gap: 8px; display: flex; flex-direction: column; overflow: hidden; }
-.hp-stage { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 900px; margin: 0 auto; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #f0c24f, 0 12px 26px rgba(0,0,0,.4); background: #7cc56a; touch-action: none; }
+.hp-stage { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 900px; margin: 0 auto; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #f0c24f, 0 12px 26px rgba(0,0,0,.4); background: #7cc8ff; touch-action: none; }
 .hp-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hp-top { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; flex-wrap: wrap; }
+.hp-top { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; gap: 8px; align-items: center; justify-content: space-between; pointer-events: none; }
+.hp-map { background: rgba(0,0,0,.5); color: #fff; font-weight: 800; border-radius: 999px; padding: 3px 12px; font-size: 14px; }
+.hp-map:empty { display: none; }
 .hp-time { background: #fff; color: #7d0f1d; font-weight: 900; border-radius: 999px; padding: 3px 12px; box-shadow: 0 3px 0 rgba(0,0,0,.2); font-size: 15px; }
 .hp-time:empty { display: none; }
 .hp-time.hurry { background: #ff4f6d; color: #fff; animation: pulse .5s infinite; }
-.hp-prog { position: relative; flex: 1; min-width: 120px; height: 12px; border-radius: 999px; background: rgba(255,255,255,.75); box-shadow: 0 2px 4px rgba(0,0,0,.25); overflow: visible; }
+.hp-prog { position: absolute; left: 14px; right: 40px; bottom: 12px; height: 10px; border-radius: 999px; background: rgba(255,255,255,.75); box-shadow: 0 2px 4px rgba(0,0,0,.25); pointer-events: none; }
 .hp-prog i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px; background: linear-gradient(90deg, #ffd54f, #ff8a65); transition: width .15s linear; }
-.hp-prog b { position: absolute; right: -22px; top: -8px; font-size: 18px; font-weight: 400; }
-.hp-cp { background: rgba(0,0,0,.45); color: #fff; font-weight: 800; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
-.hp-cp:empty { display: none; }
+.hp-prog u { position: absolute; top: -3px; width: 4px; height: 16px; background: #ffb300; border-radius: 2px; text-decoration: none; }
+.hp-prog b { position: absolute; right: -26px; top: -9px; font-size: 20px; font-weight: 400; }
 .hp-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(70px, 22vw, 130px); font-weight: 900; color: #fff; text-shadow: 0 6px 0 #ff4f6d, 0 10px 20px rgba(0,0,0,.4); pointer-events: none; }
 .hp-count.pop { animation: pop .45s; }
-.hp-result.hidden { display: none; }
+.hp-hint { position: absolute; left: 0; right: 0; top: 50%; text-align: center; color: #fff; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
 .hp-ctrl { flex: none; display: flex; justify-content: center; padding-bottom: 4px; }
 .hp-ctrl.hidden { display: none; }
-.hp-puff { border: 0; width: min(92vw, 420px); min-height: clamp(72px, 14vh, 100px); border-radius: 30px; background: linear-gradient(180deg, #ffb74d, #ff7043); color: #fff; font-family: inherit; font-size: clamp(26px, 7vw, 34px); font-weight: 900; text-shadow: 0 3px 0 rgba(0,0,0,.25); box-shadow: 0 8px 0 #c4501b, 0 10px 18px rgba(0,0,0,.3); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hp-puff { position: relative; overflow: hidden; border: 0; width: min(92vw, 420px); min-height: clamp(72px, 14vh, 100px); border-radius: 30px; background: linear-gradient(180deg, #ffb74d, #ff7043); color: #fff; font-family: inherit; font-size: clamp(24px, 7vw, 32px); font-weight: 900; text-shadow: 0 3px 0 rgba(0,0,0,.25); box-shadow: 0 8px 0 #c4501b, 0 10px 18px rgba(0,0,0,.3); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; align-items: center; justify-content: center; gap: 14px; }
 .hp-puff:active, .hp-puff.go { transform: translateY(6px); box-shadow: 0 2px 0 #c4501b; }
+.hp-arrow { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.95); color: #e64a19; font-size: 34px; line-height: 1; text-shadow: none; box-shadow: 0 3px 0 rgba(0,0,0,.2); transition: transform .08s linear; }
+.hp-cd { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(255,255,255,.7); transform-origin: left; transform: scaleX(0); }
+/* Chọn màn trong luật phòng */
+.hp-maps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+.hp-mapbtn { border: 2px solid #ffd0da; background: #fff; border-radius: 14px; padding: 6px 8px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 1px; color: var(--ink); }
+.hp-mapbtn b { font-size: 14px; } .hp-mapbtn small { color: #e5a800; font-weight: 800; letter-spacing: 1px; }
+.hp-mapbtn.sel { border-color: var(--pink); background: #fff0f5; box-shadow: 0 0 0 2px var(--pink); }
+.hp-mapbtn.locked { opacity: .5; filter: grayscale(.7); cursor: default; }
+.hp-mapbtn.done::after { content: '✅'; position: absolute; }

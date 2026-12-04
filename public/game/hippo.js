@@ -1,46 +1,114 @@
-// 🦛 PHAO HÀ MÃ — 2–4 hà mã cùng ngồi trên MỘT chiếc phao, phải phối hợp để đưa phao xuôi sông.
-// - Mỗi hà mã nằm ở một vị trí quanh phao. Bấm XÌ HƠI thì hà mã thổi ra ngoài, phao bị đẩy về phía NGƯỢC LẠI.
-// - Hà mã nào đứng phía sau phao xì thì đẩy phao tới; đứng bên trái thì đẩy phao sang phải…
-// - Phao tự quay theo hướng đang trôi, nên vị trí các hà mã cũng đổi theo: phải liên tục canh nhau.
-// - Tránh đá 🪨 và khúc gỗ 🪵 (va vào làm phao chậm lại), cả đội phải về đích trước khi hết giờ.
-// - Cả đội thắng hoặc thua chung. Chỉ để vui, không tính xu.
+// 🐷 PHAO HEO XÌ HƠI — 2–4 chú heo cùng ngồi trên MỘT chiếc phao, phối hợp xì hơi đưa phao vượt 8 màn.
+// - Mỗi heo ngồi một chỗ quanh phao, xì hơi ra ngoài => phao bị đẩy ngược lại. Xì lệch tâm nên phao còn QUAY TRÒN.
+// - Phao quay thì hướng đẩy của từng heo cũng đổi theo: cả đội phải canh nhau mới lái được.
+// - Mỗi màn là một con sông riêng: khúc cua, đá, khúc gỗ, xoáy nước, dòng chảy, vật cản đung đưa…
+// - Cả đội thắng hoặc thua chung. Thắng thì mở màn kế tiếp. Chỉ để vui, không tính xu.
 import { BaseRoom } from './base.js';
 
-export const TICK = 50;            // ms giữa 2 lần tính vật lý
-export const COUNT_MS = 3500;      // đếm ngược trước khi xuất phát
-export const LEN = 360;            // độ dài sông tới đích
-export const LIMIT_S = 95;         // giới hạn thời gian cả đội
-export const WALL = 6;             // nửa bề rộng sông
-export const RR = 1.4;             // bán kính phao
-export const PUFF_S = 0.26;        // mỗi lần xì kéo dài bao lâu (giây)
-export const PUFF_A = 6;         // gia tốc lúc xì
-export const COOL_S = 0.35;        // nghỉ giữa 2 lần xì của cùng một hà mã
-export const DRAG = 0.35;          // nước cản
-export const VMAX = 12;            // tốc độ tối đa của phao
-const CP = [0.33, 0.66];           // checkpoint tại các mốc này
+export const TICK = 50;
+export const COUNT_MS = 3500;
+export const RR = 2.0;             // bán kính phao (mét)
+export const PUFF_S = 0.26;        // một lần xì kéo dài (giây)
+export const PUFF_A = 8;           // gia tốc khi xì
+export const COOL_S = 0.38;        // nghỉ giữa 2 lần xì của một chú heo
+export const VMAX = 14;
+const LEAN = 0.5;                  // heo xì lệch khỏi hướng chính diện => tạo lực xoay
+const SPIN_K = 0.5;                // độ mạnh lực xoay
+const ANG_DRAG = 1.5;
+const OMEGA_MAX = 3.2;
 
-/** Đường sông ngẫu nhiên có hạt giống: mọi máy dựng cùng một sông */
-export function makeCourse(seed, density = 1) {
+// ---------- 8 màn chơi ----------
+// stars: độ khó · L: độ dài · W: bề rộng sông · time: giới hạn giây · curve: độ gắt của khúc cua
+// spacing: khoảng cách vật cản · gateP: xác suất có cổng hẹp · moveP: vật cản đung đưa · whirl: số xoáy nước
+// cur: số đoạn dòng chảy · drag: nước cản (băng thì trơn)
+export const MAPS = [
+  { id: 'xuan', icon: '🌊', name: 'Sông Xuân', theme: 'river', stars: 1, L: 300, W: 20, time: 110, curve: 0.012, spacing: 38, gateP: 0, moveP: 0, whirl: 0, cur: 1, drag: 0.4, types: ['rock', 'log'],
+    sky: '#a8e0ff', water: '#3bb7f0', bank: '#79cf70', fog: '#cfeeff' },
+  { id: 'tre', icon: '🎋', name: 'Rừng Tre', theme: 'bamboo', stars: 2, L: 360, W: 17, time: 120, curve: 0.022, spacing: 32, gateP: 0.18, moveP: 0.1, whirl: 0, cur: 1, drag: 0.4, types: ['log', 'rock', 'log'],
+    sky: '#c8f0c0', water: '#38b59a', bank: '#5fae52', fog: '#dff7d6' },
+  { id: 'sen', icon: '🪷', name: 'Hồ Sen', theme: 'lotus', stars: 2, L: 380, W: 22, time: 125, curve: 0.02, spacing: 34, gateP: 0.1, moveP: 0.1, whirl: 3, cur: 0, drag: 0.4, types: ['rock', 'lily'],
+    sky: '#ffd6ec', water: '#5cc7d8', bank: '#98d68a', fog: '#ffe9f3' },
+  { id: 'bien', icon: '🏝️', name: 'Biển San Hô', theme: 'sea', stars: 3, L: 420, W: 26, time: 130, curve: 0.02, spacing: 30, gateP: 0.15, moveP: 0.4, whirl: 1, cur: 3, drag: 0.36, types: ['buoy', 'rock', 'jelly'],
+    sky: '#8fd3ff', water: '#1e9be0', bank: '#f2dca0', fog: '#bfe7ff' },
+  { id: 'tuyet', icon: '🏔️', name: 'Núi Tuyết', theme: 'snow', stars: 3, L: 440, W: 15, time: 135, curve: 0.03, spacing: 27, gateP: 0.25, moveP: 0.15, whirl: 0, cur: 1, drag: 0.14, types: ['ice', 'ice', 'rock'],
+    sky: '#dcefff', water: '#8fd0f2', bank: '#f4f9ff', fog: '#eaf5ff' },
+  { id: 'lua', icon: '🌋', name: 'Hẻm Núi Lửa', theme: 'volcano', stars: 4, L: 480, W: 14, time: 145, curve: 0.034, spacing: 25, gateP: 0.3, moveP: 0.35, whirl: 2, cur: 3, drag: 0.4, types: ['lava', 'rock', 'geyser'],
+    sky: '#ff9f6b', water: '#e85d2f', bank: '#4a3a3a', fog: '#ffb48a' },
+  { id: 'dam', icon: '🌙', name: 'Đầm Lầy Đêm', theme: 'swamp', stars: 4, L: 520, W: 15, time: 155, curve: 0.036, spacing: 24, gateP: 0.32, moveP: 0.4, whirl: 4, cur: 2, drag: 0.42, types: ['log', 'log', 'rock'],
+    sky: '#1d2a52', water: '#2c6b6b', bank: '#2d4a3a', fog: '#2a3a63' },
+  { id: 'thac', icon: '🌈', name: 'Thác Cuối Cùng', theme: 'falls', stars: 5, L: 640, W: 13, time: 190, curve: 0.04, spacing: 21, gateP: 0.38, moveP: 0.5, whirl: 5, cur: 5, drag: 0.38, types: ['rock', 'log', 'geyser', 'ice'],
+    sky: '#b8c8ff', water: '#2f8fe0', bank: '#7a8a6a', fog: '#d6e0ff' },
+];
+
+const OBS_R = { rock: 1.3, log: 1.5, lily: 1.7, buoy: 1.1, jelly: 1.3, ice: 1.6, lava: 1.4, geyser: 1.5 };
+
+/** Số ngẫu nhiên có hạt giống: mọi máy dựng cùng một con sông */
+function rng(seed) {
   let a = (seed >>> 0) || 1;
-  const R = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const obs = [];
-  for (let x = 46; x < LEN - 30; x += 19 + R() * 14) {
-    const y = +(R() * 6 - 3).toFixed(2);
-    // Chỉ 2 hà mã thì chỉ lái được một chiều: thưa đá hơn để vẫn đi được
-    if (R() > density) continue;
-    obs.push({ x: +x.toFixed(1), y, r: +(0.7 + R() * 0.35).toFixed(2), type: R() < 0.55 ? 'rock' : 'log', hit: false });
-    // Đôi đá: đặt ở phía bên kia sông, luôn chừa khe cho phao đi qua
-    if (R() < 0.3) obs.push({ x: +(x + 4).toFixed(1), y: +(y > 0 ? y - 5 : y + 5).toFixed(2), r: 0.8, type: 'rock', hit: false });
-  }
-  obs.sort((p, q) => p.x - q.x);
-  return { seed, obs, cps: CP.map((f) => Math.round(LEN * f)) };
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-/** Góc đặt của hà mã thứ i trên phao */
-// Hướng lực đẩy của hà mã thứ i (so với hướng sông, trục x là xuôi dòng).
-// Hà mã thổi ra ngoài theo hướng ngồi, phao bị đẩy về phía ngược lại.
-// 3–4 hà mã đặt đều quanh phao: mọi hướng đều có hà mã đẩy được. 2 hà mã: một người đẩy tới, một người đẩy lên trên.
-export const thrustAngle = (i, n) => (n === 2 ? (i === 0 ? 0 : Math.PI / 2) : (2 * Math.PI * i) / n);
+/** Dựng con sông: đường tim (điểm + hướng), vật cản, xoáy nước, dòng chảy, checkpoint */
+export function makeCourse(mapIdx, seed, n = 4) {
+  const M = MAPS[Math.max(0, Math.min(MAPS.length - 1, mapIdx | 0))];
+  const R = rng(seed + mapIdx * 7919);
+  const total = M.L + 60;
+  const px = [0], py = [0], ps = [0];            // ps: hướng đường tim tại mỗi điểm
+  let psi = 0, kap = 0, target = 0, segLeft = 0;
+  const sign0 = R() < 0.5 ? 1 : -1;
+  for (let i = 1; i <= total; i++) {
+    if (--segLeft <= 0) { segLeft = 22 + R() * 38; target = (R() * 2 - 1) * M.curve; if (i < 25) target = 0; }
+    kap += (target - kap) * 0.07;
+    psi += kap * sign0;
+    if (Math.abs(psi) > 1.5) { psi *= 0.995; target = -Math.sign(psi) * M.curve * 0.8; }   // không để sông cuộn lại quá gắt
+    px.push(px[i - 1] + Math.cos(psi)); py.push(py[i - 1] + Math.sin(psi)); ps.push(psi);
+  }
+  const at = (s, l = 0) => {
+    const i = Math.max(0, Math.min(total - 1, Math.floor(s))), f = Math.max(0, Math.min(1, s - i));
+    const x = px[i] + (px[i + 1] - px[i]) * f, y = py[i] + (py[i + 1] - py[i]) * f, h = ps[i] + (ps[i + 1] - ps[i]) * f;
+    return { x: x - Math.sin(h) * l, y: y + Math.cos(h) * l, h };
+  };
+  const dens = n === 2 ? 1.35 : n === 3 ? 1.12 : 1;      // ít người thì thưa vật cản hơn
+  const obs = [];
+  const half = M.W / 2;
+  let s = 36;
+  while (s < M.L - 24) {
+    const type = M.types[Math.floor(R() * M.types.length)];
+    const r = OBS_R[type] * (0.85 + R() * 0.4);
+    const lim = half - r - 1;
+    const mover = R() < M.moveP;
+    if (R() < M.gateP) {
+      // Cổng hẹp: hai vật cản chừa một khe vừa đủ cho phao
+      const gap = RR * 2 + 2.2;
+      const c = (R() * 2 - 1) * Math.max(0, half - gap / 2 - r - 1);
+      obs.push({ s: +s.toFixed(1), l: +(c - gap / 2 - r).toFixed(2), r: +r.toFixed(2), type, hit: false });
+      obs.push({ s: +s.toFixed(1), l: +(c + gap / 2 + r).toFixed(2), r: +r.toFixed(2), type: M.types[0], hit: false });
+    } else {
+      const o = { s: +s.toFixed(1), l: +((R() * 2 - 1) * lim).toFixed(2), r: +r.toFixed(2), type, hit: false };
+      if (mover) o.m = { A: +(2.5 + R() * Math.max(1, half - r - 4)).toFixed(2), f: +(0.5 + R() * 0.8).toFixed(2), ph: +(R() * 6.28).toFixed(2) };
+      obs.push(o);
+    }
+    s += (M.spacing * (0.75 + R() * 0.5)) * dens;
+  }
+  const whirls = [];
+  for (let k = 0; k < M.whirl; k++) whirls.push({ s: +(60 + R() * (M.L - 120)).toFixed(1), l: +((R() * 2 - 1) * (half - 6)).toFixed(2), r: +(4.5 + R() * 1.5).toFixed(2), dir: R() < 0.5 ? 1 : -1 });
+  const cur = [];
+  for (let k = 0; k < M.cur; k++) { const s0 = 50 + R() * (M.L - 130); cur.push({ s0: +s0.toFixed(1), s1: +(s0 + 28 + R() * 18).toFixed(1), a: +((R() < 0.35 ? -1 : 1) * (2.5 + R() * 2)).toFixed(2) }); }
+  const cps = [Math.round(M.L * 0.33), Math.round(M.L * 0.66)];
+  return { map: mapIdx, seed, n, M, total, px, py, ps, at, obs, whirls, cur, cps, L: M.L };
+}
+
+/** Vị trí vật cản (có thể đung đưa theo thời gian el) trên mặt phẳng */
+export function obsPos(C, o, el) {
+  const l = o.m ? o.l + o.m.A * Math.sin(o.m.f * el + o.m.ph) : o.l;
+  return C.at(o.s, l);
+}
+
+/** Heo ngồi quanh phao, xì lệch ± để tạo lực xoay */
+export const seatAngle = (i, n) => Math.PI + (2 * Math.PI * i) / n;     // heo số 0 ngồi phía sau phao lúc xuất phát
+export const lean = (i) => (i % 2 === 0 ? LEAN : -LEAN);
+/** Hướng xì (thế giới) của heo i khi phao quay góc th */
+export const blowAngle = (i, n, th) => th + seatAngle(i, n) + lean(i);
 
 export class HippoRoom extends BaseRoom {
   static GAME = 'hippo';
@@ -53,14 +121,17 @@ export class HippoRoom extends BaseRoom {
     const n = order.length;
     const h = {};
     order.forEach((s, i) => { h[s] = i; });
+    const mapIdx = Math.max(0, Math.min(MAPS.length - 1, this.settings.hippoMap | 0));
     const seed = 1 + Math.floor(Math.random() * 2147483646);
+    const course = makeCourse(mapIdx, seed, n);
+    const p0 = course.at(0);
     this.g = {
-      order, n, h, phase: 'count', startAt: Date.now() + COUNT_MS, course: makeCourse(seed, order.length === 2 ? 0.45 : 1),
-      raft: { x: 0, y: 0, th: 0, vx: 0, vy: 0 }, // phao luôn hướng theo dòng sông
+      order, n, h, mapIdx, seed, course, phase: 'count', startAt: Date.now() + COUNT_MS,
+      raft: { x: p0.x, y: p0.y, th: p0.h, vx: 0, vy: 0, om: 0 }, si: 0,
       cool: order.map(() => 0), pulse: order.map(() => 0),
-      el: 0, bumps: 0, cpHit: [], result: null, bots: {},
+      el: 0, bumps: 0, cpHit: [], bots: {},
     };
-    order.forEach((s) => { if (this.isAuto(s)) this.g.bots[s] = { skill: 0.8 + Math.random() * 0.15 }; });
+    order.forEach((s) => { if (this.isAuto(s)) this.g.bots[s] = { skill: 0.85 + Math.random() * 0.12 }; });
     this.startLoop();
     this.hooks.emitState(this);
   }
@@ -85,90 +156,132 @@ export class HippoRoom extends BaseRoom {
     }
     const dt = Math.min(0.1, Math.max(0, (now - this._last) / 1000));
     this._last = now;
+    this.step(dt);
+    if (g.phase === 'done') return;
+    if (this.tickN++ % 2 === 0) this.broadcast();
+  }
+
+  /** Một bước vật lý (tách riêng để mô phỏng và test) */
+  step(dt) {
+    const g = this.g, C = g.course, M = C.M, Rf = g.raft;
     g.el += dt;
-
-    // Bot quyết định xì
     g.order.forEach((s) => { if (g.bots[s]) this.botThink(s); });
-
-    // Cooldown + xì
     for (let i = 0; i < g.n; i++) { g.cool[i] = Math.max(0, g.cool[i] - dt); g.pulse[i] = Math.max(0, g.pulse[i] - dt); }
 
-    // Lực: mỗi hà mã đang xì đẩy phao về phía ngược với hướng nó đang đứng
-    const R = g.raft;
-    let ax = 0, ay = 0;
+    // Lực xì: đẩy phao ngược hướng xì + tạo mô-men xoay vì xì lệch tâm
+    let ax = 0, ay = 0, alpha = 0;
     for (let i = 0; i < g.n; i++) {
-      if (g.pulse[i] > 0) {
-        const phi = thrustAngle(i, g.n);
-        ax += Math.cos(phi) * PUFF_A; ay += Math.sin(phi) * PUFF_A;
-      }
+      if (g.pulse[i] <= 0) continue;
+      const b = blowAngle(i, g.n, Rf.th);
+      ax -= Math.cos(b) * PUFF_A; ay -= Math.sin(b) * PUFF_A;
+      alpha -= PUFF_A * RR * Math.sin(lean(i)) * SPIN_K;
     }
-    R.vx += ax * dt; R.vy += ay * dt;
-    R.vx -= R.vx * DRAG * dt; R.vy -= R.vy * DRAG * dt;
-    const sp = Math.hypot(R.vx, R.vy);
-    if (sp > VMAX) { R.vx *= VMAX / sp; R.vy *= VMAX / sp; }
-    R.x += R.vx * dt; R.y += R.vy * dt;
 
-    // Bờ sông
-    const lim = WALL - RR;
-    if (R.y > lim || R.y < -lim) {
-      R.y = Math.max(-lim, Math.min(lim, R.y));
-      R.vy = -R.vy * 0.5; R.vx *= 0.92;
+    // Vị trí trên đường sông (tìm điểm gần nhất quanh chỗ cũ)
+    const nearest = () => {
+      let best = g.si, bd = 1e18;
+      for (let i = Math.max(0, g.si - 10); i <= Math.min(C.total - 1, g.si + 14); i++) {
+        const dx = Rf.x - C.px[i], dy = Rf.y - C.py[i], d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; best = i; }
+      }
+      g.si = best;
+    };
+    nearest();
+    const si = g.si, h = C.ps[si], tx = Math.cos(h), ty = Math.sin(h), nx = -ty, ny = tx;
+    const lat = (Rf.x - C.px[si]) * nx + (Rf.y - C.py[si]) * ny;
+
+    // Dòng chảy và xoáy nước
+    C.cur.forEach((c) => { if (si >= c.s0 && si <= c.s1 && Math.abs(lat) < M.W / 2) { ax += tx * c.a; ay += ty * c.a; } });
+    C.whirls.forEach((w) => {
+      const p = C.at(w.s, w.l);
+      const dx = Rf.x - p.x, dy = Rf.y - p.y, d = Math.hypot(dx, dy);
+      if (d < w.r + RR && d > 0.01) {
+        const k = 1 - d / (w.r + RR);
+        ax += (-dy / d) * w.dir * 7 * k - (dx / d) * 2 * k;       // cuốn vòng quanh xoáy
+        ay += (dx / d) * w.dir * 7 * k - (dy / d) * 2 * k;
+        alpha += w.dir * 4 * k;
+      }
+    });
+
+    Rf.vx += ax * dt; Rf.vy += ay * dt;
+    Rf.vx -= Rf.vx * M.drag * dt; Rf.vy -= Rf.vy * M.drag * dt;
+    const sp = Math.hypot(Rf.vx, Rf.vy);
+    if (sp > VMAX) { Rf.vx *= VMAX / sp; Rf.vy *= VMAX / sp; }
+    Rf.om += alpha * dt;
+    Rf.om -= Rf.om * ANG_DRAG * dt;
+    Rf.om = Math.max(-OMEGA_MAX, Math.min(OMEGA_MAX, Rf.om));
+    Rf.x += Rf.vx * dt; Rf.y += Rf.vy * dt; Rf.th += Rf.om * dt;
+
+    // Hai bờ sông
+    nearest();
+    const si2 = g.si, h2 = C.ps[si2], nx2 = -Math.sin(h2), ny2 = Math.cos(h2);
+    const lat2 = (Rf.x - C.px[si2]) * nx2 + (Rf.y - C.py[si2]) * ny2;
+    const lim = M.W / 2 - RR * 0.75;
+    if (Math.abs(lat2) > lim) {
+      const over = Math.abs(lat2) - lim, sgn = Math.sign(lat2);
+      Rf.x -= nx2 * over * sgn; Rf.y -= ny2 * over * sgn;
+      const vn = Rf.vx * nx2 + Rf.vy * ny2;
+      if (vn * sgn > 0) { Rf.vx -= 1.5 * vn * nx2; Rf.vy -= 1.5 * vn * ny2; }
+      Rf.vx *= 0.93; Rf.vy *= 0.93; Rf.om += (Math.random() - 0.5) * 0.8;
       this.bump('wall');
     }
 
-    // Đá, khúc gỗ: va chạm đẩy phao ra, giảm tốc, mỗi vật cản chỉ làm hỏng một lần
-    g.course.obs.forEach((o) => {
-      const dx = R.x - o.x, dy = R.y - o.y, d = Math.hypot(dx, dy), min = RR + o.r;
-      if (d >= min || d === 0) return;
-      const nx = dx / d, ny = dy / d;
-      R.x = o.x + nx * min; R.y = o.y + ny * min;
-      const vn = R.vx * nx + R.vy * ny;
-      if (vn < 0) { R.vx -= 1.4 * vn * nx; R.vy -= 1.4 * vn * ny; }
-      R.vx *= 0.7; R.vy *= 0.7;
+    // Vật cản
+    C.obs.forEach((o) => {
+      const p = obsPos(C, o, g.el);
+      const dx = Rf.x - p.x, dy = Rf.y - p.y, d = Math.hypot(dx, dy), min = RR + o.r;
+      if (d >= min || d < 0.001) return;
+      const nx3 = dx / d, ny3 = dy / d;
+      Rf.x = p.x + nx3 * min; Rf.y = p.y + ny3 * min;
+      const vn = Rf.vx * nx3 + Rf.vy * ny3;
+      if (vn < 0) { Rf.vx -= 1.5 * vn * nx3; Rf.vy -= 1.5 * vn * ny3; }
+      Rf.vx *= 0.72; Rf.vy *= 0.72;
+      Rf.om += (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.8);
       if (!o.hit) { o.hit = true; g.bumps++; this.hooks.emitEvent(this, { kind: 'ht', what: 'hit', type: o.type }); }
     });
 
-
-    // Checkpoint
-    g.course.cps.forEach((cp, k) => {
-      if (!g.cpHit[k] && R.x >= cp) { g.cpHit[k] = true; this.hooks.emitEvent(this, { kind: 'ht', what: 'cp', n: k + 1 }); }
-    });
-
-    if (R.x >= LEN) return this.settle(true);
-    if (g.el >= LIMIT_S) return this.settle(false);
-    if (this.tickN++ % 2 === 0) this.broadcast();
+    C.cps.forEach((cp, k) => { if (!g.cpHit[k] && g.si >= cp) { g.cpHit[k] = true; this.hooks.emitEvent(this, { kind: 'ht', what: 'cp', n: k + 1 }); } });
+    if (g.si >= C.L) return this.settle(true);
+    if (g.el >= M.time) return this.settle(false);
   }
 
   bump(kind) {
     const now = Date.now();
-    if (!this._bumpAt || now - this._bumpAt > 400) { this._bumpAt = now; this.hooks.emitEvent(this, { kind: 'ht', what: kind }); }
+    if (!this._bumpAt || now - this._bumpAt > 500) { this._bumpAt = now; this.hooks.emitEvent(this, { kind: 'ht', what: kind }); }
   }
 
-  /** Bot: xì khi hướng đẩy của nó giúp phao đi tới và giữ giữa sông */
+  /** Bot: bám đường sông, né vật cản, và chỉ xì khi hướng đẩy của mình giúp ích và không làm phao xoay quá đà */
   botThink(seat) {
     const g = this.g, i = g.h[seat], b = g.bots[seat];
     if (g.cool[i] > 0) return;
-    const R = g.raft;
-    const phi = thrustAngle(i, g.n);
-    const px = Math.cos(phi), py = Math.sin(phi);            // hướng đẩy phao nếu xì
-    // Mong muốn = tiến tới + các lực đẩy: về giữa sông, tránh bờ, tránh đá phía trước
-    let wx = R.vx > 8 ? 0.15 : 1;
-    let wy = -R.y * 0.45 - R.vy * 0.4;
-    if (R.y > 2.2) wy -= (R.y - 2.2) * 1.6;
-    if (R.y < -2.2) wy += (-2.2 - R.y) * 1.6;
-    for (const o of g.course.obs) {
-      if (o.hit && o.x < R.x) continue;
-      const dx = o.x - R.x;
-      if (dx < -1 || dx > 9) continue;
-      const dy = R.y - o.y;
-      if (Math.abs(dy) > 4.5) continue;
-      const k = 1 - Math.max(0, dx) / 9;
-      wy += Math.sign(dy || 1) * 1.8 * k;
-      wx = Math.min(wx, 0.5 + 0.5 * (1 - k));
+    const C = g.course, Rf = g.raft, M = C.M;
+    const si = g.si;
+    const h = C.ps[si], nx = -Math.sin(h), ny = Math.cos(h);
+    const lat = (Rf.x - C.px[si]) * nx + (Rf.y - C.py[si]) * ny;
+    let off = -lat * 0.5;
+    const look = 9 + Math.hypot(Rf.vx, Rf.vy) * 0.8;
+    for (const o of C.obs) {
+      if (o.s < si - 2 || o.s > si + look + 6) continue;
+      const p = obsPos(C, o, g.el);
+      const ox = (p.x - C.px[si]) * nx + (p.y - C.py[si]) * ny;      // làn của vật cản
+      const gapL = Math.abs(lat - ox);
+      if (gapL > o.r + RR + 2.5) continue;
+      const side = lat >= ox ? 1 : -1;
+      off += side * (o.r + RR + 1.5 - gapL) * 0.9;
     }
-    // Không chuẩn hoá: mỗi hà mã xì khi hướng đẩy của nó giúp được phần lực cần thiết
-    const score = (px * wx + py * wy) / 1.5;
-    if (score > 0.2 && Math.random() < b.skill) this.puff(seat);
+    const lim = M.W / 2 - RR - 0.5;
+    off = Math.max(-lim, Math.min(lim, lat + off));
+    const tgt = C.at(Math.min(C.total - 2, si + look), off);
+    let dx = tgt.x - Rf.x - Rf.vx * 0.9, dy = tgt.y - Rf.y - Rf.vy * 0.9;
+    const dm = Math.hypot(dx, dy) || 1; dx /= dm; dy /= dm;
+    const speed = Math.hypot(Rf.vx, Rf.vy);
+    const want = speed > 9 ? 0.4 : 1;
+    const ba = blowAngle(i, g.n, Rf.th);
+    const tx = -Math.cos(ba), ty = -Math.sin(ba);                    // hướng phao bị đẩy
+    const score = (tx * dx + ty * dy) * want;
+    const torque = -Math.sin(lean(i));                               // chiều xoay nếu xì
+    const spinning = Math.abs(Rf.om) > 1.4 && torque * Rf.om > 0;    // đang xoay mạnh, đừng xoay thêm
+    if (score > 0.3 && !spinning && Math.random() < b.skill) this.puff(seat);
   }
 
   puff(seat) {
@@ -183,8 +296,11 @@ export class HippoRoom extends BaseRoom {
   broadcast() { this.hooks.emitEvent(this, { kind: 'ht', snap: this.snapshot() }); }
 
   snapshot() {
-    const g = this.g;
-    return { ph: g.phase, r: [+g.raft.x.toFixed(2), +g.raft.y.toFixed(2), +g.raft.th.toFixed(3), +g.raft.vx.toFixed(2), +g.raft.vy.toFixed(2)], el: +g.el.toFixed(2), puff: g.pulse.map((p) => (p > 0 ? 1 : 0)), bumps: g.bumps, cp: g.cpHit.filter(Boolean).length };
+    const g = this.g, r = g.raft;
+    return {
+      ph: g.phase, r: [+r.x.toFixed(2), +r.y.toFixed(2), +r.th.toFixed(3), +r.vx.toFixed(2), +r.vy.toFixed(2), +r.om.toFixed(2)],
+      el: +g.el.toFixed(2), puff: g.pulse.map((p) => (p > 0 ? 1 : 0)), bumps: g.bumps, cp: g.cpHit.filter(Boolean).length, s: g.si,
+    };
   }
 
   settle(success) {
@@ -192,12 +308,16 @@ export class HippoRoom extends BaseRoom {
     if (g.phase === 'done') return;
     g.phase = 'done';
     const t = g.el.toFixed(1);
-    const rows = g.order.map((s, i) => ({
+    const M = g.course.M;
+    const last = g.mapIdx >= MAPS.length - 1;
+    const rows = g.order.map((s) => ({
       seat: s, parts: 0, rank: success ? 1 : 2,
-      note: success ? `Cả đội về đích sau ${t} giây 🏁` : 'Hết giờ, phao chưa tới đích ⏰',
-      badge: success ? '🏆' : '🦛',
+      note: success ? `${M.name}: cả đội về đích sau ${t} giây 🏁` : `${M.name}: hết giờ, chưa tới đích ⏰`,
+      badge: success ? '🏆' : '🐷',
     }));
-    this.hooks.emitEvent(this, { kind: 'ht', what: success ? 'win' : 'lose', time: t });
+    // Thắng thì ván sau tự sang màn kế tiếp (màn cuối thì chơi lại màn cuối)
+    if (success && !last) this.settings = { ...this.settings, hippoMap: g.mapIdx + 1 };
+    this.hooks.emitEvent(this, { kind: 'ht', what: success ? 'win' : 'lose', time: t, map: g.mapIdx, last, next: this.settings.hippoMap });
     this.finish(rows);
   }
 
@@ -218,7 +338,7 @@ export class HippoRoom extends BaseRoom {
     if (!g || this.state === 'waiting') return v;
     v.ht = {
       phase: g.phase, startAt: g.startAt, order: g.order, mine: g.h[v.mySeat] ?? -1,
-      course: g.course, L: LEN, limit: LIMIT_S, snap: this.snapshot(), result: g.result,
+      map: g.mapIdx, seed: g.seed, n: g.n, snap: this.snapshot(),
     };
     v.deadline = 0; v.turnMs = 0;
     v.seats.forEach((p) => { if (p) p.status = null; });
