@@ -1,0 +1,168 @@
+// 🔤 NỐI TỪ — mỗi người lần lượt nói một từ, chữ đầu của từ mới phải trùng chữ cuối của từ trước.
+// - Mỗi người có 3 mạng ❤️. Sai luật, hết giờ (20 giây) hoặc bỏ cuộc thì mất 1 mạng.
+// - Người cuối cùng còn mạng là thắng. Chỉ tính cho vui, không tính xu.
+// - Luật kiểm tra: đủ từ 2 chữ trở lên, đúng chữ đầu, không lặp từ đã dùng. Không tra nghĩa,
+//   nên ai nói từ nghe có lý vẫn được (tự thống nhất với nhau trong nhóm nha).
+import { BaseRoom } from './base.js';
+import { WORDS } from './noitu-data.js';
+
+export const TURN_MS = 20000;
+export const LIVES = 3;
+const BOT_MIN = 2500, BOT_RANGE = 3000;
+
+/** Bỏ dấu, chữ thường, gọn khoảng trắng: để so khớp chữ đầu / từ đã dùng */
+export function norm(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+}
+const syl = (w) => w.trim().split(/\s+/);
+export const firstSyl = (w) => norm(syl(w)[0]);
+export const lastSyl = (w) => { const a = syl(w); return a[a.length - 1]; };
+
+/** Kiểm tra một từ người chơi nói. Trả về lỗi (chuỗi) hoặc null nếu hợp lệ. */
+export function checkWord(text, need, used) {
+  const t = String(text || '').toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
+  if (!t) return 'Gõ một từ đã nha';
+  if (t.length > 40) return 'Từ dài quá rồi 😅';
+  const parts = t.split(' ');
+  if (parts.length < 2) return 'Phải có ít nhất 2 chữ nha (ví dụ: con cá)';
+  if (parts.length > 4) return 'Tối đa 4 chữ thôi nha';
+  if (!parts.every((p) => /^\p{L}+$/u.test(p))) return 'Chỉ gõ chữ cái thôi nha';
+  if (norm(parts[0]) !== norm(need)) return `Từ phải bắt đầu bằng "${need}" nha`;
+  if (used.has(norm(t))) return 'Từ này đã có rồi, nghĩ từ khác nha';
+  return null;
+}
+
+export class NoiTuRoom extends BaseRoom {
+  static GAME = 'noitu';
+  static MAX = 8;
+  minPlayers() { return 1; }
+  inGame(s) { return !!(this.g && this.g.inGame && this.g.inGame[s]); }
+
+  begin() {
+    const inGame = this.seats.map((p) => !!p);
+    const order = inGame.map((v, s) => (v ? s : -1)).filter((s) => s >= 0);
+    const start = WORDS[Math.floor(Math.random() * WORDS.length)];
+    const used = new Set([norm(start)]);
+    this.g = {
+      inGame, order, alive: [...order], lives: Object.fromEntries(order.map((s) => [s, LIVES])), out: [],
+      turn: order[0], last: start, need: lastSyl(start), used: [...used], phase: 'turn', deadline: 0, log: [{ seat: -1, text: start }],
+    };
+    this.armTurn();
+    this.hooks.emitState(this);
+  }
+  resume() { if (this.g && this.g.phase === 'turn') this.armTurn(); }
+
+  usedSet() { return new Set(this.g.used); }
+
+  armTurn() {
+    const g = this.g;
+    this.destroy();
+    if (this.state !== 'playing' || g.phase !== 'turn') return;
+    g.deadline = Date.now() + TURN_MS;
+    this.setTimer('phase', TURN_MS, () => this.lose(g.turn, 'hết giờ ⏰'));
+    const p = this.seats[g.turn];
+    if (p && (p.isBot || !p.connected)) {
+      this.setTimer('bot', BOT_MIN + Math.random() * BOT_RANGE, () => this.botPlay(g.turn));
+    }
+  }
+
+  botPlay(seat) {
+    const g = this.g;
+    if (g.phase !== 'turn' || g.turn !== seat) return;
+    const used = this.usedSet();
+    const opts = WORDS.filter((w) => firstSyl(w) === norm(g.need) && !used.has(norm(w)));
+    if (!opts.length) return this.lose(seat, 'bí từ rồi 😵');
+    this.accept(seat, opts[Math.floor(Math.random() * opts.length)]);
+  }
+
+  accept(seat, text) {
+    const g = this.g;
+    g.used.push(norm(text));
+    g.log.unshift({ seat, text });
+    g.log = g.log.slice(0, 12);
+    g.last = text;
+    g.need = lastSyl(text);
+    this.hooks.emitEvent(this, { kind: 'nt', what: 'ok', seat, text, need: g.need });
+    this.next(seat);
+  }
+
+  next(seat) {
+    const g = this.g;
+    const i = g.alive.indexOf(seat);
+    g.turn = g.alive.length ? g.alive[(i + 1) % g.alive.length] : seat;
+    this.armTurn();
+    this.hooks.emitState(this);
+  }
+
+  lose(seat, reason) {
+    const g = this.g;
+    if (g.phase !== 'turn' || seat == null || !g.alive.includes(seat)) return;
+    g.lives[seat]--;
+    const left = g.lives[seat];
+    this.hooks.emitEvent(this, { kind: 'nt', what: 'lose', seat, reason, lives: left });
+    if (left <= 0) {
+      g.alive = g.alive.filter((s) => s !== seat);
+      g.out.push(seat);
+      this.hooks.emitEvent(this, { kind: 'nt', what: 'out', seat });
+      if (g.alive.length <= 1) return this.finishGame();
+      const i = g.order.indexOf(seat);
+      // người kế tiếp còn sống sau người vừa bị loại
+      let nxt = null;
+      for (let k = 1; k <= g.order.length && nxt == null; k++) { const s = g.order[(i + k) % g.order.length]; if (g.alive.includes(s)) nxt = s; }
+      g.turn = nxt;
+      this.armTurn(); this.hooks.emitState(this);
+      return;
+    }
+    this.next(seat);
+  }
+
+  finishGame() {
+    const g = this.g;
+    this.destroy();
+    g.phase = 'done';
+    const winner = g.alive[0];
+    const rest = [...g.out].reverse(); // bị loại sau cùng xếp cao hơn
+    const ranked = [winner, ...rest].filter((s) => s != null && this.seats[s]);
+    const rows = ranked.map((s, i) => ({ seat: s, parts: 0, rank: i + 1, note: i === 0 ? 'Thắng! 🏆 còn mạng' : `hạng ${i + 1}`, badge: i === 0 ? '🏆' : i === 1 ? '🥈' : i === 2 ? '🥉' : '🔤' }));
+    this.finish(rows);
+  }
+
+  action(s, p = {}) {
+    const g = this.g;
+    if (this.state !== 'playing' || !g) return 'Chưa bắt đầu';
+    if (p.a === 'word') {
+      if (g.phase !== 'turn') return 'Ván đã kết thúc';
+      if (s !== g.turn) return 'Chưa tới lượt bạn nha ⏳';
+      const err = checkWord(p.text, g.need, this.usedSet());
+      if (err) return err;
+      const t = String(p.text).toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
+      this.accept(s, t);
+      return null;
+    }
+    if (p.a === 'giveup') {
+      if (s !== g.turn) return null;
+      this.lose(s, 'bỏ cuộc 🏳️');
+      return null;
+    }
+    if (p.a === 'stop') {
+      if (this.seats[s]?.id !== this.hostId) return 'Chỉ chủ phòng mới dừng được';
+      this.destroy(); this.state = 'waiting'; this.g = null; this.hooks.emitState(this); return null;
+    }
+    return 'Không hiểu thao tác';
+  }
+
+  viewFor(id) {
+    const v = this.baseView(id);
+    const g = this.g;
+    if (!g || this.state === 'waiting') return v;
+    const me = v.mySeat;
+    v.deadline = g.phase === 'turn' ? g.deadline : 0;
+    v.turnMs = TURN_MS;
+    v.nt = {
+      phase: g.phase, need: g.need, last: g.last, turn: g.turn, lives: g.lives, alive: g.alive, out: g.out,
+      log: g.log, count: g.used.length, mine: me >= 0 ? g.lives[me] : null, winner: g.phase === 'done' ? g.alive[0] : null,
+    };
+    v.seats.forEach((p, s) => { if (p) p.status = null; });
+    return v;
+  }
+}

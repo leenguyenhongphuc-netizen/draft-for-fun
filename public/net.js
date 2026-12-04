@@ -15,10 +15,11 @@ import { CaroRoom } from './game/caro.js';
 import { BauCuaRoom, TaiXiuRoom } from './game/dicebet.js';
 import { SpinRoom } from './game/spin.js';
 import { DuoiHinhRoom } from './game/duoihinh.js';
+import { NoiTuRoom } from './game/noitu.js';
 import { DuaThuRoom } from './game/duathu.js';
 import { banterFor } from './game/banter.js';
 
-const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom };
+const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom };
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const THEMES = ['candy', 'garden', 'night', 'tet', 'ocean', 'winter', 'sakura', 'cafe', 'rainbow', 'space', 'icecream', 'jungle', 'autumn', 'midautumn', 'bakery', 'disco', 'farm', 'castle', 'milktea', 'halloween', 'christmas', 'pirate', 'circus', 'cinema', 'gaming', 'school', 'hotpot', 'dino', 'library'];
@@ -274,7 +275,13 @@ export function createNet(playerId) {
         if (t && seat >= 0) hostHooks.emitEvent(room, { kind: 'chat', seat, name: room.seats[seat].name, text: t });
         return;
       }
-      case 'emote': if (seat >= 0) hostHooks.emitEvent(room, { kind: 'emote', seat, emoji: clean(p.emoji, 8) }); return;
+      case 'emote': {
+        if (seat < 0) return;
+        // Emoji đã mua có thể ném vào 1 người trong phòng (người nhận phải là ghế khác đang có người)
+        const t = Number.isInteger(p.target) && p.target !== seat && room.seats[p.target] ? p.target : null;
+        hostHooks.emitEvent(room, { kind: 'emote', seat, emoji: clean(p.emoji, 8), target: t, throw: !!(p.throw && t != null) });
+        return;
+      }
     }
   }
 

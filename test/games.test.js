@@ -280,3 +280,34 @@ test('cửa hàng: mã món không trùng, làm sạch đồ đang dùng', () =>
   assert.deepEqual(cleanCos({ back: 'xx', title: '<b>', room: 'A B' }), {});
   assert.ok(ALL_AVATARS.includes('🦄') && ALL_ACCS.includes('💎'));
 });
+
+import { NoiTuRoom, checkWord, norm } from '../public/game/noitu.js';
+import { WORDS } from '../public/game/noitu-data.js';
+test('nối từ: luật kiểm tra từ', () => {
+  const used = new Set([norm('con cá')]);
+  assert.equal(checkWord('cá vàng', 'cá', used), null);
+  assert.equal(checkWord('ca vang', 'cá', used), null);          // không dấu vẫn được
+  assert.equal(checkWord('cà phê', 'cá', used), null);            // khác dấu nhưng cùng âm: được
+  assert.ok(checkWord('bò vàng', 'cá', used));                    // sai chữ đầu
+  assert.ok(checkWord('con cá', 'con', used));                    // đã dùng
+  assert.ok(checkWord('cá', 'cá', used));                         // thiếu chữ
+  assert.ok(checkWord('cá vàng1', 'cá', used));                   // có số
+  assert.ok(WORDS.length > 150);
+});
+test('nối từ: 4 bot chơi đến hết, còn đúng 1 người có mạng', () => {
+  for (let k = 0; k < 15; k++) {
+    const r = new NoiTuRoom({ code: 'N', name: 'n', theme: 'candy', isPublic: false, hooks: hooks() });
+    r.join({ id: 'host', name: 'H', avatar: '🐱' }); r.addBot(); r.addBot(); r.addBot();
+    assert.equal(r.start(), null);
+    r.destroy();
+    let guard = 0;
+    while (r.state === 'playing' && guard++ < 500) {
+      const g = r.g; const seat = g.turn;
+      if (g.phase !== 'turn') break;
+      r.botPlay(seat);
+      if (r.state === 'playing' && r.g.turn === seat && r.g.phase === 'turn') r.lose(seat, 'test');
+    }
+    assert.equal(r.state, 'ended');
+    assert.equal(r.results[0].rank, 1);
+  }
+});

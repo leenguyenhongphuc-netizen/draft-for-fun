@@ -20,6 +20,7 @@ import * as uiDiceBet from './ui/dicebet.js';
 import * as uiSpin from './ui/spin.js';
 import * as uiDuoiHinh from './ui/duoihinh.js';
 import * as uiDuaThu from './ui/duathu.js';
+import * as uiNoiTu from './ui/noitu.js';
 
 const GAMES = {
   tienlen: { icon: '🃏', name: 'Tiến Lên', desc: 'Miền Nam · 2–4 người', ui: null },
@@ -35,6 +36,7 @@ const GAMES = {
   spin: { icon: '🎡', name: 'Vòng Quay', desc: 'Thử thách vui · tới 10 người', ui: uiSpin },
   duoihinh: { icon: '🧩', name: 'Đuổi Hình Bắt Chữ', desc: 'Nhìn emoji đoán chữ · tới 10 người', ui: uiDuoiHinh },
   duathu: { icon: '🏇', name: 'Đua Thú', desc: 'Chọn thú chạy đua · tới 8 người', ui: uiDuaThu },
+  noitu: { icon: '🔤', name: 'Nối Từ', desc: 'Nối chữ cuối · 3 mạng · tới 8 người', ui: uiNoiTu },
 };
 
 const $ = (s) => document.querySelector(s);
@@ -145,13 +147,14 @@ const HOWTO = {
   caro: ['2 người, ✕ đi trước (đổi lượt mỗi ván).', 'Ai có 5 quân liên tiếp ngang, dọc hoặc chéo là thắng.', 'Luật Việt Nam: bị chặn cả 2 đầu thì không tính (chủ phòng tắt được trong ⚙️ Luật).'],
   spin: ['Lần lượt từng người bấm quay. Trúng ô nào làm thử thách ô đó: hát, nhảy, gây cười, bắt chước, chúc Tết, đố vui, nâng ly…', 'Làm xong được 1 ⭐, chịu thua thì bị phạt nhẹ cho vui. Ô 🍀 May mắn luôn được sao.', 'Thử thách vui vẻ cho cả nhà, không tính xu. Chủ phòng dừng lúc nào cũng được.'],
   duoihinh: ['Mỗi ván 10 câu, nhìn emoji đoán ra chữ (thành ngữ, món ăn, ngày Tết, địa danh…).', 'Gõ đáp án, không dấu cũng được. Cứ 10 giây lộ thêm vài chữ cái gợi ý.', 'Đoán đúng càng sớm càng nhiều điểm (5 · 4 · 3 · 2 · 1), đoán trước khi có gợi ý +1. Chỉ tính điểm cho vui.'],
+  noitu: ['Lần lượt nói một từ 2 chữ. Chữ đầu của từ mới phải trùng chữ cuối của từ trước (con cá → cá vàng → vàng bạc…).', 'Mỗi người có 3 mạng ❤️. Sai luật, hết 20 giây hoặc bỏ cuộc thì mất 1 mạng.', 'Người cuối cùng còn mạng là thắng. Từ không được lặp lại.'],
   duathu: ['Mỗi người chọn 1 con thú (mỗi con 1 người), rồi cả đàn chạy 2 vòng quanh trường đua.', 'Chia thưởng đều: nửa số người có thú về trước mỗi người +1 phần, nửa về sau mỗi người −1 phần (lẻ người thì người ở giữa hoà).', 'Có tăng tốc 💨, thỏ ngủ quên 💤, rùa nước rút… nhưng ai cũng có cơ hội như nhau.'],
   loto: ['Sân khấu xổ liên tục: mở bán vé → xổ số → có người KINH.', 'Mỗi vòng mua tối đa 3 vé. Hàng nào đủ 5 số là KINH!', 'Vào phòng lúc nào cũng được, chờ vòng sau mua vé.'],
 };
 
 // ---------- Cảnh riêng từng game ----------
 // Game bài dùng phòng 3D (tự đổi phòng ngẫu nhiên mỗi ván); Cá Ngựa, Tỷ Phú, Lô Tô có cảnh riêng.
-const SCENE_OF = { tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet' };
+const SCENE_OF = { tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet' };
 let curScene = null, curGame = null;
 const d = (e, l, t, size = 38, cls = 'float', delay = 0) => `<span class="decor ${cls}" style="left:${l};top:${t};font-size:${size}px;animation-delay:${delay}s">${e}</span>`;
 const lights = (n, colors) => `<div class="lights">${Array.from({ length: n }, (_, i) => `<i style="--c:${colors[i % colors.length]};--d:${(i % 3) * 0.4}s"></i>`).join('')}</div>`;
@@ -237,18 +240,48 @@ function renderPickers() {
   ACCS.forEach((a) => add(ag, a, a || '🚫', false, pickAcc, a === myAcc));
   PREM_ACCS.forEach((x) => add(ag, x.key, x.key, !own.includes(x.id), pickAcc, x.key === myAcc, 'acc'));
 }
+// Chọn người để ném emoji đã mua
+function openThrow(emoji) {
+  if (!state) return;
+  document.querySelector('.throw-pick')?.remove();
+  const others = state.seats.map((p, s) => [p, s]).filter(([p, s]) => p && s !== state.mySeat);
+  if (!others.length) return toast('Chưa có ai để ném nha 😆');
+  const box = document.createElement('div');
+  box.className = 'throw-pick';
+  box.innerHTML = `<div class="thp-title">Ném ${emoji} vào ai?</div><div class="thp-list"></div><button class="thp-x">Thôi</button>`;
+  const list = box.querySelector('.thp-list');
+  others.forEach(([p, s]) => {
+    const b = document.createElement('button');
+    b.className = 'thp-p';
+    b.innerHTML = `<span class="thp-av">${avaHTML(p.avatar, p.acc)}</span><b></b>`;
+    b.querySelector('b').textContent = p.name;
+    b.onclick = () => { socket.emit('emote', { emoji, target: s, throw: true }); box.remove(); sfx.pop(); };
+    list.appendChild(b);
+  });
+  box.querySelector('.thp-x').onclick = () => box.remove();
+  box.onclick = (e) => { if (e.target === box) box.remove(); };
+  document.body.appendChild(box);
+}
 function renderEmoteBar() {
   const bar = $('#emoteBar'); bar.innerHTML = '';
   const own = ownedIds();
-  const list = [...EMOTES, ...ITEMS.filter((x) => x.cat === 'emote' && own.includes(x.id)).map((x) => x.key)];
   let lastEmo = 0;
-  list.forEach((e) => {
+  EMOTES.forEach((e) => {
     const b = document.createElement('button');
     b.textContent = e;
     b.onclick = () => { if (Date.now() - lastEmo < 700) return; lastEmo = Date.now(); socket.emit('emote', { emoji: e }); };
     bar.appendChild(b);
   });
-  bar.classList.toggle('many', list.length > 9);
+  // Emoji đã mua: bấm để NÉM vào một người trong phòng (khác với emoji thường)
+  ITEMS.filter((x) => x.cat === 'emote' && own.includes(x.id)).forEach((x) => {
+    const b = document.createElement('button');
+    b.textContent = x.key;
+    b.className = 'prem';
+    b.title = `${x.name} · chạm rồi chọn người để ném`;
+    b.onclick = () => openThrow(x.key);
+    bar.appendChild(b);
+  });
+  bar.classList.toggle('many', EMOTES.length + ITEMS.filter((x) => x.cat === 'emote' && own.includes(x.id)).length > 9);
 }
 function openShopUI(tab) {
   openShop({
@@ -741,14 +774,14 @@ function renderControls() {
     const count = s.seats.filter(Boolean).length;
     const max = s.maxSeats || 4;
     const isLoto = s.game === 'loto';
-    const solo = { loto: 1, spin: 1, duoihinh: 1, duathu: 1 }[s.game] || 2;
+    const solo = { loto: 1, spin: 1, duoihinh: 1, duathu: 1, noitu: 1 }[s.game] || 2;
     $('#waitTitle').textContent = s.state === 'ended' ? 'Làm thêm ván nữa không? 🃏' : isLoto ? `🎪 Sân khấu lô tô (${count}/${max} khán giả)` : count < 2 ? 'Đang chờ người chơi…' : `Đã có ${count}/${max} người 🎈`;
     $('#waitSub').textContent = isLoto ? (isHost ? 'Bấm mở sân khấu là xổ liên tục, ai vào cũng mua vé được!' : 'Chờ chủ phòng 👑 mở sân khấu nha…') : isHost ? (count < max ? 'Gửi mã phòng cho bạn bè hoặc thêm bot nhé!' : 'Đủ người rồi, bắt đầu thôi!') : 'Chờ chủ phòng 👑 bắt đầu nha…';
     renderRuleChips();
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#addBotBtn').classList.toggle('hidden', !isHost || count >= max);
     $('#startBtn').disabled = count < solo;
-    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : 'Bắt đầu 🃏';
+    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : 'Bắt đầu 🃏';
   }
 }
 
@@ -887,6 +920,7 @@ function seatPoint(seat) {
   if (state && seat === state.mySeat) return { x: innerWidth / 2, y: innerHeight - 170 };
   return { x: innerWidth / 2, y: innerHeight * 0.32 };
 }
+const THROW_SFX = { '💸': () => sfx.coin(), '🧨': () => sfx.thunder(1), '🐉': () => sfx.bigCombo(), '👑': () => sfx.win(), '💯': () => sfx.pop(), '🌹': () => sfx.select(), '🤡': () => sfx.pig(), '💤': () => sfx.pass(), '🎂': () => sfx.win(), '🥶': () => sfx.thunder(0.4), '🤯': () => sfx.thunder(0.8), '🍀': () => sfx.coin(), '🎵': () => sfx.select(), '🙏': () => sfx.pass(), '🌈': () => sfx.bigCombo() };
 const EMO_SFX = { '😂': () => sfx.select(), '😭': () => sfx.lose(), '😡': () => sfx.thunder(0.5), '🥰': () => sfx.coin(), '👍': () => sfx.pop(), '🔥': () => sfx.bigCombo(), '🐷': () => sfx.pig(), '🎉': () => sfx.win(), '😎': () => sfx.select() };
 function nameOf(seat) { const p = state && state.seats[seat]; return p ? p.avatar + ' ' + p.name : 'Ai đó'; }
 
@@ -1018,6 +1052,13 @@ function onEvent(ev) {
       fx.emote('🧧', seatPoint(ev.to));
       break;
     case 'emote': {
+      // Ném emoji đã mua: bay vào người nhận rồi có hiệu ứng riêng
+      if (ev.throw && ev.target != null && state.seats[ev.target]) {
+        fx.throwEmo(ev.emoji, seatPoint(ev.seat), seatPoint(ev.target));
+        (THROW_SFX[ev.emoji] || (() => sfx.bigCombo()))();
+        if (ev.target === state.mySeat) toast(`${nameOf(ev.seat)} vừa ném ${ev.emoji} vào bạn!`);
+        break;
+      }
       const name = state.seats[ev.seat] ? state.seats[ev.seat].name : '';
       fx.emote(ev.emoji, seatPoint(ev.seat));
       if (name && ev.seat !== state.mySeat && !seatEl(ev.seat)?.offsetParent) toast(`${name} ${ev.emoji}`);
@@ -1087,6 +1128,7 @@ const GAME_RULE_TEXT = {
   baucua: 'Nhà cái xoay vòng. Mỗi hột ra đúng con đã đặt ăn 1 lần tiền cược (ra 2 hột ăn gấp 2…), không ra thì mất. Cược tối đa bằng số xu đang có.',
   taixiu: 'Nhà cái xoay vòng. Tài 11–17, Xỉu 4–10, ăn 1:1. Bộ ba thì nhà cái ăn hết. Cược tối đa bằng số xu đang có.',
   duoihinh: 'Nhìn emoji đoán chữ, 10 câu mỗi ván. Đúng càng sớm càng nhiều điểm. Chỉ tính điểm cho vui, không tính xu.',
+  noitu: 'Nối từ 2 chữ theo chữ cuối. Mỗi người 3 mạng, sai luật, hết giờ hoặc bỏ cuộc thì mất mạng. Người cuối còn mạng thắng. Chỉ tính cho vui.',
   duathu: 'Mỗi người chọn 1 thú. Xếp hạng theo thứ tự về đích: nửa trên mỗi người +1 phần, nửa dưới mỗi người −1 phần (vd 8 người: 4 người đầu ăn của 4 người sau). Lẻ người thì người ở giữa hoà.',
   spin: 'Lần lượt quay, làm thử thách được ⭐. Chỉ để vui, không tính xu.',
   caro: 'Bàn 15×15, 5 quân liên tiếp thắng (+1 phần), thua −1 phần, hoà 0.',
@@ -1143,12 +1185,12 @@ function renderRules() {
     r.appendChild(control); list.appendChild(r);
     return r;
   };
-  if (!['spin', 'duoihinh'].includes(state.game)) row('📒 Chế độ ghi sổ', 'Chơi cho vui: không trừ xu, ghi lại điểm thắng thua qua các ván, cuối buổi xem tổng kết.', sw('debt', st.debt), 'debt');
-  if (st.debt && !['spin', 'duoihinh'].includes(state.game)) {
+  if (!['spin', 'duoihinh', 'noitu'].includes(state.game)) row('📒 Chế độ ghi sổ', 'Chơi cho vui: không trừ xu, ghi lại điểm thắng thua qua các ván, cuối buổi xem tổng kết.', sw('debt', st.debt), 'debt');
+  if (st.debt && !['spin', 'duoihinh', 'noitu'].includes(state.game)) {
     row('Mỗi phần =', 'Tiến Lên 4 người: nhất +3 phần, nhì +1, ba −1, bét −3.', seg(UNIT_CHOICES, st.unit, (v) => v, (v) => setRule({ unit: v })));
     row('Đơn vị', '"k" = nghìn đồng, hoặc chỉ tính điểm.', seg(UNIT_LABELS, st.unitLabel, (v) => v, (v) => setRule({ unitLabel: v })));
   }
-  if (!['spin', 'duoihinh'].includes(state.game)) row('💰 Mức cược', `Nhân tiền thắng thua: 1 phần = ${(st.debt ? st.unit : 10) * (st.stake || 1)} ${st.debt ? st.unitLabel : 'xu'}.`, seg(STAKE_CHOICES, st.stake || 1, (v) => '×' + v, (v) => setRule({ stake: v })));
+  if (!['spin', 'duoihinh', 'noitu'].includes(state.game)) row('💰 Mức cược', `Nhân tiền thắng thua: 1 phần = ${(st.debt ? st.unit : 10) * (st.stake || 1)} ${st.debt ? st.unitLabel : 'xu'}.`, seg(STAKE_CHOICES, st.stake || 1, (v) => '×' + v, (v) => setRule({ stake: v })));
   if ((state.game || 'tienlen') === 'tienlen') RULES.forEach((r) => row(r.name, r.desc, sw(r.key, st[r.key])));
   else row(`${GAMES[state.game].icon} Luật ${GAMES[state.game].name}`, GAME_RULE_TEXT[state.game], document.createElement('span'));
   row('🤖 Bot nói đùa', 'Bot khiêu khích, khoe, ăn vạ, tỏ vẻ tội nghiệp trong lúc chơi cho vui.', sw('botTalk', st.botTalk !== false));
@@ -1399,7 +1441,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261130-0150';
+const APP_VERSION = '20261204-1328';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

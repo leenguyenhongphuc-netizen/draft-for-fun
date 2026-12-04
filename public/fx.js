@@ -333,3 +333,57 @@ export function titleEnter(html, name, parts = ['✨']) {
     fly(parts[i % parts.length], c, [{ transform: T(0, 0, 0.3), opacity: 0 }, { transform: T(Math.cos(a) * 60, Math.sin(a) * 40, 0.8), opacity: 1, offset: 0.2 }, { transform: T(Math.cos(a) * 170, Math.sin(a) * 110 + 40, 1.1, rnd(-90, 90)), opacity: 0 }], { size: 22, dur: 1500, delay: 150 + (i % 6) * 40 });
   }
 }
+
+// ---------- 🎯 Ném emoji đã mua vào người khác: bay theo cung rồi có hiệu ứng riêng tại chỗ trúng ----------
+// Toạ độ tuyệt đối trên màn hình (không dùng pt + offset như fly()).
+function flyAbs(txt, frames, opt = {}) {
+  const d = el('fx-emo' + (opt.cls ? ' ' + opt.cls : ''), txt, { left: '0px', top: '0px', fontSize: (opt.size || 28) * K + 'px' });
+  const a = d.animate(frames, { duration: opt.dur || 1000, delay: opt.delay || 0, easing: opt.ease || 'linear', fill: 'both' });
+  a.onfinish = () => d.remove();
+  return d;
+}
+const at = (x, y, s = 1, r = 0) => `translate(-50%,-50%) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
+/** Quỹ đạo parabol từ a tới b */
+function arc(a, b, h, spin = 0, s0 = 1, s1 = 1, n = 18) {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t - 4 * h * t * (1 - t);
+    return { transform: at(x, y, s0 + (s1 - s0) * t, spin * t), opacity: i === n ? 0 : 1 };
+  });
+}
+const sparksAt = (c, list, n, spread, size, dur, delay = 0) => {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.3, r = spread * (0.6 + Math.random() * 0.6);
+    flyAbs(list[i % list.length], [{ transform: at(c.x, c.y, 0.3), opacity: 1 }, { transform: at(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, 1, 200), opacity: 0 }], { size, dur, delay });
+  }
+};
+const shake = (ms = 320, amp = 8) => layer().animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-amp}px,${amp / 2}px)` }, { transform: `translate(${amp}px,${-amp / 2}px)` }, { transform: 'translate(0,0)' }], { duration: ms, iterations: 2 });
+
+const IMPACT = {
+  '💸': (b) => { for (let i = 0; i < 22; i++) flyAbs(i % 3 ? '🪙' : '💸', [{ transform: at(b.x + rnd(-150, 150), b.y - 320, 0.8, rnd(-60, 60)), opacity: 1 }, { transform: at(b.x + rnd(-170, 170), b.y + 80, 1, rnd(-180, 180)), opacity: 0 }], { size: 22, dur: 1400, delay: i * 60, ease: 'ease-in' }); },
+  '🧨': (b) => { flyAbs('💥', [{ transform: at(b.x, b.y, 0.2), opacity: 1 }, { transform: at(b.x, b.y, 3.2), opacity: 1, offset: 0.35 }, { transform: at(b.x, b.y, 3.6), opacity: 0 }], { size: 40, dur: 700 }); sparksAt(b, ['✨', '🔴', '🟡'], 18, 150, 16, 800, 80); shake(360, 10); el('fx-flash orange').animate([{ opacity: 0 }, { opacity: 0.45 }, { opacity: 0 }], { duration: 500 }).onfinish = function () { this.effect.target.remove(); }; },
+  '🐉': (b) => { for (let i = 0; i < 12; i++) flyAbs(['🔥', '🔥', '💨', '✨'][i % 4], [{ transform: at(b.x - 40, b.y + 40, 0.3), opacity: 1 }, { transform: at(b.x + rnd(-130, 60), b.y + rnd(-110, 30), rnd(1, 1.7), rnd(-30, 30)), opacity: 1, offset: 0.5 }, { transform: at(b.x + rnd(-170, 80), b.y + rnd(-160, -20), 0.6), opacity: 0 }], { size: 26, dur: 1000, delay: i * 60 }); el('fx-flash orange').animate([{ opacity: 0 }, { opacity: 0.3 }, { opacity: 0 }], { duration: 700 }).onfinish = function () { this.effect.target.remove(); }; },
+  '👑': (b) => { flyAbs('👑', [{ transform: at(b.x, b.y - 260, 1.4, -15), opacity: 0 }, { transform: at(b.x, b.y - 30, 1.8, 0), opacity: 1, offset: 0.4 }, { transform: at(b.x, b.y - 60, 1.8, 0), opacity: 1, offset: 0.55 }, { transform: at(b.x, b.y - 40, 1.7, 0), opacity: 1, offset: 0.7 }, { transform: at(b.x, b.y - 70, 1.5), opacity: 0 }], { size: 34, dur: 1500, ease: 'cubic-bezier(.3,1.3,.5,1)' }); sparksAt({ x: b.x, y: b.y - 60 }, ['✨', '⭐', '💛'], 14, 110, 18, 900, 500); flyAbs('👑 Đăng quang!', [{ transform: at(b.x, b.y - 130, 0.4), opacity: 0 }, { transform: at(b.x, b.y - 150, 1.1), opacity: 1, offset: 0.25 }, { transform: at(b.x, b.y - 160, 1.1), opacity: 0 }], { cls: 'word big', size: 18, dur: 1800, delay: 500 }); },
+  '💯': (b) => { flyAbs('💯', [{ transform: at(b.x, b.y - 120, 3.2), opacity: 0 }, { transform: at(b.x, b.y - 40, 1), opacity: 1, offset: 0.2 }, { transform: at(b.x, b.y - 40, 1.1), opacity: 1, offset: 0.35 }, { transform: at(b.x, b.y - 40, 1.4), opacity: 0 }], { size: 40, dur: 1100, ease: 'ease-out' }); flyAbs('', [{ transform: at(b.x, b.y, 0.2), opacity: 0.9 }, { transform: at(b.x, b.y, 4), opacity: 0 }], { cls: 'ring', dur: 650, delay: 200 }); shake(300, 9); },
+  '🌹': (b) => { for (let i = 0; i < 16; i++) flyAbs(i % 3 ? '🌹' : '🌸', [{ transform: at(b.x, b.y - 30, 0.5), opacity: 1 }, { transform: at(b.x + rnd(-130, 130), b.y + rnd(-120, 40), 1, rnd(-120, 120)), opacity: 1, offset: 0.4 }, { transform: at(b.x + rnd(-150, 150), b.y + rnd(80, 200), 0.9, rnd(-240, 240)), opacity: 0 }], { size: 24, dur: 1800, delay: i * 70, ease: 'ease-in-out' }); },
+  '🤡': (b) => { flyAbs('📯 HÔNG! HÔNG!', [{ transform: at(b.x, b.y - 90, 0.3), opacity: 0 }, { transform: at(b.x, b.y - 110, 1.1), opacity: 1, offset: 0.3 }, { transform: at(b.x, b.y - 120, 1.1), opacity: 0 }], { cls: 'word big', size: 17, dur: 1500 }); for (let i = 0; i < 6; i++) flyAbs(i % 2 ? '🤡' : '🎈', [{ transform: at(b.x, b.y, 0.3), opacity: 1 }, { transform: at(b.x + (i - 2.5) * 50, b.y - 150 - i * 20, 1, rnd(-40, 40)), opacity: 0 }], { size: 22, dur: 1300, delay: i * 90 }); },
+  '💤': (b) => { ['z', 'Z', 'z', '💤', 'Z'].forEach((t, i) => flyAbs(t, [{ transform: at(b.x + 10, b.y - 40, 0.4), opacity: 0 }, { transform: at(b.x + 20 + i * 14, b.y - 90 - i * 24, 1 + i * 0.15, 8), opacity: 1, offset: 0.5 }, { transform: at(b.x + 30 + i * 18, b.y - 150 - i * 30, 1.2), opacity: 0 }], { cls: 'word', size: 22, dur: 2000, delay: i * 250 })); },
+  '🎂': (b) => { flyAbs('🎂 Sinh nhật vui! 🎉', [{ transform: at(b.x, b.y - 120, 0.3), opacity: 0 }, { transform: at(b.x, b.y - 140, 1.1), opacity: 1, offset: 0.3 }, { transform: at(b.x, b.y - 150, 1.1), opacity: 0 }], { cls: 'word big', size: 16, dur: 1800 }); for (let i = 0; i < 14; i++) { const a = rnd(-Math.PI, 0); flyAbs(i % 3 ? '🍰' : '🎉', [{ transform: at(b.x, b.y, 0.4), opacity: 1 }, { transform: at(b.x + Math.cos(a) * 120, b.y + Math.sin(a) * 120, 1, rnd(-180, 180)), opacity: 1, offset: 0.5 }, { transform: at(b.x + Math.cos(a) * 150, b.y + Math.sin(a) * 150 + 90, 0.8), opacity: 0 }], { size: 20, dur: 1400, delay: i * 40, ease: 'ease-in' }); } },
+  '🥶': (b) => { for (let i = 0; i < 14; i++) flyAbs(i % 2 ? '❄️' : '🧊', [{ transform: at(b.x + rnd(-100, 100), b.y - 230, 0.6), opacity: 1 }, { transform: at(b.x + rnd(-20, 20), b.y, 1), opacity: 1, offset: 0.6 }, { transform: at(b.x, b.y + 40, 0.5), opacity: 0 }], { size: 22, dur: 1200, delay: i * 60, ease: 'ease-in' }); el('fx-flash ice').animate([{ opacity: 0 }, { opacity: 0.4 }, { opacity: 0 }], { duration: 900 }).onfinish = function () { this.effect.target.remove(); }; },
+  '🤯': (b) => { flyAbs('💥', [{ transform: at(b.x, b.y, 0.2), opacity: 0 }, { transform: at(b.x, b.y, 2.8), opacity: 1, offset: 0.3 }, { transform: at(b.x, b.y, 3.2), opacity: 0 }], { size: 36, dur: 800 }); sparksAt(b, ['🧠', '💫', '⭐', '🤯'], 12, 140, 22, 1000, 150); shake(300, 9); },
+  '🍀': (b) => { for (let i = 0; i < 14; i++) flyAbs(i % 4 ? '🍀' : '✨', [{ transform: at(b.x + rnd(-150, 150), b.y - 320, 0.7, rnd(-40, 40)), opacity: 1 }, { transform: at(b.x + rnd(-120, 120), b.y + 60, 1, rnd(-200, 200)), opacity: 0 }], { size: 22, dur: 1600, delay: i * 70, ease: 'ease-in' }); },
+  '🎵': (b) => { for (let i = 0; i < 9; i++) flyAbs(['🎵', '🎶', '🎤'][i % 3], [{ transform: at(b.x + (i % 2 ? 30 : -30), b.y - 40, 0.3), opacity: 1 }, { transform: at(b.x + (i % 2 ? 1 : -1) * rnd(40, 110), b.y - 110 - i * 8, 1, rnd(-25, 25)), opacity: 1, offset: 0.5 }, { transform: at(b.x + (i % 2 ? 1 : -1) * rnd(70, 140), b.y - 190 - i * 12, 0.8), opacity: 0 }], { size: 24, dur: 1700, delay: i * 130, ease: 'ease-out' }); },
+  '🙏': (b) => { flyAbs('Năn nỉ mà 🥺', [{ transform: at(b.x, b.y - 80, 0.4), opacity: 0 }, { transform: at(b.x, b.y - 100, 1.1), opacity: 1, offset: 0.3 }, { transform: at(b.x, b.y - 110, 1), opacity: 0 }], { cls: 'word', size: 18, dur: 1800 }); flyAbs('', [{ transform: at(b.x, b.y - 30, 0.3), opacity: 0.8 }, { transform: at(b.x, b.y - 30, 2.4), opacity: 0 }], { cls: 'ring gold-ring', dur: 1100 }); },
+  '🌈': (b) => { for (let i = 0; i < 12; i++) { const a = Math.PI * (1 - i / 11); flyAbs(['✨', '💖', '⭐', '🟣', '🔵', '🟢', '🟡', '🟠'][i % 8], [{ transform: at(b.x + Math.cos(a) * 60, b.y + 40 - Math.sin(a) * 40, 0.2), opacity: 0 }, { transform: at(b.x + Math.cos(a) * 130, b.y + 40 - Math.sin(a) * 170, 1.1), opacity: 1, offset: 0.5 }, { transform: at(b.x + Math.cos(a) * 150, b.y + 40 - Math.sin(a) * 190, 0.6), opacity: 0 }], { size: 20, dur: 1800, delay: i * 60 }); } },
+};
+const THROW_DEFAULT = (b, e) => sparksAt(b, [e, '✨'], 12, 130, 22, 900);
+/** Ném: emoji bay từ người gửi tới người nhận, chỗ trúng có hiệu ứng riêng */
+export function throwEmo(emoji, a, b) {
+  if (!a || !b) return;
+  K = Math.max(1, Math.min(1.5, Math.min(W(), H() * 1.3) / 480));
+  const h = Math.min(H() * 0.3, 260);
+  const dur = 950;
+  flyAbs(emoji, arc(a, b, h, 540, 1.1, 1.8), { size: 30, dur, ease: 'linear' });
+  const hit = IMPACT[emoji] || ((p) => THROW_DEFAULT(p, emoji));
+  setTimeout(() => hit(b), dur - 60);
+}

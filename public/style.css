@@ -1326,3 +1326,34 @@ body[data-back="dragon"] .card.back:not([data-preview]), .card.back[data-back="d
 /* Nút trong thẻ cửa hàng: không bao giờ tràn ra ngoài thẻ */
 .si-btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; min-width: 0; }
 .shop-item { min-width: 0; overflow: hidden; }
+
+/* ---------- 🔤 Nối Từ ---------- */
+body[data-scene="dicebet"] #board.dicebet.noitu { bottom: calc(150px + env(safe-area-inset-bottom)); overflow-y: auto; }
+#board.noitu { gap: 10px; }
+.nt-head { display: flex; gap: 8px; align-items: center; justify-content: center; color: #fff3c4; font-weight: 800; text-shadow: 0 2px 3px rgba(0,0,0,.5); }
+.nt-time { background: #fff; color: #7d0f1d; text-shadow: none; border-radius: 999px; padding: 1px 10px; min-width: 48px; text-align: center; }
+.nt-time.hurry { background: #ff4f6d; color: #fff; animation: pulse .5s infinite; }
+.nt-time.hidden { visibility: hidden; }
+.nt-need { background: #fffaf0; border: 5px solid #ffd54f; border-radius: 22px; padding: 10px 26px; box-shadow: 0 10px 24px rgba(0,0,0,.35); text-align: center; min-width: 200px; }
+.nt-need small { display: block; font-weight: 800; color: #9a6b3a; font-size: 13px; }
+.nt-need b { display: block; font-size: clamp(30px, 10vw, 46px); color: #c4122a; letter-spacing: 2px; line-height: 1.2; }
+.nt-last { color: #fff3c4; font-weight: 800; font-size: 14px; text-shadow: 0 2px 3px rgba(0,0,0,.5); min-height: 20px; }
+.nt-log { display: flex; flex-direction: column; gap: 3px; width: min(92vw, 460px); }
+.nt-l { font-size: 13px; font-weight: 700; color: #fff; background: rgba(0,0,0,.25); border-radius: 8px; padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt-l.mine { background: rgba(255,79,109,.8); }
+.nt-form { display: flex; gap: 6px; width: min(94vw, 460px); }
+.nt-form.hidden, .nt-btns.hidden { display: none; }
+.nt-form input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 10px 14px; border-radius: 999px; border: 3px solid #ffd0da; background: #fff; }
+.nt-btns .host-only.hidden, .nt-btns [data-a=giveup].hidden { display: none; }
+.db-p.lose { opacity: .6; }
+
+/* ---------- Ném emoji đã mua ---------- */
+.emote-bar button.prem { background: linear-gradient(180deg, #fff3c4, #ffd54f); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255,213,79,.9); animation: premGlow 2.4s ease-in-out infinite; }
+@keyframes premGlow { 0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 4px rgba(255,213,79,.6); } 50% { box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255,213,79,1); } }
+.throw-pick { position: fixed; inset: 0; z-index: 75; background: rgba(40,0,8,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+.thp-title { background: #fff; border-radius: 999px; padding: 6px 16px; font-weight: 900; color: #7d0f1d; font-size: 16px; margin-bottom: 10px; text-align: center; }
+.thp-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: min(92vw, 420px); background: rgba(255,255,255,.95); border-radius: 22px; padding: 14px; }
+.thp-p { border: 2px solid #ffd0da; background: #fff; border-radius: 999px; padding: 4px 14px 4px 6px; display: flex; align-items: center; gap: 6px; font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; }
+.thp-p:active { transform: scale(.95); }
+.thp-av { font-size: 22px; }
+.thp-x { margin-top: 10px; border: 0; background: #fff; border-radius: 999px; padding: 6px 18px; font: inherit; font-weight: 800; color: var(--pink-d); cursor: pointer; }
