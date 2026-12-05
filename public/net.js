@@ -330,7 +330,7 @@ export function createNet(playerId) {
     roomCh.onMessage(onRoomMessage);
     roomCh.onPresence(() => { if (host) hostPresence(); else clientPresence(); });
     roomCh.track({ name: profile.name });
-    await roomCh.ready;
+    await Promise.race([roomCh.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000))]);
   }
 
   function becomeHost(room, members = []) {

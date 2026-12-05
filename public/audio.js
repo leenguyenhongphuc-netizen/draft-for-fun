@@ -527,6 +527,22 @@ export const sfx = {
   },
   // Cờ: đặt quân "cộp", ăn quân "đùng", chiếu "tít tít tít", chiếu hết "boong"
   tock() { if (!ok()) return; const t = now(); tone(sfxBus, 330, t, 0.07, { vol: 0.2, glide: 0.6 }); noise(sfxBus, t, 0.04, { vol: 0.18, freq: 1800, type: 'bandpass', q: 1.5 }); },
+  // Quân cờ gỗ: đặt "cọc" (1 tiếng gỗ khô), ăn quân "cọc cọc" (quân tới đập xuống rồi quân bị ăn bật lên gõ lại)
+  knock(power = 1, pitch = 1) {
+    if (!ok()) return; const t = now();
+    tone(sfxBus, 210 * pitch, t, 0.09, { vol: 0.34 * power, glide: 0.45, release: 0.08 });
+    tone(sfxBus, 118 * pitch, t, 0.12, { vol: 0.28 * power, glide: 0.6, release: 0.1 });
+    noise(sfxBus, t, 0.035, { vol: 0.34 * power, freq: 1250 * pitch, type: 'bandpass', q: 2.2 });
+    noise(sfxBus, t, 0.012, { vol: 0.22 * power, freq: 3200, type: 'highpass' });
+  },
+  knockCap(power = 1) {
+    if (!ok()) return;
+    sfx.knock(1.25 * power, 0.9);
+    setTimeout(() => sfx.knock(0.85 * power, 1.15), 95);
+    setTimeout(() => sfx.knock(0.45 * power, 1.4), 170);
+    const t = now();
+    tone(sfxBus, 70, t, 0.3, { vol: 0.4 * power, glide: 0.5, release: 0.25 });
+  },
   slam(power = 1) {
     if (!ok()) return; const t = now();
     tone(sfxBus, 150, t, 0.32, { vol: 0.5 * power, glide: 0.3, release: 0.25 });
