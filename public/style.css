@@ -1735,3 +1735,48 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
 #board.chess .ch-grid { transform: translateZ(3px); }
 #board.chess .ch-fx { transform: translateZ(26px); }
 #board.chess .ch-promo { transform: translateZ(40px); }
+
+/* ===== Cửa hàng: điểm danh, nhiệm vụ, skin ===== */
+.pill.dot, #shopBtn.dot { position: relative; }
+.pill.dot::after, #shopBtn.dot::after { content: attr(data-n); position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ff3d5a; color: #fff; font-size: 11px; font-weight: 900; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.shop-sub { font-weight: 900; font-size: 14px; color: var(--ink); margin: 12px 2px 6px; }
+.dy-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; }
+.dy { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 12px; background: #fff0f5; border: 2px solid transparent; font-size: 11px; color: var(--ink-soft); }
+.dy b { font-size: 18px; } .dy span { font-weight: 900; color: var(--ink); font-size: 12px; } .dy small { font-size: 10px; }
+.dy.now { border-color: var(--pink); background: #fff; animation: pulse 1.2s infinite; }
+.dy.done { background: #dff7e9; } .dy.done i { position: absolute; top: -5px; right: -3px; font-style: normal; background: #2fb36f; color: #fff; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; line-height: 16px; text-align: center; }
+.dy-go, .q-bonus { width: 100%; margin: 4px 0 6px; }
+.qrow { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 14px; padding: 8px 10px; margin-bottom: 6px; box-shadow: var(--shadow); }
+.qrow.ok { box-shadow: 0 0 0 2px #ffd45e, var(--shadow); } .qrow.got { opacity: .65; }
+.qi { font-size: 24px; } .qt { flex: 1; min-width: 0; } .qt b { font-size: 13px; display: block; line-height: 1.25; }
+.qbar { height: 8px; border-radius: 6px; background: #f2e3ea; margin: 4px 0 2px; overflow: hidden; } .qbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb3c8, var(--pink)); border-radius: 6px; }
+.qt small { font-size: 11px; color: var(--ink-soft); } .qrow .btn { flex: none; padding: 8px 12px; font-size: 13px; }
+
+/* Skin bàn cờ vua */
+#board.chess[data-cb="cb-marble"] .ch-sq.lt { background: linear-gradient(135deg, #f7f7fa, #dfe2ea); }
+#board.chess[data-cb="cb-marble"] .ch-sq.dk { background: linear-gradient(135deg, #7b8496, #596175); }
+#board.chess[data-cb="cb-marble"] .ch-wrap { background: linear-gradient(145deg, #3a4152, #232836); }
+#board.chess[data-cb="cb-candy"] .ch-sq.lt { background: linear-gradient(135deg, #fff4f8, #ffe0ea); }
+#board.chess[data-cb="cb-candy"] .ch-sq.dk { background: linear-gradient(135deg, #ff9fbc, #f27a9e); }
+#board.chess[data-cb="cb-candy"] .ch-wrap { background: linear-gradient(145deg, #ffc2d6, #f58bb0); }
+#board.chess[data-cb="cb-jade"] .ch-sq.lt { background: linear-gradient(135deg, #f2fbef, #d9efd4); }
+#board.chess[data-cb="cb-jade"] .ch-sq.dk { background: linear-gradient(135deg, #5fae8a, #3f8f6c); }
+#board.chess[data-cb="cb-jade"] .ch-wrap { background: linear-gradient(145deg, #2f6e55, #1d4c3a); }
+#board.chess[data-cb="cb-neon"] .ch-sq.lt { background: linear-gradient(135deg, #2a2f63, #232754); box-shadow: inset 0 0 0 1px rgba(90,220,255,.25); }
+#board.chess[data-cb="cb-neon"] .ch-sq.dk { background: linear-gradient(135deg, #14173a, #0e1030); box-shadow: inset 0 0 0 1px rgba(255,90,200,.22); }
+#board.chess[data-cb="cb-neon"] .ch-wrap { background: linear-gradient(145deg, #1b1e4a, #0a0b22); box-shadow: 0 0 22px rgba(80,200,255,.55), 0 12px 0 #05061a, 0 26px 30px rgba(0,0,0,.5); }
+/* Skin quân cờ vua */
+#board.chess[data-cp="cp-gold"] { --pw0: #fff6c9; --pw1: #f3c84a; --pw2: #a87408; --pb0: #e3e7ee; --pb1: #98a0ad; --pb2: #4a515c; }
+#board.chess[data-cp="cp-sakura"] { --pw0: #fff5f9; --pw1: #ffc4d8; --pw2: #e07a9f; --pb0: #9a7bd0; --pb1: #5d3f93; --pb2: #2b1757; }
+#board.chess[data-cp="cp-jade"] { --pw0: #f2fff8; --pw1: #9fe3bf; --pw2: #3fa57a; --pb0: #6f7a85; --pb1: #2d343c; --pb2: #0c1014; }
+/* Skin Ô Ăn Quan */
+#board.oanquan[data-oq="oq-stone"] .oq-wrap { background: linear-gradient(180deg, #a9afb8, #7c838e); border-color: #4e545e; }
+#board.oanquan[data-oq="oq-stone"] .oq-c { background: radial-gradient(circle at 50% 40%, #e3e6ea, #bfc4cc); }
+#board.oanquan[data-oq="oq-bamboo"] .oq-wrap { background: linear-gradient(180deg, #8fc48a, #5e9a5c); border-color: #3b6b3a; }
+#board.oanquan[data-oq="oq-bamboo"] .oq-c { background: radial-gradient(circle at 50% 40%, #f0f7d8, #cfe3a3); }
+#board.oanquan[data-oq="oq-lacquer"] .oq-wrap { background: linear-gradient(180deg, #c8323f, #8c1722); border-color: #5c0d15; }
+#board.oanquan[data-oq="oq-lacquer"] .oq-c { background: radial-gradient(circle at 50% 40%, #ffe9c4, #f2c47a); }
+/* Skin mặt bàn Domino */
+#board.domino[data-dm="dm-red"] .dm-table { background: radial-gradient(circle at 50% 40%, #b8283a, #7a111f); }
+#board.domino[data-dm="dm-blue"] .dm-table { background: radial-gradient(circle at 50% 40%, #2f7fc2, #194f86); }
+#board.domino[data-dm="dm-purple"] .dm-table { background: radial-gradient(circle at 50% 40%, #8a4fc2, #55267f); }

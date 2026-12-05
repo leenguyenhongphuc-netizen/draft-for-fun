@@ -569,3 +569,18 @@ test('triệu phú: chạy hết câu hỏi, 50:50 một lần', () => {
   assert.equal(r.viewFor('a').tp.hidden.length, 2);
   r.destroy();
 });
+
+import * as QS from '../public/quests.js';
+test('điểm danh + nhiệm vụ: nhận quà một lần/ngày, nhiệm vụ tính tiến độ', () => {
+  const mem = {}; const store = { get: (k, d) => mem[k] ?? d, set: (k, v) => { mem[k] = v; } };
+  assert.equal(QS.claimCheckin(store).amount, QS.STREAK[0]);
+  assert.equal(QS.claimCheckin(store), null);                       // cùng ngày không nhận lại
+  mem.daily = { last: '2000-01-01', streak: 3 };                    // bỏ lỡ nhiều ngày → về ngày 1
+  assert.equal(QS.claimCheckin(store).day, 0);
+  const q = QS.questState(store);
+  assert.equal(q.list.length, 3);
+  for (let i = 0; i < 6; i++) for (const g of ['tienlen', 'chess', 'duoihinh', 'cangua', 'baucua', 'snake']) QS.recordGame(store, { game: g, won: true });
+  q.list.forEach((it) => assert.ok(QS.claimQuest(store, it.id) > 0, it.id));
+  assert.equal(QS.claimBonus(store), QS.BONUS);
+  assert.equal(QS.claimBonus(store), 0);
+});

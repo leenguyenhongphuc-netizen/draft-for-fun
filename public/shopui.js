@@ -1,10 +1,11 @@
 // Giao diện 🛍️ Cửa hàng: các gian hàng, mua / dùng đồ, mở hộp quà, tặng xu.
-import { CATS, ITEMS, ITEM, BOX_PRICE, roomItems, titleHTML } from './shop.js';
+import { CATS, ITEMS, ITEM, BOX_PRICE, SKIN_SLOTS, roomItems, titleHTML } from './shop.js';
+import * as Q from './quests.js';
 import { avaHTML } from './ava.js';
 import { fmtN } from './fmt.js';
 
 let ctx = null;
-let tab = 'back';
+let tab = 'daily';
 let modal = null;
 
 const data = () => ctx.store.get('shop', { owned: [], eq: {} });
@@ -20,6 +21,7 @@ function isUsing(x) {
   if (x.cat === 'avatar') return ctx.getAvatar() === x.key;
   if (x.cat === 'acc') return ctx.getAcc() === x.key;
   if (x.cat === 'emote') return true;
+  if (x.cat === 'skin') return eq[x.slot] === x.key;
   return eq[x.cat] === x.key;
 }
 function use(x, on = true) {
@@ -27,6 +29,7 @@ function use(x, on = true) {
   d.eq ||= {};
   if (x.cat === 'avatar') ctx.setAvatar(on ? x.key : '🐱');
   else if (x.cat === 'acc') ctx.setAcc(on ? x.key : '');
+  else if (x.cat === 'skin') { if (on) d.eq[x.slot] = x.key; else delete d.eq[x.slot]; }
   else if (x.cat !== 'emote') { if (on) d.eq[x.cat] = x.key; else delete d.eq[x.cat]; }
   save(d);
 }
@@ -62,6 +65,37 @@ function card(x) {
   else if (using) { b.textContent = '✔️ Đang dùng'; b.title = 'Chạm để bỏ dùng'; b.classList.add('mint'); b.onclick = () => { use(x, false); ctx.sfx.deselect(); render(); }; }
   else { b.textContent = 'Dùng'; b.classList.add('soft'); b.onclick = () => { use(x, true); ctx.sfx.pop(); render(); }; }
   return d;
+}
+
+function pay(amount, msg) {
+  ctx.socket.emit('refund', { amount });
+  ctx.sfx.coin(); ctx.confetti(); ctx.toast(`${msg} +🪙 ${fmtN(amount)}`);
+  ctx.onChange();
+  render();
+}
+
+function renderDaily(body) {
+  const st = Q.dailyState(ctx.store);
+  const days = Q.STREAK.map((a, i) => {
+    const done = st.can ? i < st.next : i <= st.today;
+    const now = st.can && i === st.next;
+    return `<div class="dy ${done ? 'done' : ''} ${now ? 'now' : ''}"><small>Ngày ${i + 1}</small><b>${i === 6 ? '🎁' : '🪙'}</b><span>${fmtN(a)}</span>${done ? '<i>✓</i>' : ''}</div>`;
+  }).join('');
+  const q = Q.questState(ctx.store);
+  const rows = q.list.map((it) => {
+    const d = Q.questDef(it.id), ok = it.have >= d.need;
+    return `<div class="qrow ${it.claimed ? 'got' : ok ? 'ok' : ''}"><span class="qi">${d.icon}</span><div class="qt"><b>${d.name}</b><div class="qbar"><i style="width:${Math.min(100, it.have / d.need * 100)}%"></i></div><small>${Math.min(it.have, d.need)}/${d.need}</small></div><button class="btn ${it.claimed ? 'soft' : 'pink'}" data-q="${it.id}" ${it.claimed || !ok ? 'disabled' : ''}>${it.claimed ? '✅ Đã nhận' : `🪙 ${d.reward}`}</button></div>`;
+  }).join('');
+  const all = q.list.every((x) => x.claimed);
+  body.innerHTML = `<div class="shop-sub">📅 Điểm danh mỗi ngày (chuỗi ${st.total} ngày)</div>
+    <div class="dy-row">${days}</div>
+    <button class="btn pink dy-go" ${st.can ? '' : 'disabled'}>${st.can ? `Điểm danh nhận 🪙 ${fmtN(Q.STREAK[st.next])}` : '✅ Hôm nay đã điểm danh rồi, mai quay lại nha'}</button>
+    <div class="shop-sub">🎯 Nhiệm vụ hôm nay</div>${rows}
+    <button class="btn ${q.bonus ? 'soft' : 'pink'} q-bonus" ${all && !q.bonus ? '' : 'disabled'}>${q.bonus ? '✅ Đã nhận quà hoàn thành' : `🎁 Xong cả 3 nhiệm vụ: +🪙 ${Q.BONUS}`}</button>
+    <div class="shop-hint">Nhiệm vụ làm mới mỗi ngày. Bỏ lỡ 1 ngày thì chuỗi điểm danh về ngày 1.</div>`;
+  body.querySelector('.dy-go').onclick = () => { const r = Q.claimCheckin(ctx.store); if (r) pay(r.amount, `Điểm danh ngày ${r.day + 1}!`); };
+  body.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { const a = Q.claimQuest(ctx.store, b.dataset.q); if (a) pay(a, 'Xong nhiệm vụ!'); }; });
+  body.querySelector('.q-bonus').onclick = () => { const a = Q.claimBonus(ctx.store); if (a) pay(a, 'Hoàn thành cả 3!'); };
 }
 
 function renderBox(body) {
@@ -139,11 +173,22 @@ function render() {
   });
   const body = modal.querySelector('.shop-body');
   body.innerHTML = '';
+  if (tab === 'daily') return renderDaily(body);
   if (tab === 'box') return renderBox(body);
   if (tab === 'gift') return renderGift(body);
   const hint = { back: 'Mặt sau lá bài bạn nhìn thấy khi chơi (bài úp, bài của đối thủ).', avatar: 'Nhân vật hiếm, ai cũng thấy trong phòng.', acc: 'Phụ kiện đeo trên nhân vật.', emote: 'Mua xong là có thêm nút emoji riêng, mỗi cái một hiệu ứng.', room: 'Khi bạn làm chủ phòng, mỗi ván sẽ dùng phòng này thay vì đổi ngẫu nhiên.', win: 'Hiệu ứng nổ ra cho cả bàn xem mỗi khi bạn về nhất.', title: 'Danh hiệu hiện dưới tên bạn.' }[tab];
   const h = document.createElement('div'); h.className = 'shop-hint'; h.textContent = hint; body.appendChild(h);
   const grid = document.createElement('div'); grid.className = 'shop-grid' + (tab === 'title' ? ' wide' : '');
+  if (tab === 'skin') {
+    h.textContent = 'Skin chỉ đổi giao diện bàn chơi trên máy bạn, không ảnh hưởng ai. Chạm “Đang dùng” để về mặc định.';
+    SKIN_SLOTS.forEach((sl) => {
+      const t = document.createElement('div'); t.className = 'shop-sub'; t.textContent = `${sl.icon} ${sl.name}`; body.appendChild(t);
+      const g = document.createElement('div'); g.className = 'shop-grid';
+      itemsOf('skin').filter((x) => x.slot === sl.id).forEach((x) => g.appendChild(card(x)));
+      body.appendChild(g);
+    });
+    return;
+  }
   itemsOf(tab).forEach((x) => grid.appendChild(card(x)));
   body.appendChild(grid);
 }

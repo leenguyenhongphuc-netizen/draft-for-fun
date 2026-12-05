@@ -1,6 +1,7 @@
 // Giao diện 🥣 Ô Ăn Quan: bàn 2 hàng × 5 ô dân + 2 ô quan. Bên mình luôn ở hàng dưới.
 // Chạm ô dân của mình → chọn chiều rải (◀ trái / phải ▶). Nước đi được diễn hoạt từng viên.
 import { avaHTML } from '../ava.js';
+import { skinOf } from './boardfx.js';
 
 let ui = null, cur = null, sel = -1, anim = null, timer = null, curCtx = null;
 
@@ -89,6 +90,7 @@ export function render(s, prev, ctx) {
   cur = s; curCtx = ctx;
   if (!oq) { board.className = 'hidden'; board.innerHTML = ''; ui = null; ctx.banner('', false); return; }
   board.className = 'oanquan';
+  board.dataset.oq = skinOf(ctx, 'oqboard');
   if (!ui || !board.contains(ui.top)) ui = build(board, ctx);
   if (s.state !== 'playing') sel = -1;
   if (!prev || (prev.oq && prev.oq.count !== oq.count)) sel = -1;

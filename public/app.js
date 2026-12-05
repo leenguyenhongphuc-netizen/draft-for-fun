@@ -7,6 +7,7 @@ import { createNet } from './net.js';
 import * as audio from './audio.js';
 import * as fx from './fx.js';
 import { openShop, refreshShop, equipped } from './shopui.js';
+import * as Quests from './quests.js';
 import { BASE_AVATARS, BASE_ACCS, BASE_EMOTES, ITEMS, TITLE, TITLE_FX, titleHTML } from './shop.js';
 import { avaHTML } from './ava.js';
 import * as uiXiDach from './ui/xidach.js';
@@ -312,6 +313,22 @@ function renderEmoteBar() {
   });
   bar.classList.toggle('many', EMOTES.length + ITEMS.filter((x) => x.cat === 'emote' && own.includes(x.id)).length > 9);
 }
+// 🎯 Ghi nhận ván vừa xong cho nhiệm vụ ngày; hiện chấm đỏ trên nút Cửa hàng khi có quà chờ nhận
+function recordMyGame(s) {
+  try {
+    if (s.mySeat < 0) return;
+    const row = (s.results || []).find((r) => r.seat === s.mySeat);
+    if (!row) return;
+    const won = row.rank === 1 && (s.seats.filter(Boolean).length > 1 || row.delta > 0) && row.badge !== '😢';
+    if (Quests.recordGame(store, { game: s.game || 'tienlen', won })) shopDot();
+  } catch { /* nhiệm vụ không được làm hỏng ván chơi */ }
+}
+function shopDot() {
+  let n = 0;
+  try { n = Quests.pendingCount(store); } catch { /* bỏ qua */ }
+  ['shopBtn', 'shopBtn2'].forEach((id) => { const el = document.getElementById(id); if (el) { el.classList.toggle('dot', n > 0); el.dataset.n = n || ''; } });
+}
+setTimeout(shopDot, 600);
 function openShopUI(tab) {
   openShop({
     store, socket, sfx, toast, THEMES, confetti: () => confetti(),
@@ -321,6 +338,7 @@ function openShopUI(tab) {
     setAcc: (a) => { myAcc = a; store.set('acc', a); },
     onChange: () => {
       document.body.dataset.back = equipped(store).back || '';
+      shopDot();
       renderPickers(); renderHero(); renderMeChip(); renderEmoteBar(); syncProfile();
       if (state) renderSeats();
     },
@@ -492,6 +510,7 @@ function onState(prev, s) {
 
   if (s.state === 'ended' && s.results && resultShownFor !== s.results) {
     resultShownFor = s.results;
+    recordMyGame(s);
     setTimeout(() => showResults(s.results), 900);
   }
   if (s.state !== 'ended') { $('#resultModal').classList.add('hidden'); resultShownFor = null; }
@@ -1551,7 +1570,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-1137';
+const APP_VERSION = '20261205-1141';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

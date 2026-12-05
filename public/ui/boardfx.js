@@ -64,3 +64,8 @@ export function setClock(s, root) {
   paintClk();
   if (!clkTimer) clkTimer = setInterval(paintClk, 250);
 }
+
+/** Skin đang dùng của mình (cửa hàng › Skin game) — chỉ đổi giao diện trên máy mình */
+export function skinOf(ctx, slot) {
+  try { const d = ctx.store.get('shop', { eq: {} }); return (d.eq && d.eq[slot]) || ''; } catch { return ''; }
+}

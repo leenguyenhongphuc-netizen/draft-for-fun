@@ -1,7 +1,7 @@
 // Giao diện ♟️ Cờ Vua: bàn 8×8 màu kẹo, chạm quân để thấy các ô đi được, chạm ô đích để đi.
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
-import { burst, shake, banner, setClock } from './boardfx.js';
+import { burst, shake, banner, setClock, skinOf } from './boardfx.js';
 // Quân cờ vẽ bằng SVG (kiểu Staunton): trắng = ngà, đen = mun. Gradient dùng chung khai báo 1 lần trong bàn.
 const PATHS = {
   P: '<circle cx="50" cy="29" r="12"/><ellipse cx="50" cy="45" rx="15" ry="4.5"/><path d="M37 80C38 64 42 54 44 48H56C58 54 62 64 63 80Z"/>',
@@ -13,7 +13,7 @@ const PATHS = {
 };
 const BASE = '<path d="M25 80H75A4 4 0 0 1 79 84V90H21V84A4 4 0 0 1 25 80Z"/>';
 const pieceSvg = (t, w) => `<svg viewBox="0 0 100 100" class="pcs ${w ? 'w' : 'b'}" aria-hidden="true"><g fill="url(#cp${w ? 'W' : 'B'})" stroke="${w ? '#6a4722' : '#000'}" stroke-width="2.4" stroke-linejoin="round">${PATHS[t]}${BASE}</g></svg>`;
-const SPRITE = '<svg class="ch-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="cpW" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" stop-color="#fffdf7"/><stop offset=".5" stop-color="#efdcb8"/><stop offset="1" stop-color="#c5a064"/></linearGradient><linearGradient id="cpB" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" stop-color="#7a6666"/><stop offset=".45" stop-color="#3b2e2e"/><stop offset="1" stop-color="#140d0d"/></linearGradient></defs></svg>';
+const SPRITE = '<svg class="ch-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="cpW" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pw0,#fffdf7)"/><stop offset=".5" style="stop-color:var(--pw1,#efdcb8)"/><stop offset="1" style="stop-color:var(--pw2,#c5a064)"/></linearGradient><linearGradient id="cpB" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pb0,#7a6666)"/><stop offset=".45" style="stop-color:var(--pb1,#3b2e2e)"/><stop offset="1" style="stop-color:var(--pb2,#140d0d)"/></linearGradient></defs></svg>';
 const FILES = 'abcdefgh';
 let ui = null, cur = null, sel = -1, promo = null, curCtx = null, animId = 0;
 const white = (p) => p === p.toUpperCase();
@@ -102,6 +102,7 @@ export function render(s, prev, ctx) {
   cur = s; curCtx = ctx;
   if (!ch) { board.className = 'hidden'; board.innerHTML = ''; ui = null; ctx.banner('', false); return; }
   board.className = 'chess';
+  board.dataset.cb = skinOf(ctx, 'chessboard'); board.dataset.cp = skinOf(ctx, 'chesspieces');
   if (!ui || !board.contains(ui.grid)) ui = build(board, ctx);
   if (!prev || !prev.ch || prev.ch.n !== ch.n || (prev.ch.n === 0 && ch.n === 0 && prev.state !== s.state)) { sel = -1; promo = null; }
   if (s.state !== 'playing') { sel = -1; promo = null; }

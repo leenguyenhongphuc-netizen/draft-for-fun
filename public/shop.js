@@ -6,6 +6,8 @@ export const BASE_ACCS = ['', '🎀', '🎩', '👑', '🕶️', '🌸', '🧢',
 export const BASE_EMOTES = ['😂', '😭', '😡', '🥰', '👍', '🔥', '🐷', '🎉', '😎'];
 
 export const CATS = [
+  { id: 'daily', icon: '📅', name: 'Điểm danh' },
+  { id: 'skin', icon: '🎨', name: 'Skin game' },
   { id: 'back', icon: '🎴', name: 'Mặt sau bài' },
   { id: 'avatar', icon: '🐾', name: 'Nhân vật' },
   { id: 'acc', icon: '🎀', name: 'Phụ kiện' },
@@ -19,7 +21,32 @@ export const CATS = [
 
 const it = (cat, id, icon, name, price, rare = false) => ({ cat, id: `${cat}:${id}`, key: id, icon, name, price, rare });
 
+// Skin riêng từng game (chỉ mình thấy trên máy mình): slot = chỗ gắn skin
+const sk = (slot, key, icon, name, price, rare = false) => ({ cat: 'skin', id: `skin:${key}`, key, slot, icon, name, price, rare });
+export const SKIN_SLOTS = [
+  { id: 'chessboard', icon: '♟️', name: 'Bàn Cờ Vua' },
+  { id: 'chesspieces', icon: '♞', name: 'Quân Cờ Vua' },
+  { id: 'oqboard', icon: '🥣', name: 'Bàn Ô Ăn Quan' },
+  { id: 'dmtable', icon: '🁣', name: 'Mặt bàn Domino' },
+];
+export const SKINS = [
+  sk('chessboard', 'cb-marble', '🏛️', 'Đá cẩm thạch', 6000),
+  sk('chessboard', 'cb-candy', '🍬', 'Bàn kẹo ngọt', 4000),
+  sk('chessboard', 'cb-jade', '🍀', 'Ngọc bích', 5000),
+  sk('chessboard', 'cb-neon', '🌃', 'Neon đêm', 8000, true),
+  sk('chesspieces', 'cp-gold', '🥇', 'Vàng & Bạc', 10000, true),
+  sk('chesspieces', 'cp-sakura', '🌸', 'Hoa anh đào', 5000),
+  sk('chesspieces', 'cp-jade', '💚', 'Ngọc & Hắc diện', 6000),
+  sk('oqboard', 'oq-stone', '🪨', 'Bàn đá', 3000),
+  sk('oqboard', 'oq-bamboo', '🎋', 'Bàn tre xanh', 3000),
+  sk('oqboard', 'oq-lacquer', '🏮', 'Sơn mài đỏ', 5000, true),
+  sk('dmtable', 'dm-red', '🎰', 'Nỉ đỏ sòng bài', 3000),
+  sk('dmtable', 'dm-blue', '🌊', 'Nỉ xanh biển', 3000),
+  sk('dmtable', 'dm-purple', '🔮', 'Nỉ tím mộng mơ', 3000),
+];
+
 export const ITEMS = [
+  ...SKINS,
   // Mặt sau lá bài
   it('back', 'mai', '🌼', 'Hoa mai Tết', 2000),
   it('back', 'heo', '🐷', 'Heo hồng', 3000),
