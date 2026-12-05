@@ -1998,3 +1998,29 @@ body[data-scene="caro"] #board.bida { position: absolute; left: 50%; top: calc(1
 .kc-o.right { background: #d9ffe8; border-color: #3fc97f; animation: pop .4s; }
 .kc-o.wrong { background: #ffe1e6; border-color: #ff6b81; }
 .kc-foot { display: flex; justify-content: center; } .kc-host.hidden { display: none; }
+
+/* ===== Cân đối giao diện Triệu Phú / Kéo Co: lấp đầy chiều cao màn hình, chữ và nút to hơn ===== */
+#board.dicebet.trieuphu, #board.dicebet.keoco { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; height: calc(100dvh - 232px); max-height: none; }
+#board.trieuphu .mt-q { flex: 1 1 0; display: grid; place-items: center; min-height: 84px; }
+#board.trieuphu .mt-text { font-size: clamp(18px, 5vw, 26px); }
+#board.trieuphu .mt-opts { grid-auto-rows: minmax(54px, auto); gap: 8px; }
+#board.trieuphu .mt-o { font-size: clamp(15px, 4.3vw, 20px); min-height: 60px; }
+#board.trieuphu .mt-h { width: min(21vw, 84px); padding: 4px 2px 4px; } #board.trieuphu .mt-h i { font-size: 22px; }
+#board.trieuphu .mt-helps { margin: 4px 0; }
+.mt-read { font: inherit; font-weight: 800; font-size: 12px; color: #fff; background: rgba(255,255,255,.15); border: 2px solid #8eaaff; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+#board.keoco .kc-field { padding: 14px 8px; } #board.keoco .kc-q { flex: 1 1 0; display: grid; place-items: center; min-height: 100px; }
+#board.keoco .kc-opts { grid-auto-rows: minmax(64px, auto); gap: 10px 8px; }
+@media (orientation: landscape) and (max-height: 520px) { #board.dicebet.trieuphu, #board.dicebet.keoco { height: auto; } #board.trieuphu .mt-h { width: 62px; } #board.trieuphu .mt-h i { font-size: 18px; } }
+
+#board.trieuphu .mt-lv { display: none; }
+#board.trieuphu .mt-bar { flex-wrap: nowrap; gap: 4px; }
+#board.trieuphu .mt-qn { font-size: 14px; flex: 1; min-width: 0; }
+#board.trieuphu .mt-q { min-height: 70px; padding: 8px 16px; }
+#board.trieuphu .mt-opts { grid-auto-rows: minmax(50px, auto); }
+#board.trieuphu .mt-o { min-height: 50px; }
+#board.trieuphu .mt-foot { flex-wrap: nowrap; } #board.trieuphu .mt-foot .btn { flex: 1 1 0; min-width: 0; padding: 10px 8px; font-size: 14px; }
+#board.trieuphu .mt-host { flex: 1 1 100%; justify-content: center; }
+#board.trieuphu .mt-foot { flex-wrap: wrap; gap: 6px; }
+#board.trieuphu .mt-foot .btn { flex: 1 1 40%; }
+#board.trieuphu .mt-host { flex: 1 1 100%; gap: 6px; } #board.trieuphu .mt-host .btn { padding: 5px 8px; font-size: 12px; }
+#board.trieuphu .mt-q { padding: 4px 14px; }

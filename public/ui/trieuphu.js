@@ -1,6 +1,7 @@
 // Giao diện 💰 Ai Là Triệu Phú: ghế nóng, thang giải thưởng 15 bậc có mốc, 4 quyền trợ giúp, dừng cuộc chơi.
 import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
+import { speak } from '../voice.js';
 import { PRIZES, SAFE, fmtMoney, securedOf, fallbackOf } from '../game/trieuphu.js';
 
 let ui = null;
@@ -16,18 +17,24 @@ const HELPS = [
 ];
 const money = (n) => fmtMoney(n) + 'đ';
 
+/** Đọc câu hỏi + 4 đáp án như MC */
+function readQ(tp) {
+  if (!tp || !tp.opts || tp.qi == null) return;
+  speak(`Câu số ${tp.qi + 1}. ${tp.text}. ${tp.opts.map((o, i) => `${LET[i]}: ${o}`).join('. ')}.`);
+}
+
 export function reset() { ui = null; sel = null; selQ = -1; }
 
 function build(board, ctx) {
   board.innerHTML = `
     <div class="db-players mt-players"></div>
-    <div class="mt-bar"><span class="mt-qn"></span><span class="mt-lv"></span><span class="mt-time hidden"><span class="mt-left"></span>s</span><button class="mt-ladder-btn" type="button">🏆 Thang tiền</button></div>
+    <div class="mt-bar"><span class="mt-qn"></span><span class="mt-lv"></span><span class="mt-time hidden"><span class="mt-left"></span>s</span><button class="mt-read" type="button"></button><button class="mt-ladder-btn" type="button">🏆 Thang</button></div>
     <div class="mt-ladder hidden"></div>
     <div class="mt-helps"></div>
     <div class="mt-panel hidden"></div>
     <div class="mt-q"><div class="mt-text"></div></div>
     <div class="mt-opts"></div>
-    <div class="mt-foot"><button class="btn mt-lock hidden" type="button">🔒 Chốt đáp án</button><button class="btn soft mt-stop hidden" type="button"></button><span class="mt-host hidden"><button class="btn soft" data-a="skip">⏭ Qua lượt</button><button class="btn soft" data-a="end">⏹ Kết thúc</button></span></div>`;
+    <div class="mt-foot"><button class="btn pink mt-lock hidden" type="button">🔒 Chốt đáp án</button><button class="btn soft mt-stop hidden" type="button"></button><span class="mt-host hidden"><button class="btn soft" data-a="skip">⏭ Qua lượt</button><button class="btn soft" data-a="end">⏹ Kết thúc</button></span></div>`;
   const helps = board.querySelector('.mt-helps');
   HELPS.forEach((h) => {
     const b = document.createElement('button');
@@ -59,6 +66,10 @@ function build(board, ctx) {
     if (!confirm(`Dừng cuộc chơi và nhận ${money(securedOf(tp.qi))}?`)) return;
     ctx.socket.emit('act', { a: 'stop' }); ctx.sfx.coin();
   };
+  const rd = board.querySelector('.mt-read');
+  const paintRd = () => { rd.textContent = ctx.store.get('tpRead', true) ? '🗣️ Đọc' : '🔇 Tắt'; };
+  paintRd();
+  rd.onclick = () => { const on = !ctx.store.get('tpRead', true); ctx.store.set('tpRead', on); paintRd(); ctx.sfx.pop(); if (on && ui && ui.cur) readQ(ui.cur.tp); };
   board.querySelector('.mt-ladder-btn').onclick = () => board.querySelector('.mt-ladder').classList.toggle('hidden');
   board.querySelectorAll('.mt-host button').forEach((b) => { b.onclick = () => { ctx.sfx.pop(); ctx.socket.emit('act', { a: b.dataset.a }); }; });
   return {
@@ -134,6 +145,7 @@ export function render(s, prev, ctx) {
   if (hasQ && ui.text.dataset.q !== `${tp.oi}:${tp.qi}:${tp.hot}`) {
     ui.text.dataset.q = `${tp.oi}:${tp.qi}:${tp.hot}`;
     ui.card.classList.remove('pop'); void ui.card.offsetWidth; ui.card.classList.add('pop');
+    if (ctx.store.get('tpRead', true) && tp.phase === 'q') readQ(tp);
   }
 
   // Đáp án
@@ -176,7 +188,7 @@ export function render(s, prev, ctx) {
   ui.lock.classList.toggle('hidden', !(canQ && sel != null && !waiting));
   ui.lock.textContent = sel != null ? `🔒 Chốt đáp án ${LET[sel]}` : '🔒 Chốt đáp án';
   ui.stop.classList.toggle('hidden', !canQ);
-  if (canQ) ui.stop.textContent = `🛑 Dừng cuộc chơi · nhận ${money(securedOf(tp.qi))}`;
+  if (canQ) ui.stop.textContent = `🛑 Dừng · nhận ${money(securedOf(tp.qi))}`;
   ui.host.classList.toggle('hidden', s.hostId !== ctx.playerId() || s.state !== 'playing');
 
   // Thông báo
