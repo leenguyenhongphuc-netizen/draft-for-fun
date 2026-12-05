@@ -1779,3 +1779,32 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
 #board.domino[data-dm="dm-red"] .dm-table { background: radial-gradient(circle at 50% 40%, #b8283a, #7a111f); }
 #board.domino[data-dm="dm-blue"] .dm-table { background: radial-gradient(circle at 50% 40%, #2f7fc2, #194f86); }
 #board.domino[data-dm="dm-purple"] .dm-table { background: radial-gradient(circle at 50% 40%, #8a4fc2, #55267f); }
+
+/* ===== Cờ Vua: thanh người chơi gọn — đối thủ trên bàn, mình dưới bàn ===== */
+@media not all and (orientation: landscape) and (max-height: 520px) {
+  #board.chess { display: flex; flex-direction: column; gap: 6px; }
+  #board.chess .ch-players { display: contents; }
+  #board.chess .ch-stage { order: 1; }
+  #board.chess .ch-p:not(.me) { order: 0; }
+  #board.chess .ch-p.me { order: 2; }
+  #board.chess .ch-foot { order: 3; margin-top: 0; }
+}
+#board.chess .ch-p { display: flex; align-items: center; gap: 8px; width: 100%; max-width: none; box-sizing: border-box; padding: 5px 10px; border-radius: 14px; background: rgba(255,255,255,.92); box-shadow: 0 2px 0 rgba(120,80,40,.18); animation: none; }
+#board.chess .ch-p.active { box-shadow: 0 0 0 3px var(--yellow), 0 2px 0 rgba(120,80,40,.18); }
+#board.chess .ch-p .mk { font-size: 12px; order: 3; }
+#board.chess .ch-p .av { font-size: 24px; order: 0; }
+#board.chess .ch-p .nm { order: 1; flex: 0 1 auto; font-size: 14px; min-width: 0; }
+#board.chess .ch-p .caps { order: 2; flex: 1; min-width: 0; max-width: none; flex-wrap: wrap; align-items: center; padding-left: 4px; }
+#board.chess .ch-p .cp { width: 17px; height: 17px; margin-right: -6px; }
+#board.chess .ch-p .clk { order: 4; margin-left: auto; font-size: 16px; padding: 3px 10px; border-radius: 8px; }
+#board.chess .ch-p:has(.clk) { max-width: none; }
+#board.chess .ch-p .mk { margin-left: auto; }
+#board.chess .ch-p .clk + .mk, #board.chess .ch-p .mk + .clk { margin-left: 6px; }
+#board.chess .ch-p { padding: 3px 10px; min-height: 0; }
+#board.chess .ch-p .av { font-size: 20px; line-height: 1; }
+#board.chess .ch-p .av * { max-height: 26px; }
+#board.chess .ch-stage { margin-bottom: 12px; }
+#board.chess .ch-foot .ch-info, #board.chess .ch-foot .ch-resign { font-size: 13px; padding: 4px 12px; }
+@media not all and (orientation: landscape) and (max-height: 520px) {
+  body[data-scene="caro"] #board.chess { --bw: min(96vw, calc(100dvh - 300px), 600px); margin: 0 auto; }
+}
