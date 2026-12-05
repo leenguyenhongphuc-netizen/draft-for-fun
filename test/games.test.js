@@ -485,3 +485,29 @@ test('cờ vua: đồng hồ trừ giờ, cộng giây bù, hết giờ là thua
   const r3 = await mk(CH.ChessRoom, 'off');
   assert.equal(r3.g.clk, null); r3.destroy();
 });
+test('xì dách: nhà cái xét từng người rồi rút thêm, xét hết thì chốt ván', () => {
+  let r;
+  do {   // bỏ qua ván nhà cái trúng xì dách ngay từ đầu
+    r = new XiDachRoom({ code: 'X', name: 'x', theme: 'candy', isPublic: false, hooks: hooks() });
+    r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.addBot(); r.addBot();
+    assert.equal(r.start(), null);
+    if (r.state !== 'playing') r.destroy();
+  } while (r.state !== 'playing');
+  const g = r.g, d = g.dealer;
+  // ép bài: người chơi đã dằn hết, tới lượt nhà cái với 17 điểm
+  g.phase = 'dealer'; g.turn = d; g.idx = g.order.length;
+  g.hands[d] = [c(5), c(4)]; // 8 + 7 = 15
+  const others = [0, 1, 2].filter((x) => x !== d);
+  g.hands[others[0]] = [c(7), c(0)];   // 13 điểm
+  g.hands[others[1]] = [c(9), c(8)];   // 20 điểm
+  g.revealed = [false, false, false, false]; g.settled = {}; g.stood = [true, true, true, true];
+  assert.ok(r.action(others[0], { a: 'check', seat: others[1] }));              // người chơi không được xét
+  assert.equal(r.action(d, { a: 'check', seat: others[0] }), null);              // 15 nút: xét được, thắng 13
+  assert.equal(g.settled[others[0]].parts, -1);                                  // người chơi thua cái
+  assert.equal(r.state, 'playing');
+  assert.ok(r.action(d, { a: 'check', seat: others[0] }));                       // không xét lại người đã xét
+  assert.equal(r.action(d, { a: 'hit' }), null);                                 // vẫn rút thêm được
+  assert.equal(r.action(d, { a: 'check', seat: others[1] }) ?? null, null);      // xét người cuối là chốt ván
+  assert.equal(r.state, 'ended');
+  r.destroy();
+});

@@ -146,7 +146,7 @@ const syncProfile = () => socket.emit('profile', profile());
 
 const HOWTO = {
   tienlen: ['Bài từ nhỏ tới lớn: 3 → … → A → 2. Chất ♠ < ♣ < ♦ < ♥.', 'Đánh cùng loại, cùng số lá và lớn hơn. Bỏ lượt thì chờ vòng mới.', 'Chặt heo bằng 3 đôi thông / tứ quý; tới trắng; cóng; thối heo.', 'Chủ phòng chỉnh thêm luật (cấm về heo…) trong ⚙️ Luật.'],
-  xidach: ['Xì bàn > Xì dách > Ngũ linh > điểm. Quá 21 là quắc (bí mật, không ai biết).', 'Người chơi đủ 16 nút, nhà cái đủ 15 nút mới được dằn.', 'Nhà cái xoay vòng mỗi ván.'],
+  xidach: ['Xì bàn > Xì dách > Ngũ linh > điểm. Quá 21 là quắc (bí mật, không ai biết).', 'Người chơi đủ 16 nút, nhà cái đủ 15 nút mới được dằn.', 'Tới lượt nhà cái: được xét bài từng người (lật bài người đó, so thắng thua ngay) rồi vẫn rút thêm được trước khi xét người kế. Đủ 15 nút mới được xét.', 'Nhà cái xoay vòng mỗi ván.'],
   baicao: ['Mỗi người 3 lá, chạm từng lá để nặn.', 'Điểm = hàng đơn vị của tổng (10/J/Q/K = 0). Ba tây lớn nhất.', 'Người cao nhất ăn hết.'],
   cangua: ['Gieo 1 hoặc 6 thì ra quân, ra 1 hoặc 6 được gieo thêm.', 'Đi trúng ngựa đối thủ thì đá về chuồng.', 'Vào đích phải đúng số. Ai về đủ 4 ngựa trước thắng.'],
   typhu: ['Gieo 2 xúc xắc, mua tỉnh thành, xây nhà, thu tiền thuê.', 'Đủ cặp tỉnh cùng màu thì tiền thuê gấp đôi. Gieo đôi đi thêm.', 'Hết 15 vòng ai giàu nhất thắng, hết tiền là phá sản.'],
@@ -1197,7 +1197,7 @@ function ruleProblem(combo) {
 }
 
 const GAME_RULE_TEXT = {
-  xidach: 'Xì bàn > Xì dách > Ngũ linh > điểm. Quá 21 là quắc. Người chơi đủ 16, nhà cái đủ 15 mới được dằn. Thắng thường +1 phần, thắng bằng xì bàn / xì dách / ngũ linh +2 phần. Nhà cái xoay vòng mỗi ván.',
+  xidach: 'Xì bàn > Xì dách > Ngũ linh > điểm. Quá 21 là quắc. Người chơi đủ 16, nhà cái đủ 15 mới được dằn. Thắng thường +1 phần, thắng bằng xì bàn / xì dách / ngũ linh +2 phần. Nhà cái được xét bài từng người (đủ 15 nút) và còn rút thêm được sau mỗi lần xét. Nhà cái xoay vòng mỗi ván.',
   baicao: 'Mỗi người 3 lá, điểm = hàng đơn vị của tổng (10/J/Q/K = 0). Ba tây (3 lá J/Q/K) lớn nhất. Ai cao nhất ăn: mỗi người thua trả 1 phần.',
   poker: "Texas Hold'em: 2 lá tẩy + 5 lá chung, mỗi ván 100 chip, mù 1/2, chia pot phụ khi all-in. Lời/lỗ: 10 chip = 1 phần.",
   baucua: 'Nhà cái xoay vòng. Mỗi hột ra đúng con đã đặt ăn 1 lần tiền cược (ra 2 hột ăn gấp 2…), không ra thì mất. Cược tối đa bằng số xu đang có.',
@@ -1539,7 +1539,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-0835';
+const APP_VERSION = '20261205-1027';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

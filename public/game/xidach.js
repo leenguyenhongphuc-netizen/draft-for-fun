@@ -46,6 +46,17 @@ export function judge(hand) {
 }
 const isNatural = (j) => j.kind === 'xiban' || j.kind === 'xidach';
 
+/** Số phần người chơi (pj) thắng / thua nhà cái (dj). */
+export function pairParts(pj, dj) {
+  let parts = 0;
+  if (pj.kind === 'quac' && dj.kind === 'quac') parts = 0;
+  else if (pj.kind === 'quac') parts = -1;
+  else if (dj.kind === 'quac') parts = pj.power >= 80 ? 2 : 1;
+  else if (pj.power > dj.power) parts = pj.power >= 80 ? 2 : 1;
+  else if (pj.power < dj.power) parts = dj.power >= 80 ? -2 : -1;
+  return parts;
+}
+
 export class XiDachRoom extends BaseRoom {
   static GAME = 'xidach';
 
@@ -69,7 +80,7 @@ export class XiDachRoom extends BaseRoom {
     for (let k = 0; k < 2; k++) present.forEach((s) => hands[s].push(deck.pop()));
     const order = [];
     for (let i = 1; i <= 4; i++) { const s = (dealer + i) % 4; if (inGame[s] && s !== dealer) order.push(s); }
-    this.g = { inGame, deck, hands, dealer, order, idx: 0, phase: 'players', turn: null, deadline: 0, revealed: [false, false, false, false], stood: [false, false, false, false] };
+    this.g = { inGame, deck, hands, dealer, order, idx: 0, phase: 'players', turn: null, deadline: 0, revealed: [false, false, false, false], stood: [false, false, false, false], settled: {} };
     this.hooks.emitEvent(this, { kind: 'deal' });
 
     // Nhà cái có xì bàn / xì dách -> lật bài, chốt luôn
@@ -116,6 +127,14 @@ export class XiDachRoom extends BaseRoom {
     const sc = scoreHand(hand);
     const isDealer = seat === this.g.dealer;
     const need = isDealer ? 15 : 16;
+    if (isDealer && this.g.phase === 'dealer') {
+      const left = this.pending();
+      // Cái đủ tuổi mà còn nhiều người: xét bớt từng người rồi tính tiếp (như ngoài đời)
+      if (left.length > 1 && (sc >= 15 || sc > 21 || hand.length === 5) && Math.random() < (sc >= 18 || sc > 21 ? 0.85 : 0.55)) {
+        const t = left[Math.floor(Math.random() * left.length)];
+        if (!this.action(seat, { a: 'check', seat: t })) return;
+      }
+    }
     let hit = hand.length < 5 && sc <= 21 && (sc < need || (sc < 17 && Math.random() < (isDealer ? 0.6 : 0.4)));
     if (this.action(seat, { a: hit ? 'hit' : 'stand' })) this.action(seat, { a: 'stand', force: true });
   }
@@ -141,6 +160,22 @@ export class XiDachRoom extends BaseRoom {
       this.beginTurn();
       return null;
     }
+    if (p.a === 'check') {
+      if (!isDealer || g.phase !== 'dealer') return 'Chỉ nhà cái mới được xét bài';
+      const t = Number(p.seat);
+      if (!g.inGame[t] || t === g.dealer || g.settled[t]) return 'Người này đã xét rồi';
+      const sc = scoreHand(hand);
+      if (sc < 15 && sc <= 21 && hand.length < 5) return 'Nhà cái phải đủ 15 nút mới được xét bài';
+      this.clearTimer('bot');
+      const parts = pairParts(judge(g.hands[t]), judge(hand));
+      const pj = judge(g.hands[t]);
+      g.settled[t] = { parts, note: pj.label + (parts > 0 ? ' · thắng cái' : parts < 0 ? ' · thua cái' : ' · hoà') };
+      g.revealed[t] = true; g.stood[t] = true;
+      this.hooks.emitEvent(this, { kind: 'xd', what: 'check', seat: t, parts });
+      if (this.pending().length === 0) return this.showdown();
+      this.beginTurn();
+      return null;
+    }
     if (p.a === 'stand') {
       const sc = scoreHand(hand);
       const need = isDealer ? 15 : 16;
@@ -153,6 +188,9 @@ export class XiDachRoom extends BaseRoom {
     return 'Không hiểu thao tác';
   }
 
+  /** Những người chưa được nhà cái xét (còn đang úp bài hoặc chờ lật) */
+  pending() { const g = this.g; return [0, 1, 2, 3].filter((x) => g.inGame[x] && x !== g.dealer && !g.settled[x]); }
+
   showdown() {
     const g = this.g;
     g.turn = null;
@@ -163,14 +201,10 @@ export class XiDachRoom extends BaseRoom {
     for (const s of [0, 1, 2, 3]) {
       if (!g.inGame[s] || s === g.dealer) continue;
       const pj = judge(g.hands[s]);
-      let parts = 0;
-      if (pj.kind === 'quac' && dj.kind === 'quac') parts = 0;
-      else if (pj.kind === 'quac') parts = -1;
-      else if (dj.kind === 'quac') parts = pj.power >= 80 ? 2 : 1;
-      else if (pj.power > dj.power) parts = pj.power >= 80 ? 2 : 1;
-      else if (pj.power < dj.power) parts = dj.power >= 80 ? -2 : -1;
+      const done = g.settled[s];
+      const parts = done ? done.parts : pairParts(pj, dj);
       dealerParts -= parts;
-      rows.push({ seat: s, parts, note: pj.label + (parts > 0 ? ' · thắng cái' : parts < 0 ? ' · thua cái' : ' · hoà'), cardsLeft: g.hands[s], badge: parts > 0 ? '🎉' : parts < 0 ? '😢' : '🤝' });
+      rows.push({ seat: s, parts, note: done ? done.note : pj.label + (parts > 0 ? ' · thắng cái' : parts < 0 ? ' · thua cái' : ' · hoà'), cardsLeft: g.hands[s], badge: parts > 0 ? '🎉' : parts < 0 ? '😢' : '🤝' });
     }
     rows.push({ seat: g.dealer, parts: dealerParts, note: '🎩 Nhà cái · ' + dj.label, cardsLeft: g.hands[g.dealer], badge: '🎩' });
     rows.sort((a, b) => b.parts - a.parts);
@@ -185,7 +219,7 @@ export class XiDachRoom extends BaseRoom {
     if (!g || this.state === 'waiting') return v;
     const me = v.mySeat;
     const open = this.state === 'ended';
-    v.xd = { dealer: g.dealer, phase: g.phase };
+    v.xd = { dealer: g.dealer, phase: g.phase, pending: g.phase === 'dealer' ? this.pending() : [] };
     v.turn = this.state === 'playing' ? g.turn : null;
     v.deadline = this.state === 'playing' ? g.deadline : 0;
     v.hand = me >= 0 && g.inGame[me] ? g.hands[me] : [];
@@ -196,6 +230,7 @@ export class XiDachRoom extends BaseRoom {
       p.show = s === me ? null : show;
       p.cardCount = null;
       if (s === g.dealer) p.status = { cls: 'r1', text: '🎩 Nhà cái' };
+      else if (g.settled[s]) { const q = g.settled[s].parts; p.status = { cls: q > 0 ? 'r1' : q < 0 ? 'bad' : 'wait', text: (q > 0 ? '🎉 ' : q < 0 ? '😢 ' : '🤝 ') + judge(g.hands[s]).label }; }
       else if (open || g.revealed[s]) { const j = judge(g.hands[s]); p.status = { cls: j.power >= 80 ? 'r1' : j.kind === 'quac' ? 'bad' : 'wait', text: j.label }; }
       else if (g.stood[s]) p.status = { cls: 'pass', text: '✋ Dằn' };
     });
