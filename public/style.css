@@ -1559,3 +1559,50 @@ body[data-scene="room"] .wait-roster { display: none; }
 .xd-chk { padding: 6px 12px; font-size: 14px; min-height: 0; }
 .stage-actions { flex-wrap: wrap; }
 .stage-actions .btn.xd-chk { min-width: 0; min-height: 40px; padding: 4px 14px; font-size: 14px; }
+
+/* Bầu cua / tài xỉu: màn ngang — đĩa bên trái, bàn cược bên phải */
+@media (orientation: landscape) and (max-height: 520px) {
+  body[data-scene="dicebet"] #board.dicebet:has(.db-mat) {
+    display: grid; grid-template-columns: minmax(150px, 34%) 1fr; grid-template-areas: "pl pl" "plate mat";
+    align-items: center; column-gap: 12px; row-gap: 4px; max-height: calc(100dvh - 120px);
+  }
+  #board.dicebet .db-players { grid-area: pl; }
+  #board.dicebet .db-plate-wrap { grid-area: plate; }
+  #board.dicebet .db-mat { grid-area: mat; align-self: start; }
+  #board.dicebet .db-plate { width: clamp(120px, 26vw, 190px); }
+  #board.dicebet .db-mat .db-opt { padding: 2px 3px 3px; }
+  #board.dicebet .db-mat .db-opt .ic { font-size: clamp(22px, 7vh, 34px); }
+  #board.dicebet .db-mat .db-opt b { font-size: 13px; }
+  #board.dicebet .db-mat .db-opt small { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #board.dicebet .db-mat.baucua .db-opt { height: 56px; min-height: 0; justify-content: center; }
+  #board.dicebet .db-mat.baucua .db-opt .ic { font-size: 26px; }
+  #board.dicebet .db-mat.taixiu .db-opt { height: 84px; min-height: 0; justify-content: center; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #board.dicebet .db-mat.baucua .db-opt { height: 74px; justify-content: flex-start; padding-top: 3px; }
+  #board.dicebet .db-mat.baucua .db-opt .ic { line-height: 1; }
+  body[data-scene="dicebet"] #turnBanner { display: none; }
+}
+
+/* Phao Heo & Rắn: màn ngang — sân chơi bên trái, nút điều khiển bên phải */
+@media (orientation: landscape) and (max-height: 520px) {
+  body[data-scene="dicebet"] #board.dicebet.hippo { top: calc(52px + env(safe-area-inset-top)); flex-direction: row; align-items: stretch; gap: 10px; }
+  #board.hippo .hp-stage { max-width: none; margin: 0; }
+  #board.hippo .hp-ctrl { width: clamp(150px, 24vw, 220px); padding: 0 0 6px; align-items: stretch; }
+  #board.hippo .hp-puff { width: 100%; height: 100%; min-height: 0; flex-direction: column; font-size: 24px; }
+  body[data-scene="dicebet"] #board.dicebet.snake {
+    top: calc(52px + env(safe-area-inset-top)); display: grid; grid-template-columns: 1fr 190px; grid-template-rows: auto 1fr; grid-template-areas: "top pad" "stage pad"; gap: 4px 10px;
+  }
+  #board.snake .sn-top { grid-area: top; max-width: none; }
+  #board.snake .sn-stage { grid-area: stage; }
+  #board.snake .sn-pad { grid-area: pad; align-self: center; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(2, 58px); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body[data-scene="dicebet"] #board.dicebet.hippo, body[data-scene="dicebet"] #board.dicebet.snake { max-height: none; }
+  .sn-top { padding-left: 4px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body[data-scene="dicebet"] #board.dicebet.hippo, body[data-scene="dicebet"] #board.dicebet.snake { top: calc(74px + env(safe-area-inset-top)); }
+}
