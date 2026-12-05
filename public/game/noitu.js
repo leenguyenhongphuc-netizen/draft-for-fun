@@ -189,13 +189,15 @@ export class NoiTuRoom extends BaseRoom {
     const g = this.g;
     if (!g || g.phase !== 'vote' || !g.vote) return;
     this.clearTimer('vote');
-    const { seat, text, votes } = g.vote;
+    const { seat, text, votes, voters } = g.vote;
     const v = Object.values(votes);
     const yes = v.filter(Boolean).length, no = v.length - yes;
+    const noSeats = Object.keys(votes).filter((k) => !votes[k]).map(Number);
     g.vote = null;
     g.phase = 'turn';
-    const ok = yes >= no;
-    this.hooks.emitEvent(this, { kind: 'nt', what: 'voted', seat, text, ok, yes, no });
+    // Người là trọng tài: chỉ bác khi quá nửa số người được hỏi bấm "Sai" (không bấm = đồng ý)
+    const ok = no * 2 <= voters.length;
+    this.hooks.emitEvent(this, { kind: 'nt', what: 'voted', seat, text, ok, yes, no, noSeats });
     if (ok) this.accept(seat, text);
     else this.lose(seat, `bị cả phòng bác từ "${text}" 🚫`);
   }

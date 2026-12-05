@@ -129,6 +129,6 @@ export function onEvent(ev, ctx) {
     if (ev.seat === ctx.mySeat()) ctx.sfx.thunder(0.6);
   }
   if (ev.what === 'vote') ctx.toast(`🗳️ ${ctx.nameOf(ev.seat)} gõ từ lạ: “${ev.text}” — cả phòng duyệt nha`);
-  if (ev.what === 'voted') ctx.toast(ev.ok ? `✅ “${ev.text}” được duyệt (${ev.yes}–${ev.no})` : `🚫 “${ev.text}” bị bác (${ev.yes}–${ev.no})`);
+  if (ev.what === 'voted') ctx.toast(ev.ok ? `✅ “${ev.text}” được duyệt (${ev.yes}–${ev.no})` : `🚫 “${ev.text}” bị bác (${(ev.noSeats || []).map((k) => ctx.nameOf(k)).join(', ')} bấm Sai)`);
   if (ev.what === 'out') { ctx.bigText(`💀 ${ctx.nameOf(ev.seat)} hết mạng!`, false); }
 }
