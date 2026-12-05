@@ -1,16 +1,27 @@
 // Giao diện ♟️ Cờ Vua: bàn 8×8 màu kẹo, chạm quân để thấy các ô đi được, chạm ô đích để đi.
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
-import { burst, shake, banner, setClock } from './boardfx.js';
-const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
-const TXT = '︎';                       // ép hiện chữ thay vì emoji trên iPhone
-let ui = null, cur = null, sel = -1, promo = null, curCtx = null;
+import { burst, shake, banner, setClock, skinOf } from './boardfx.js';
+// Quân cờ vẽ bằng SVG (kiểu Staunton): trắng = ngà, đen = mun. Gradient dùng chung khai báo 1 lần trong bàn.
+const PATHS = {
+  P: '<circle cx="50" cy="29" r="12"/><ellipse cx="50" cy="45" rx="15" ry="4.5"/><path d="M37 80C38 64 42 54 44 48H56C58 54 62 64 63 80Z"/>',
+  R: '<path d="M29 18H38V26H45.5V18H54.5V26H62V18H71V38H29Z"/><path d="M33 38H67L64 72H36Z"/><path d="M29 72H71V80H29Z"/>',
+  N: '<path d="M30 80C31 64 35 53 43 44C38 43 33 45 29 49C26 52 22 50 23 46C25 40 31 34 36 28L38 18L44 24C50 19 58 21 63 29C71 40 72 60 70 80Z"/><circle class="ey" cx="46" cy="33" r="2.6"/><path class="dt" d="M31 47L36 45"/>',
+  B: '<circle cx="50" cy="16" r="5"/><path d="M50 22C38 30 36 44 40 55C42 59 44 60 44 62H56C56 60 58 59 60 55C64 44 62 30 50 22Z"/><path class="dt" d="M46 33L55 43"/><ellipse cx="50" cy="64" rx="14" ry="4.2"/><path d="M40 66C42 74 38 78 34 80H66C62 78 58 74 60 66Z"/>',
+  Q: '<circle cx="26" cy="20" r="4.2"/><circle cx="38" cy="14" r="4.2"/><circle cx="50" cy="11" r="4.2"/><circle cx="62" cy="14" r="4.2"/><circle cx="74" cy="20" r="4.2"/><path d="M26 25L36 52L39 22L50 50L61 22L64 52L74 25L70 62H30Z"/><rect x="29" y="62" width="42" height="8" rx="3"/><path d="M32 70H68L72 80H28Z"/>',
+  K: '<rect x="47" y="6" width="6" height="22" rx="2"/><rect x="40" y="13" width="20" height="6" rx="2"/><path d="M29 38C29 28 40 25 50 28C60 25 71 28 71 38L67 60H33Z"/><rect x="31" y="60" width="38" height="9" rx="3"/><path d="M33 69H67L71 80H29Z"/>',
+};
+const BASE = '<path d="M25 80H75A4 4 0 0 1 79 84V90H21V84A4 4 0 0 1 25 80Z"/>';
+const pieceSvg = (t, w) => `<svg viewBox="0 0 100 100" class="pcs ${w ? 'w' : 'b'}" aria-hidden="true"><g fill="url(#cp${w ? 'W' : 'B'})" stroke="${w ? '#6a4722' : '#000'}" stroke-width="2.4" stroke-linejoin="round">${PATHS[t]}${BASE}</g></svg>`;
+const SPRITE = '<svg class="ch-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="cpW" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pw0,#fffdf7)"/><stop offset=".5" style="stop-color:var(--pw1,#efdcb8)"/><stop offset="1" style="stop-color:var(--pw2,#c5a064)"/></linearGradient><linearGradient id="cpB" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pb0,#7a6666)"/><stop offset=".45" style="stop-color:var(--pb1,#3b2e2e)"/><stop offset="1" style="stop-color:var(--pb2,#140d0d)"/></linearGradient></defs></svg>';
+const FILES = 'abcdefgh';
+let ui = null, cur = null, sel = -1, promo = null, curCtx = null, animId = 0;
 const white = (p) => p === p.toUpperCase();
 
 export function reset() { ui = null; sel = -1; promo = null; }
 
 function build(board, ctx) {
-  board.innerHTML = `<div class="ch-players"></div><div class="ch-wrap"><div class="ch-grid"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
+  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
   const grid = board.querySelector('.ch-grid'), cells = [];
   for (let k = 0; k < 64; k++) { const c = document.createElement('button'); c.className = 'ch-sq'; c.dataset.k = k; grid.appendChild(c); cells.push(c); }
   grid.addEventListener('click', (e) => {
@@ -18,7 +29,7 @@ function build(board, ctx) {
     onTap(ctx, +c.dataset.k);
   });
   board.querySelector('.ch-resign').onclick = () => { if (cur && cur.state === 'playing' && cur.mySeat >= 0 && confirm('Đầu hàng ván này nha?')) ctx.socket.emit('act', { a: 'resign' }); };
-  return { board, cells, grid, players: board.querySelector('.ch-players'), promo: board.querySelector('.ch-promo'), info: board.querySelector('.ch-info') };
+  return { board, cells, grid, files: board.querySelector('.ch-files'), ranks: board.querySelector('.ch-ranks'), anim: null, players: board.querySelector('.ch-players'), promo: board.querySelector('.ch-promo'), info: board.querySelector('.ch-info') };
 }
 
 const flipped = () => cur.mySeat >= 0 && cur.ch.white !== cur.mySeat;
@@ -40,22 +51,47 @@ function onTap(ctx, k) {
 
 function draw(ctx) {
   const s = cur, ch = s.ch;
+  const A = ui.anim && performance.now() - ui.anim.t < 1200 ? ui.anim : null;
   ui.cells.forEach((c, k) => {
     const sq = sqOf(k), p = ch.b[sq], r = k >> 3, col = k & 7;
-    let cls = 'ch-sq ' + ((r + col) % 2 ? 'dk' : 'lt');
+    let cls = 'ch-sq ' + ((r + col) % 2 ? 'dk' : 'lt') + (p ? ' occ' : '');
     if (sq === sel) cls += ' sel';
     if (ch.last && (sq === ch.last[0] || sq === ch.last[1])) cls += ' last';
     if (sq === ch.check) cls += ' chk';
-    if (ui.land && ui.land.sq === sq && performance.now() - ui.land.t < 600) cls += ' land' + (ui.land.cap ? ' hit' : '');
     if (sel >= 0 && (ch.moves[sel] || []).includes(sq)) cls += p ? ' cap' : ' dot';
     if (c.className !== cls) c.className = cls;
-    const html = p ? `<i class="pc ${white(p) ? 'w' : 'b'}">${GLYPH[p.toUpperCase()]}${TXT}</i>` : '';
-    if (c.innerHTML !== html) c.innerHTML = html;
+    const key = p || '';
+    if (c.dataset.p !== key) { c.dataset.p = key; c.innerHTML = p ? `<i class="pc"><span class="pcm">${pieceSvg(p.toUpperCase(), white(p))}</span></i>` : ''; }
+    // Quân vừa đi: nhảy từ ô cũ sang ô mới; quân bị ăn nằm lại đến lúc bị đập
+    if (A && sq === A.to && p && white(p) === A.white) {
+      const el = c.querySelector('.pc');
+      if (el && el.dataset.a !== String(A.id)) {
+        el.dataset.a = String(A.id);
+        const kf = flipped() ? 63 - A.from : A.from;
+        el.style.setProperty('--dx', (((kf & 7) - col) / 0.92 * 100).toFixed(1) + '%');
+        el.style.setProperty('--dy', (((kf >> 3) - r) / 1.12 * 100).toFixed(1) + '%');
+        el.style.setProperty('--dur', (0.3 + Math.min(0.22, Math.hypot((kf & 7) - col, (kf >> 3) - r) * 0.05)).toFixed(2) + 's');
+        el.classList.remove('mv'); void el.offsetWidth; el.classList.add('mv');
+        if (A.cap && A.big && !c.querySelector('.ghost')) {
+          const gh = document.createElement('i');
+          gh.className = 'pc ghost';
+          gh.innerHTML = `<span class="pcm">${pieceSvg(A.big, !A.white)}</span>`;
+          gh.style.setProperty('--dur', el.style.getPropertyValue('--dur'));
+          c.insertBefore(gh, el);
+          setTimeout(() => gh.remove(), 1100);
+        }
+      }
+    }
   });
+  // Toạ độ a–h / 1–8 trên viền gỗ
+  const fl = flipped();
+  const fs = (fl ? [...FILES].reverse() : [...FILES]).map((x) => `<i>${x}</i>`).join('');
+  const rs = (fl ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1]).map((x) => `<i>${x}</i>`).join('');
+  if (ui.files.dataset.f !== String(fl)) { ui.files.dataset.f = String(fl); ui.files.innerHTML = fs; ui.ranks.innerHTML = rs; }
   if (promo) {
     const w = white(ch.b[promo.from]);
     ui.promo.classList.remove('hidden');
-    ui.promo.innerHTML = ['q', 'r', 'b', 'n'].map((x) => `<button data-p="${x}"><i class="pc ${w ? 'w' : 'b'}">${GLYPH[x.toUpperCase()]}${TXT}</i></button>`).join('');
+    ui.promo.innerHTML = ['q', 'r', 'b', 'n'].map((x) => `<button data-p="${x}">${pieceSvg(x.toUpperCase(), w)}</button>`).join('');
     ui.promo.querySelectorAll('button').forEach((b) => { b.onclick = () => { ctx.sfx.select(); ctx.socket.emit('act', { a: 'move', from: promo.from, to: promo.to, promo: b.dataset.p }); promo = null; ui.promo.classList.add('hidden'); draw(ctx); }; });
   } else ui.promo.classList.add('hidden');
 }
@@ -66,6 +102,7 @@ export function render(s, prev, ctx) {
   cur = s; curCtx = ctx;
   if (!ch) { board.className = 'hidden'; board.innerHTML = ''; ui = null; ctx.banner('', false); return; }
   board.className = 'chess';
+  board.dataset.cb = skinOf(ctx, 'chessboard'); board.dataset.cp = skinOf(ctx, 'chesspieces');
   if (!ui || !board.contains(ui.grid)) ui = build(board, ctx);
   if (!prev || !prev.ch || prev.ch.n !== ch.n || (prev.ch.n === 0 && ch.n === 0 && prev.state !== s.state)) { sel = -1; promo = null; }
   if (s.state !== 'playing') { sel = -1; promo = null; }
@@ -79,7 +116,7 @@ export function render(s, prev, ctx) {
     const isW = ch.white === k;
     const d = document.createElement('div');
     d.className = 'cr-p ch-p' + (s.turn === k ? ' active' : '') + (k === s.mySeat ? ' me' : '');
-    const caps = (ch.cap[k] || []).map((x) => `<i class="pc ${white(x) ? 'w' : 'b'}">${GLYPH[x.toUpperCase()]}${TXT}</i>`).join('');
+    const caps = (ch.cap[k] || []).map((x) => `<span class="cp">${pieceSvg(x.toUpperCase(), white(x))}</span>`).join('');
     d.innerHTML = p ? `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="caps">${caps}</span>${s.clock ? `<span class="clk" data-k="${k}"></span>` : ''}` : `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="nm">Chờ người…</span>`;
     if (p) d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
     ui.players.appendChild(d);
@@ -102,13 +139,19 @@ export function onEvent(ev, ctx) {
   if (ev.kind !== 'ch') return;
   if (ev.what === 'move' && ui && cur && cur.ch) {
     const k = flipped() ? 63 - ev.to : ev.to, x = ((k & 7) + 0.5) / 8 * 100, y = ((k >> 3) + 0.5) / 8 * 100;
-    ui.land = { sq: ev.to, t: performance.now(), cap: ev.cap };
+    const mw = cur.ch.white === ev.seat;
+    const fk = flipped() ? 63 - ev.from : ev.from;
+    const d = Math.hypot((fk & 7) - (k & 7), (fk >> 3) - (k >> 3));
+    ui.anim = { id: ++animId, t: performance.now(), from: ev.from, to: ev.to, cap: ev.cap, big: ev.big, white: mw };
     const wrap = ui.board.querySelector('.ch-wrap'), layer = ui.board.querySelector('.ch-fx');
-    if (ev.mate) { ctx.sfx.slam(1.3); setTimeout(ctx.sfx.gong, 160); burst(layer, x, y, 'mate', 1); shake(wrap, true); banner(wrap, 'CHIẾU HẾT!', true); }
-    else if (ev.check) { ctx.sfx.slam(ev.cap ? 1 : 0.6); setTimeout(ctx.sfx.checkAlarm, 120); if (ev.cap) burst(layer, x, y, 'capture', 1); shake(wrap, true); banner(wrap, 'CHIẾU!'); }
-    else if (ev.cap) { ctx.sfx.slam(ev.big === 'Q' ? 1.3 : ev.big === 'P' ? 0.7 : 1); burst(layer, x, y, 'capture', ev.big === 'Q' ? 1.5 : 1); shake(wrap, ev.big === 'Q' || ev.big === 'R'); }
-    else ctx.sfx.tock();
-    if (ev.promo) { ctx.toast('👑 Phong cấp!'); setTimeout(ctx.sfx.coin, 200); }
+    const land = (0.3 + Math.min(0.22, d * 0.05)) * 1000 - 30;   // lúc quân chạm bàn
+    setTimeout(() => {
+      if (ev.mate) { ctx.sfx.knockCap(1.2); setTimeout(() => ctx.sfx.slam(1.3), 120); setTimeout(ctx.sfx.gong, 260); burst(layer, x, y, 'mate', 1); shake(wrap, true); banner(wrap, 'CHIẾU HẾT!', true); }
+      else if (ev.check) { ev.cap ? ctx.sfx.knockCap(1) : ctx.sfx.knock(1); setTimeout(ctx.sfx.checkAlarm, 220); if (ev.cap) burst(layer, x, y, 'capture', 1); shake(wrap, true); banner(wrap, 'CHIẾU!'); }
+      else if (ev.cap) { ctx.sfx.knockCap(ev.big === 'Q' ? 1.3 : ev.big === 'P' ? 0.8 : 1); if (ev.big === 'Q' || ev.big === 'R') ctx.sfx.slam(0.5); burst(layer, x, y, 'capture', ev.big === 'Q' ? 1.5 : 1); shake(wrap, ev.big === 'Q' || ev.big === 'R'); }
+      else ctx.sfx.knock(ev.castle ? 1.1 : 1);
+    }, land);
+    if (ev.promo) { ctx.toast('👑 Phong cấp!'); setTimeout(ctx.sfx.coin, 600); }
     draw(ctx);
   }
   if (ev.what === 'start') ctx.toast(`${ctx.nameOf(ev.white)} cầm quân trắng, đi trước ⚪`);
