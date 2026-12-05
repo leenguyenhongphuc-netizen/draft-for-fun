@@ -129,6 +129,10 @@ socket.on('welcome', ({ coins }) => {
 socket.on('rooms', renderRooms);
 socket.on('toast', toast);
 socket.on('left', () => { setTimeout(() => socket.emit('coins'), 300); state = null; curGame = null; resetStage(); showLobby(); history.replaceState(null, '', pageUrl()); });
+// Lỗi bất ngờ: hiện ra cho dễ chụp màn hình báo lại
+const showErr = (m) => { try { toast('⚠️ Lỗi: ' + String(m).slice(0, 140)); } catch { /* */ } };
+window.addEventListener('error', (e) => showErr(`${e.message} @${(e.filename || '').split('/').pop()}:${e.lineno}`));
+window.addEventListener('unhandledrejection', (e) => showErr((e.reason && (e.reason.stack || e.reason.message)) || e.reason));
 socket.on('state', (s) => {
   const prev = state;
   state = s; window.__tlc = s;
@@ -394,6 +398,7 @@ function initLobby() {
   });
   $('#backHub').onclick = () => { showStep('stepHub'); sfx.pop(); };
   $('#createBtn').onclick = () => {
+    toast('Đang tạo phòng… ⏳');
     syncProfile();
     socket.emit('createRoom', { game: pickedGame, name: $('#roomName').value, isPublic: $('#roomPublic').checked, bots: $('#roomBots').checked ? 3 : 0 });
   };
@@ -1570,7 +1575,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-1141';
+const APP_VERSION = '20261205-1146';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

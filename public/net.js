@@ -40,7 +40,15 @@ const clean = (s, max) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, m
 const LS = (() => { try { return new URLSearchParams(location.search).has('local') ? sessionStorage : localStorage; } catch { return null; } })();
 const store = {
   get(k, d) { try { const v = LS.getItem('tlc:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { if (v == null) LS.removeItem('tlc:' + k); else LS.setItem('tlc:' + k, JSON.stringify(v)); } catch { /* bỏ qua */ } },
+  set(k, v) {
+    try { if (v == null) LS.removeItem('tlc:' + k); else LS.setItem('tlc:' + k, JSON.stringify(v)); return true; }
+    catch (e) {
+      // Bộ nhớ máy đầy: xoá bản chụp phòng cũ rồi thử lại 1 lần
+      try { if (k !== 'host') { LS.removeItem('tlc:host'); LS.removeItem('tlc:lastRoom'); if (v != null) LS.setItem('tlc:' + k, JSON.stringify(v)); return true; } } catch { /* hết cách */ }
+      store.lastError = String((e && e.name) || e);
+      return false;
+    }
+  },
 };
 
 // ---------- Kênh truyền: Supabase ----------
@@ -60,7 +68,7 @@ async function supabaseTransport(myId) {
       const ready = new Promise((resolve, reject) => {
         ch.subscribe((status) => {
           if (status === 'SUBSCRIBED') { if (meta) ch.track(meta); resolve(); }
-          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') reject(new Error(status));
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') reject(new Error(status));
         });
       });
       return {
@@ -330,7 +338,8 @@ export function createNet(playerId) {
     roomCh.onMessage(onRoomMessage);
     roomCh.onPresence(() => { if (host) hostPresence(); else clientPresence(); });
     roomCh.track({ name: profile.name });
-    await Promise.race([roomCh.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000))]);
+    try { await Promise.race([roomCh.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('quá 9 giây không phản hồi')), 9000))]); }
+    catch (e) { closeRoom(false); throw e; }
   }
 
   function becomeHost(room, members = []) {
@@ -344,7 +353,8 @@ export function createNet(playerId) {
     const RoomClass = GAME_CLASSES[game] || Room;
     const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
     const code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
-    try { await openRoomChannel(code); } catch { return toast('Không kết nối được máy chủ 🥲 Thử lại nha'); }
+    toast('Đang tạo phòng… ⏳');
+    try { await openRoomChannel(code); } catch (e) { return toast(`Không kết nối được máy chủ 🥲 (${(e && e.message) || e}). Thử lại nha`); }
     const room = new RoomClass({
       code, name: clean(name, 24) || `Phòng của ${profile.name}`,
       theme: THEMES.includes(theme) ? theme : THEMES.includes(profile.cos && profile.cos.room) ? profile.cos.room : randTheme(), isPublic: !!isPublic, hooks: hostHooks,
@@ -370,7 +380,8 @@ export function createNet(playerId) {
     if (!code) return toast('Nhập mã phòng nha');
     const snap = store.get('host', null);
     if (snap && snap.code === code && Date.now() - snap.at < 3 * 3600e3) return restoreHost(snap);
-    try { await openRoomChannel(code); } catch { return toast('Không kết nối được máy chủ 🥲'); }
+    toast('Đang vào phòng… ⏳');
+    try { await openRoomChannel(code); } catch (e) { return toast(`Không kết nối được máy chủ 🥲 (${(e && e.message) || e})`); }
     lastHostSeen = Date.now();
     const ask = () => roomCh && roomCh.send({ t: 'act', from: playerId, type: 'join', p: { ...profile, coins } });
     ask();
