@@ -753,3 +753,17 @@ test('nối từ: từ lạ được cả phòng bỏ phiếu duyệt', async ()
   assert.equal(r.g.lives[s2], 2);
   r.destroy();
 });
+
+test('triệu phú: tiền thưởng được đổi ra xu thật cộng vào người chơi (không bị cân bằng về 0)', () => {
+  const got = {};
+  const h = { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins: (id, d) => { got[id] = (got[id] || 0) + d; } };
+  const r = new TrieuPhuRoom({ code: 'P', name: 'p', theme: 'candy', isPublic: false, hooks: h });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' });
+  r.start(); r.clearTimer('phase'); r.g.run.qi = 11; r.loadQ(); r.clearTimer('phase');
+  r.action(0, { a: 'stop' });
+  r.clearTimer('phase');
+  assert.ok(r.g.prize.a >= PRIZES[9]);
+  r.end();
+  assert.equal(got.a, r.g.prize.a / 20000);
+  assert.ok(got.a > 0);
+});

@@ -153,10 +153,11 @@ export class BaseRoom {
   /** Tính tiền cho các dòng kết quả (không kết thúc phòng) */
   applyDeltas(rows) {
     const unit = this.unitInfo();
-    rows.forEach((r) => { r.delta = Math.round(r.parts * unit.mult * 100) / 100; });
-    // Làm tròn khi chia đều có thể lệch vài xu: dồn phần lẻ cho người thắng đầu tiên để tổng luôn bằng 0
-    const residual = Math.round(rows.reduce((a, r) => a + r.delta, 0) * 100) / 100;
-    if (residual) { const w = rows.find((r) => r.delta > 0) || rows[0]; w.delta = Math.round((w.delta - residual) * 100) / 100; }
+    rows.forEach((r) => { r.delta = r.fixed != null ? r.fixed : Math.round(r.parts * unit.mult * 100) / 100; });
+    // Làm tròn khi chia đều có thể lệch vài xu: dồn phần lẻ cho người thắng đầu tiên để tổng luôn bằng 0 (bỏ qua dòng thưởng cố định)
+    const flex = rows.filter((r) => r.fixed == null);
+    const residual = Math.round(flex.reduce((a, r) => a + r.delta, 0) * 100) / 100;
+    if (residual && flex.length) { const w = flex.find((r) => r.delta > 0) || flex[0]; w.delta = Math.round((w.delta - residual) * 100) / 100; }
     rows.forEach((r) => {
       r.cardsLeft = r.cardsLeft || [];
       const p = this.seats[r.seat];

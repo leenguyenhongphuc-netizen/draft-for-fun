@@ -298,7 +298,7 @@ export class TrieuPhuRoom extends BaseRoom {
     let rank = 0, last = null;
     const out = rows.map((r, i) => {
       if (r.sc !== last) { rank = i + 1; last = r.sc; }
-      return { seat: r.seat, parts: 0, rank, note: `${fmtMoney(r.sc)}đ`, badge: rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '💰' };
+      return { seat: r.seat, parts: 0, fixed: coinsOf(r.sc), rank, note: `${fmtMoney(r.sc)}đ → +${coinsOf(r.sc)} xu`, badge: rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '💰' };
     });
     g.run = null;
     this.finish(out);

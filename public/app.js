@@ -178,7 +178,7 @@ const HOWTO = {
   domino: ['Mỗi người được chia quân, ai có đôi lớn nhất đánh trước.', 'Nối quân vào đầu trái hoặc phải sao cho số chấm khớp. Không có quân nối được thì bốc từ kho, kho hết thì bỏ lượt.', 'Hết quân trước là thắng. Bàn bí thì ai còn ít chấm nhất thắng.'],
   bida: ['Bi-a lỗ 8 bi: chơi đơn (1 đấu 1) hoặc đội (2 đấu 2, thiếu người thì thêm bot). Bi 1–7 là trơn, 9–15 là sọc, bi 8 là bi đen.', 'Kéo ngón trên bàn để ngắm (đường trắng là hướng bi cái, đường vàng là hướng bi bị đánh), chỉnh thanh lực rồi bấm Bắn. Cú đầu tiên bỏ được bi nào thì nhóm đó là của bạn.', 'Bỏ được bi nhóm mình thì đánh tiếp. Phạm lỗi (bi cái xuống lỗ, không chạm bi, chạm sai nhóm) thì đối thủ được cầm bi cái đặt chỗ nào cũng được. Hết bi nhóm mình thì bỏ bi 8 để thắng, bỏ bi 8 sớm là thua.'],
   keoco: ['Hai đội Đỏ – Xanh kéo co bằng trí tuệ: mỗi vòng cả phòng cùng một câu hỏi (toán nhanh hoặc câu hỏi kiến thức).', 'Trả lời đúng càng nhanh thì kéo càng mạnh, sai hoặc không kịp thì không kéo được. Sức kéo của đội tính trung bình mỗi người nên đội ít người vẫn công bằng.', 'Dây kéo tới vạch của đội nào thì đội đó thắng, hết 12 vòng thì đội đang lợi thế thắng.'],
-  trieuphu: ['Từng người lần lượt ngồi ghế nóng trả lời 15 câu hỏi từ dễ đến khó, cả phòng là khán giả.', 'Thang tiền 200.000đ → 150.000.000đ, có 2 mốc an toàn ở câu 5 (2 triệu) và câu 10 (22 triệu). Trả lời sai thì rớt về mốc gần nhất, hoặc bấm “Dừng cuộc chơi” để giữ số tiền đang có.', '4 quyền trợ giúp, mỗi quyền dùng 1 lần: 50:50 · Gọi người thân (một bạn trong phòng) · Hỏi khán giả (cả phòng bình chọn) · Tư vấn tại chỗ. Tiền chỉ để vui, không tính xu.'],
+  trieuphu: ['Từng người lần lượt ngồi ghế nóng trả lời 15 câu hỏi từ dễ đến khó, cả phòng là khán giả.', 'Thang tiền 200.000đ → 150.000.000đ, có 2 mốc an toàn ở câu 5 (2 triệu) và câu 10 (22 triệu). Trả lời sai thì rớt về mốc gần nhất, hoặc bấm “Dừng cuộc chơi” để giữ số tiền đang có.', '4 quyền trợ giúp, mỗi quyền dùng 1 lần: 50:50 · Gọi người thân (một bạn trong phòng) · Hỏi khán giả (cả phòng bình chọn) · Tư vấn tại chỗ. Tiền thưởng đổi ra xu thật: 20.000đ = 1 xu (câu 5 = 100 xu, câu 10 = 1.100 xu, câu 15 = 7.500 xu). Không ai bị trừ xu.'],
   hippo: ['Cả đội heo ngồi chung MỘT chiếc phao. Bấm 💨 XÌ HƠI: heo thổi ra ngoài, phao bị đẩy về phía ngược lại và còn QUAY TRÒN vì xì lệch.', 'Phao quay thì hướng đẩy của từng heo đổi theo: mũi tên trên nút XÌ cho biết phao sẽ trôi hướng nào. Cả đội phải canh nhau mới lái được!', 'Mỗi hành trình ghép nhiều vùng (sông, rừng tre, hồ sen, biển, sa mạc, xứ kẹo, núi tuyết, núi lửa, đầm lầy, thác) thành MỘT chặng dài, vùng sau khó hơn. Thắng thì mở hành trình kế tiếp. Chủ phòng chọn trong ⚙️ Luật.'],
   noitu: ['Lần lượt nói một từ 2 chữ. Chữ đầu của từ mới phải trùng chữ cuối của từ trước (con cá → cá vàng → vàng bạc…).', 'Mỗi người có 3 mạng ❤️. Sai luật, hết 20 giây hoặc bỏ cuộc thì mất 1 mạng.', 'Người cuối cùng còn mạng là thắng. Từ không được lặp lại.'],
   duathu: ['Mỗi người chọn 1 con thú (mỗi con 1 người), rồi cả đàn chạy 2 vòng quanh trường đua.', 'Chia thưởng đều: nửa số người có thú về trước mỗi người +1 phần, nửa về sau mỗi người −1 phần (lẻ người thì người ở giữa hoà).', 'Có tăng tốc 💨, thỏ ngủ quên 💤, rùa nước rút… nhưng ai cũng có cơ hội như nhau.'],
@@ -1254,7 +1254,7 @@ const GAME_RULE_TEXT = {
   domino: 'Domino: nối quân cùng chấm, hết quân trước thắng; bàn bí thì ai còn ít chấm nhất thắng. Xếp hạng chia phần như Tiến Lên.',
   bida: 'Bi-a lỗ 8 bi: đấu đơn hoặc đội, thắng +1 phần, thua −1 phần. Hết giờ ngắm thì máy tự đánh thay.',
   keoco: 'Kéo Co Trí Tuệ: hai đội, trả lời đúng + nhanh thì kéo mạnh, thắng +1 phần, thua −1 phần.',
-  trieuphu: 'Ai Là Triệu Phú: ngồi ghế nóng trả lời 15 câu, mốc an toàn câu 5 và câu 10, được dừng cuộc chơi, 4 quyền trợ giúp. Tiền chỉ để vui, không tính xu.',
+  trieuphu: 'Ai Là Triệu Phú: ngồi ghế nóng trả lời 15 câu, mốc an toàn câu 5 và câu 10, được dừng cuộc chơi, 4 quyền trợ giúp. Tiền thưởng đổi ra xu thật: 20.000đ = 1 xu (câu 5 = 100 xu, câu 10 = 1.100 xu, câu 15 = 7.500 xu). Không ai bị trừ xu.',
   hippo: 'Cả đội heo cùng xì hơi đưa phao đi hết các hành trình dài, thắng hoặc thua chung. Chỉ để vui, không tính xu.',
   noitu: 'Nối từ theo chữ cuối (2, 3 hoặc 4 chữ, chủ phòng chọn). Mỗi chữ phải đúng chính tả (từ lạ thì cả phòng bỏ phiếu). Mỗi người 3 mạng, sai luật, hết giờ hoặc bỏ cuộc thì mất mạng. Người cuối còn mạng thắng. Chỉ tính cho vui.',
   duathu: 'Mỗi người chọn 1 thú. Xếp hạng theo thứ tự về đích: nửa trên mỗi người +1 phần, nửa dưới mỗi người −1 phần (vd 8 người: 4 người đầu ăn của 4 người sau). Lẻ người thì người ở giữa hoà.',
@@ -1599,7 +1599,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-1916';
+const APP_VERSION = '20261205-1917';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
