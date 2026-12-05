@@ -1527,3 +1527,22 @@ body[data-scene="dicebet"] #board.dicebet.snake { left: 0; right: 0; transform: 
 .wr-kick { position: absolute; top: -5px; right: -3px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: #ff8fab; color: #fff; font-size: 11px; line-height: 1; padding: 0; cursor: pointer; }
 .wait-panel .wait-title { font-size: 16px; }
 body[data-scene="room"] .wait-roster { display: none; }
+
+/* Cờ vua / cờ tướng: màn ngang (điện thoại xoay ngang) — bàn cờ bên trái, người chơi bên phải */
+@media (orientation: landscape) and (max-height: 520px) {
+  body[data-scene="caro"] #board.chess,
+  body[data-scene="caro"] #board.xiangqi {
+    top: 52px; left: 50%; width: auto; max-width: none;
+    display: grid; grid-template-columns: auto 168px; grid-template-areas: "wrap players" "wrap foot";
+    grid-template-rows: auto 1fr; column-gap: 12px; align-items: start;
+    --bw: calc(100dvh - 72px);
+  }
+  body[data-scene="caro"] #board.xiangqi { --bw: calc((100dvh - 72px) * .9); }
+  #board.chess .ch-wrap, #board.xiangqi .xq-wrap { grid-area: wrap; width: var(--bw); }
+  #board.chess .ch-wrap { height: var(--bw); }
+  #board.xiangqi .xq-wrap { height: calc(var(--bw) * 10 / 9); }
+  #board.chess .ch-players, #board.xiangqi .ch-players { grid-area: players; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+  #board.chess .ch-players .cr-p, #board.xiangqi .ch-players .cr-p { max-width: none; width: 100%; }
+  #board.chess .ch-foot, #board.xiangqi .ch-foot { grid-area: foot; flex-direction: column; align-items: stretch; margin-top: 4px; }
+  body[data-scene="caro"] #turnBanner { display: none; }
+}
