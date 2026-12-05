@@ -460,3 +460,28 @@ test('rắn: ăn mồi thì dài ra, đụng tường thì chết, bot chơi h�
   assert.equal(r2.results.length, 3);
   assert.equal(r2.results.reduce((a, x) => a + x.parts, 0), 0);
 });
+test('cờ vua: đồng hồ trừ giờ, cộng giây bù, hết giờ là thua', async () => {
+  const mk = async (Room, clock) => {
+    const r = new Room({ code: 'K', name: 'k', theme: 'candy', isPublic: false, hooks: hooks() });
+    r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.addBot();
+    assert.equal(r.setSettings({ clock }), null);
+    assert.equal(r.start(), null);
+    return r;
+  };
+  const r = await mk(CH.ChessRoom, '3+2');
+  const w = r.turnSeat();
+  assert.equal(r.g.clk[0], 180000);
+  r.g.turnAt -= 5000;                                       // giả lập đã nghĩ 5 giây
+  assert.equal(r.action(w, { a: 'move', from: sq('e2'), to: sq('e4') }), null);
+  assert.ok(Math.abs(r.g.clk[w] - (180000 - 5000 + 2000)) < 300);   // trừ 5s, cộng 2s
+  const v = r.viewFor('a');
+  assert.equal(v.clock.ms.length, 2); assert.equal(v.clock.inc, 2000);
+  r.destroy();
+  const r2 = await mk(CH.ChessRoom, '1+0');
+  const s = r2.turnSeat();
+  r2.g.clk[s] = 5; r2.flag(s);                               // hết giờ
+  assert.equal(r2.state, 'ended');
+  r2.destroy();
+  const r3 = await mk(CH.ChessRoom, 'off');
+  assert.equal(r3.g.clk, null); r3.destroy();
+});

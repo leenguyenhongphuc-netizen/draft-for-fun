@@ -38,3 +38,29 @@ export function banner(host, text, mate = false) {
   host.appendChild(f); host.appendChild(b);
   setTimeout(() => { f.remove(); b.remove(); }, mate ? 1700 : 1200);
 }
+
+// ---------- Đồng hồ cờ ----------
+let clkTimer = null, clkSnap = null;
+const fmtClk = (ms) => {
+  const t = Math.ceil(ms / 1000), m = Math.floor(t / 60), s = t % 60;
+  return ms < 10000 && ms > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+};
+function paintClk() {
+  if (!clkSnap || !clkSnap.root.isConnected) { clearInterval(clkTimer); clkTimer = null; return; }
+  const d = Date.now() - clkSnap.rx, c = clkSnap.c;
+  clkSnap.root.querySelectorAll('.clk').forEach((el) => {
+    const k = Number(el.dataset.k);
+    let ms = c.ms[k];
+    if (c.turn === k) ms = Math.max(0, ms - d);
+    el.textContent = '⏱ ' + fmtClk(ms);
+    el.classList.toggle('run', c.turn === k);
+    el.classList.toggle('low', ms < 15000);
+  });
+}
+/** Gắn đồng hồ cho các phần tử .clk[data-k] trong root; s.clock = null thì tắt. */
+export function setClock(s, root) {
+  clkSnap = s.clock ? { c: s.clock, rx: Date.now(), root } : null;
+  if (!clkSnap) { clearInterval(clkTimer); clkTimer = null; return; }
+  paintClk();
+  if (!clkTimer) clkTimer = setInterval(paintClk, 250);
+}

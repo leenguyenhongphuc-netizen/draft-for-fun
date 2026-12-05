@@ -3,6 +3,7 @@
 // Hoà khi 60 nước (120 lượt) không ăn quân. Thắng +1 phần, thua −1, hoà 0.
 // Ô = hàng*9 + cột, hàng 0 ở trên (phía Đen). Quân HOA = Đỏ, thường = Đen: K Tướng · A Sĩ · E Tượng · R Xe · C Pháo · H Mã · P Tốt.
 import { BaseRoom } from './base.js';
+import { clockInit, clockTurn, clockMoved, clockView } from './clock.js';
 
 export const isRed = (p) => !!p && p === p.toUpperCase();
 export function startState() {
@@ -161,6 +162,7 @@ export class XiangqiRoom extends BaseRoom {
     const first = this.meta.first == null ? 0 : 1 - this.meta.first;      // đổi bên Đỏ mỗi ván
     this.meta.first = first;
     this.g = { inGame: this.seats.map((p) => !!p), st: startState(), red: first, last: null, deadline: 0, n: 0, cap: [[], []] };
+    clockInit(this);
     this.hooks.emitEvent(this, { kind: 'xq', what: 'start', red: first });
     this.beginTurn();
   }
@@ -169,8 +171,10 @@ export class XiangqiRoom extends BaseRoom {
   turnSeat() { const g = this.g; return (g.st.t === 'r') === (g.red === 0) ? 0 : 1; }
   beginTurn() {
     const g = this.g;
-    g.deadline = Date.now() + this.thinkMs;
-    this.setTimer('turn', this.thinkMs + 300, () => this.autoMove(this.turnSeat()));
+    if (!clockTurn(this, this.turnSeat(), (x) => this.flag(x))) {
+      g.deadline = Date.now() + this.thinkMs;
+      this.setTimer('turn', this.thinkMs + 300, () => this.autoMove(this.turnSeat()));
+    }
     this.hooks.emitState(this);
     this.scheduleAuto();
   }
@@ -178,6 +182,12 @@ export class XiangqiRoom extends BaseRoom {
     if (this.state !== 'playing' || !this.g) return;
     const s = this.turnSeat();
     if (this.isAuto(s)) this.setTimer('bot', 700 + Math.random() * 700, () => this.autoMove(s));
+  }
+  flag(s) {
+    if (this.state !== 'playing' || this.turnSeat() !== s) return;
+    this.clearTimer('bot');
+    this.hooks.emitEvent(this, { kind: 'xq', what: 'flag', seat: s });
+    this.end(1 - s, 'Đối thủ hết giờ ⏰', 'Hết giờ rồi ⏰');
   }
   autoMove(s) {
     if (this.state !== 'playing' || this.turnSeat() !== s) return;
@@ -199,6 +209,7 @@ export class XiangqiRoom extends BaseRoom {
   play(s, m) {
     const g = this.g;
     this.clearTimer('bot');
+    clockMoved(this, s);
     const n = apply(g.st, m);
     if (n.cap) g.cap[s].push(n.cap);
     g.st = n; g.last = [m.f, m.t]; g.n++;
@@ -227,7 +238,8 @@ export class XiangqiRoom extends BaseRoom {
     const ts = this.turnSeat();
     v.turn = this.state === 'playing' ? ts : null;
     v.deadline = this.state === 'playing' ? g.deadline : 0;
-    v.turnMs = this.thinkMs;
+    v.turnMs = g.clk ? Math.max(1, g.deadline - g.turnAt) : this.thinkMs;
+    v.clock = clockView(this, this.state === 'playing' ? ts : null);
     const moves = {};
     if (this.state === 'playing' && v.mySeat === ts) legal(g.st).forEach((m) => { (moves[m.f] ||= []).push(m.t); });
     v.xq = { b: g.st.b, t: g.st.t, red: g.red, last: g.last, check: inCheck(g.st) ? kingSq(g.st.b, g.st.t === 'r') : -1, moves, cap: g.cap, n: g.n };

@@ -1,7 +1,7 @@
 // Giao diện ♟️ Cờ Vua: bàn 8×8 màu kẹo, chạm quân để thấy các ô đi được, chạm ô đích để đi.
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
-import { burst, shake, banner } from './boardfx.js';
+import { burst, shake, banner, setClock } from './boardfx.js';
 const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
 const TXT = '︎';                       // ép hiện chữ thay vì emoji trên iPhone
 let ui = null, cur = null, sel = -1, promo = null, curCtx = null;
@@ -80,10 +80,11 @@ export function render(s, prev, ctx) {
     const d = document.createElement('div');
     d.className = 'cr-p ch-p' + (s.turn === k ? ' active' : '') + (k === s.mySeat ? ' me' : '');
     const caps = (ch.cap[k] || []).map((x) => `<i class="pc ${white(x) ? 'w' : 'b'}">${GLYPH[x.toUpperCase()]}${TXT}</i>`).join('');
-    d.innerHTML = p ? `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="caps">${caps}</span>` : `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="nm">Chờ người…</span>`;
+    d.innerHTML = p ? `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="caps">${caps}</span>${s.clock ? `<span class="clk" data-k="${k}"></span>` : ''}` : `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="nm">Chờ người…</span>`;
     if (p) d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
     ui.players.appendChild(d);
   });
+  setClock(s, ui.players);
   void order;
   ctx.$('#stageMine').innerHTML = '';
   ui.info.textContent = ch.check >= 0 && s.state === 'playing' ? '⚠️ Đang bị chiếu!' : `Nước thứ ${ch.n + 1}`;

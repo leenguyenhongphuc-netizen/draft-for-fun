@@ -1546,3 +1546,9 @@ body[data-scene="room"] .wait-roster { display: none; }
   #board.chess .ch-foot, #board.xiangqi .ch-foot { grid-area: foot; flex-direction: column; align-items: stretch; margin-top: 4px; }
   body[data-scene="caro"] #turnBanner { display: none; }
 }
+
+/* Đồng hồ cờ */
+.clk { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 900; font-size: 15px; padding: 2px 8px; border-radius: 10px; background: #f3eaf0; color: var(--ink-soft); white-space: nowrap; }
+.clk.run { background: #2f2540; color: #fff; }
+.clk.low.run { background: #e53935; animation: pulse .6s infinite; }
+.ch-p:has(.clk) { max-width: 78%; } .ch-p .clk { margin-left: 6px; }

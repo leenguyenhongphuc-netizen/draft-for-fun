@@ -2,6 +2,7 @@
 // hoà do 50 nước không ăn/đi tốt, lặp thế 3 lần, không đủ quân chiếu hết. Thắng +1 phần, thua −1, hoà 0.
 // Bàn cờ: mảng 64 ô, ô 0 = a8 (góc trên trái, phía quân đen). Quân HOA = trắng, thường = đen: P N B R Q K.
 import { BaseRoom } from './base.js';
+import { clockInit, clockTurn, clockMoved, clockView } from './clock.js';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 export const isWhite = (p) => !!p && p === p.toUpperCase();
@@ -196,6 +197,7 @@ export class ChessRoom extends BaseRoom {
     this.meta.first = first;
     const st = startState();
     this.g = { inGame: this.seats.map((p) => !!p), st, white: first, last: null, hist: [posKey(st)], san: [], deadline: 0, over: null, cap: [[], []] };
+    clockInit(this);
     this.hooks.emitEvent(this, { kind: 'ch', what: 'start', white: first });
     this.beginTurn();
   }
@@ -204,8 +206,10 @@ export class ChessRoom extends BaseRoom {
   turnSeat() { const g = this.g; return (g.st.t === 'w') === (g.white === 0) ? 0 : 1; }
   beginTurn() {
     const g = this.g;
-    g.deadline = Date.now() + this.thinkMs;
-    this.setTimer('turn', this.thinkMs + 300, () => this.autoMove(this.turnSeat()));
+    if (!clockTurn(this, this.turnSeat(), (x) => this.flag(x))) {
+      g.deadline = Date.now() + this.thinkMs;
+      this.setTimer('turn', this.thinkMs + 300, () => this.autoMove(this.turnSeat()));
+    }
     this.hooks.emitState(this);
     this.scheduleAuto();
   }
@@ -213,6 +217,12 @@ export class ChessRoom extends BaseRoom {
     if (this.state !== 'playing' || !this.g) return;
     const s = this.turnSeat();
     if (this.isAuto(s)) this.setTimer('bot', 700 + Math.random() * 700, () => this.autoMove(s));
+  }
+  flag(s) {
+    if (this.state !== 'playing' || this.turnSeat() !== s) return;
+    this.clearTimer('bot');
+    this.hooks.emitEvent(this, { kind: 'ch', what: 'flag', seat: s });
+    this.end(1 - s, 'Đối thủ hết giờ ⏰', 'Hết giờ rồi ⏰');
   }
   autoMove(s) {
     if (this.state !== 'playing' || this.turnSeat() !== s) return;
@@ -236,6 +246,7 @@ export class ChessRoom extends BaseRoom {
   play(s, m) {
     const g = this.g;
     this.clearTimer('bot');
+    clockMoved(this, s);
     const n = apply(g.st, m);
     if (n.cap) g.cap[s].push(n.cap);
     g.st = n; g.last = [m.f, m.t]; g.hist.push(posKey(n));
@@ -265,7 +276,8 @@ export class ChessRoom extends BaseRoom {
     const ts = this.turnSeat();
     v.turn = this.state === 'playing' ? ts : null;
     v.deadline = this.state === 'playing' ? g.deadline : 0;
-    v.turnMs = this.thinkMs;
+    v.turnMs = g.clk ? Math.max(1, g.deadline - g.turnAt) : this.thinkMs;
+    v.clock = clockView(this, this.state === 'playing' ? ts : null);
     const moves = {};
     if (this.state === 'playing' && v.mySeat === ts) legal(g.st).forEach((m) => { (moves[m.f] ||= []).includes(m.t) || moves[m.f].push(m.t); });
     v.ch = { b: g.st.b, t: g.st.t, white: g.white, last: g.last, check: inCheck(g.st) ? kingSq(g.st.b, g.st.t === 'w') : -1, moves, cap: g.cap, n: g.san.length };

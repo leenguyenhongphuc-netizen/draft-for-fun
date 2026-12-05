@@ -1,7 +1,7 @@
 import { createScene, THEMES } from './scene3d.js';
 import {
   RANKS, SUITS, rankOf, suitOf, getCombo, canBeat, allPlays, sortHand, TWO, cardLabel,
-  finishViolation, settleDebts, smartGroups, GROUP_LABEL, SMART_VARIANT, TURN_CHOICES, UNIT_CHOICES, UNIT_LABELS, PTS3_CHOICES, STAKE_CHOICES,
+  finishViolation, settleDebts, smartGroups, GROUP_LABEL, SMART_VARIANT, TURN_CHOICES, CLOCK_VALUES, UNIT_CHOICES, UNIT_LABELS, PTS3_CHOICES, STAKE_CHOICES,
 } from './shared/rules.js';
 import { createNet } from './net.js';
 import * as audio from './audio.js';
@@ -1232,7 +1232,8 @@ function renderRuleChips() {
   if (st.scoring === 'cards' && (state.game || 'tienlen') === 'tienlen') chips.push(['🃏 Đếm lá', true]);
   if (state.game === 'hippo') { const m = HIPPO_MAPS[st.hippoMap || 0]; chips.push([`${m.icon} ${m.name}`, true]); }
   if ((st.stake || 1) > 1) chips.push(['💰 Cược ×' + st.stake, true]);
-  if (state.game !== 'snake') chips.push(['⏱ ' + st.turnSec * (['chess', 'xiangqi'].includes(state.game) ? 3 : 1) + 's', false]);
+  if (['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off') chips.push(['⏱ Đồng hồ ' + st.clock, true]);
+  else if (state.game !== 'snake') chips.push(['⏱ ' + st.turnSec * (['chess', 'xiangqi'].includes(state.game) ? 3 : 1) + 's', false]);
   const el = $('#rulesChips');
   el.innerHTML = '';
   chips.forEach(([t, hot]) => { const sp = document.createElement('span'); sp.textContent = t; if (hot) sp.className = 'hot'; el.appendChild(sp); });
@@ -1289,6 +1290,7 @@ function renderRules() {
     });
     r.appendChild(grid);
   }
+  if (['chess', 'xiangqi'].includes(state.game)) row('⏱ Đồng hồ cờ', st.clock && st.clock !== 'off' ? `Mỗi người ${st.clock.split('+')[0]} phút, mỗi nước đi được cộng ${st.clock.split('+')[1]} giây. Hết giờ là thua.` : 'Không dùng đồng hồ: mỗi nước có hạn suy nghĩ, quá hạn bot đi giúp. Chọn "phút+giây" để chơi như đời thường.', seg(CLOCK_VALUES, st.clock || 'off', (v) => (v === 'off' ? 'Tắt' : v), (v) => setRule({ clock: v })), 'rule-stack');
   if (state.game === 'caro') row('🚧 Chặn 2 đầu không tính', 'Hàng 5 quân bị quân đối thủ chặn cả 2 đầu thì không thắng (luật Việt Nam).', sw('caroBlock', st.caroBlock));
   if ((state.game || 'tienlen') === 'tienlen') {
     const lbl = (v) => v.split(',').map((x, i) => ['Nhất ', 'Nhì ', 'Bét '][i] + (+x > 0 ? '+' : '') + x).join(' · ');
@@ -1302,7 +1304,7 @@ function renderRules() {
     }
   }
   if ((state.game || 'tienlen') === 'tienlen') row('🤖 Tốc độ bot ra bài', 'Chậm ~2–3 giây · Vừa ~1–2 giây · Nhanh ~1 giây. Sau khi chặt heo bot chờ thêm cho xem hết hiệu ứng.', seg(['slow', 'normal', 'fast'], st.botSpeed || 'normal', (v) => ({ slow: '🐢 Chậm', normal: '🚶 Vừa', fast: '🐇 Nhanh' }[v]), (v) => setRule({ botSpeed: v })));
-  if (state.game !== 'snake') row('⏱ Thời gian mỗi lượt', ['chess', 'xiangqi'].includes(state.game) ? 'Thời gian nghĩ mỗi nước = số này × 3. Hết giờ máy sẽ đi giúp.' : 'Hết giờ sẽ tự bỏ lượt (hoặc đánh lá nhỏ nhất).', seg(TURN_CHOICES, st.turnSec, (v) => v + 's', (v) => setRule({ turnSec: v })));
+  if (state.game !== 'snake' && !(['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off')) row('⏱ Thời gian mỗi lượt', ['chess', 'xiangqi'].includes(state.game) ? 'Thời gian nghĩ mỗi nước = số này × 3. Hết giờ máy sẽ đi giúp.' : 'Hết giờ sẽ tự bỏ lượt (hoặc đánh lá nhỏ nhất).', seg(TURN_CHOICES, st.turnSec, (v) => v + 's', (v) => setRule({ turnSec: v })));
 }
 
 function renderLedger() {
@@ -1537,7 +1539,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-0725';
+const APP_VERSION = '20261205-0759';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

@@ -212,6 +212,7 @@ export const DEFAULT_SETTINGS = {
   pts3: '2,1,-3',     // Cách tính khi chơi 3 người: nhất, nhì, bét
   scoring: 'rank',    // 'rank' = tính theo hạng · 'cards' = đếm lá: nhất ăn tất, mỗi lá còn lại 1 phần
   caroBlock: true,    // Caro: bị chặn 2 đầu thì không thắng
+  clock: 'off',       // Cờ vua / cờ tướng: đồng hồ 'phút+giây' hoặc 'off'
   botTalk: true,
   hippoMap: 0,        // Phao heo: hành trình đang chơi (0–7)
   botSpeed: 'normal', // Tốc độ bot ra bài: slow | normal | fast      // Bot nói đùa, khiêu khích, ăn vạ cho vui
@@ -219,6 +220,7 @@ export const DEFAULT_SETTINGS = {
   unit: 1,            // 1 phần = bao nhiêu (điểm / nghìn)
   unitLabel: 'điểm',
 };
+export const CLOCK_VALUES = ['off', '1+0', '3+2', '5+0', '10+0', '10+5', '15+10'];
 export const TURN_CHOICES = [15, 25, 40, 60];
 export const PTS3_CHOICES = ['2,1,-3', '3,1,-4', '2,0,-2'];
 export const SCORING_CHOICES = ['rank', 'cards'];
@@ -232,6 +234,7 @@ export function normalizeSettings(s = {}) {
   const out = { ...d };
   for (const k of Object.keys(d)) if (typeof d[k] === 'boolean' && typeof s[k] === 'boolean') out[k] = s[k];
   if (TURN_CHOICES.includes(s.turnSec)) out.turnSec = s.turnSec;
+  if (CLOCK_VALUES.includes(s.clock)) out.clock = s.clock;
   if (PTS3_CHOICES.includes(s.pts3)) out.pts3 = s.pts3;
   if (SCORING_CHOICES.includes(s.scoring)) out.scoring = s.scoring;
   if (BOT_SPEEDS.includes(s.botSpeed)) out.botSpeed = s.botSpeed;
