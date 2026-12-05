@@ -346,19 +346,20 @@ function initLobby() {
   const placed = new Set(CATS.flatMap((c) => c[1]));
   const rest = Object.keys(GAMES).filter((k) => !placed.has(k));
   if (rest.length) CATS.push(['✨ Khác', rest]);
-  CATS.forEach(([title, keys]) => {
+  CATS.forEach(([title, keys], ci) => {
     const h = document.createElement('div');
     h.className = 'hub-cat';
     h.textContent = title;
     gp.appendChild(h);
     const grid = document.createElement('div');
     grid.className = 'hub-grid';
+    grid.dataset.cat = ci % 6;
     keys.filter((k) => GAMES[k]).forEach((k) => {
       const g = GAMES[k];
       const b = document.createElement('button');
       b.className = 'game-card';
       b.dataset.game = k;
-      b.innerHTML = `<span class="g-icon">${g.icon}</span><span class="g-name">${g.name}</span><span class="g-desc">${g.desc}</span>`;
+      b.innerHTML = `<span class="g-icon">${g.icon}</span><span class="g-name">${g.name}</span><span class="g-desc">${g.desc.split('·').pop().trim()}</span>`;
       b.onclick = () => { pickedGame = k; store.set('game', k); sfx.pop(); showStep('stepGame'); };
       grid.appendChild(b);
     });
@@ -1507,7 +1508,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261204-1723';
+const APP_VERSION = '20261205-0644';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
