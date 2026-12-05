@@ -511,3 +511,61 @@ test('xì dách: nhà cái xét từng người rồi rút thêm, xét hết th�
   assert.equal(r.state, 'ended');
   r.destroy();
 });
+
+import { OanQuanRoom, startState as oqStart, play as oqPlay, moves as oqMoves, botMove as oqBot } from '../public/game/oanquan.js';
+import { DominoRoom, TILES as DM_TILES, sidesFor, place as dmPlace } from '../public/game/domino.js';
+import { TrieuPhuRoom } from '../public/game/trieuphu.js';
+
+test('ô ăn quan: bảo toàn dân + ván đấu bot kết thúc', () => {
+  let st = oqStart();
+  const total = (x) => x.n.reduce((a, b) => a + b, 0) + (x.q[0] + x.q[6]) * 10 + x.sc[0] + x.sc[1];
+  assert.equal(total(st), 70);
+  for (let k = 0, ended = false; k < 400 && !ended; k++) {
+    const m = oqBot(st, 2);
+    assert.ok(m, 'phải còn nước đi');
+    const r = oqPlay(st, m.c, m.d, true);
+    assert.ok(r.frames.length > 0);
+    st = r.st; ended = r.ended;
+    assert.equal(total(st), 70, 'tổng dân phải không đổi');
+    if (k > 300) break;
+  }
+});
+test('ô ăn quan: phòng chạy tới hết ván với 2 bot', () => {
+  const r = new OanQuanRoom({ code: 'O', name: 'o', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.addBot(); r.addBot();
+  assert.equal(r.start(), null);
+  for (let i = 0; i < 400 && r.state === 'playing'; i++) { const s = r.g.st.turn; r.clearTimer('bot'); r.autoMove(s); }
+  assert.equal(r.state, 'ended');
+  r.destroy();
+});
+test('domino: nối quân đúng đầu', () => {
+  const id = (a, b) => DM_TILES.findIndex((t) => t[0] === Math.min(a, b) && t[1] === Math.max(a, b));
+  let ch = dmPlace([], id(6, 6), 'R');
+  assert.deepEqual(sidesFor(ch, id(6, 2)), ['L', 'R']);
+  assert.deepEqual(sidesFor(ch, id(1, 2)), []);
+  ch = dmPlace(ch, id(6, 2), 'R');
+  assert.equal(ch[ch.length - 1].b, 2);
+  assert.deepEqual(sidesFor(ch, id(2, 3)), ['R']);
+});
+test('domino: 2–4 người, bot đánh hết ván', () => {
+  for (const n of [2, 3, 4]) {
+    const r = new DominoRoom({ code: 'D', name: 'd', theme: 'candy', isPublic: false, hooks: hooks() });
+    for (let i = 0; i < n; i++) r.addBot();
+    assert.equal(r.start(), null);
+    let guard = 0;
+    while (r.state === 'playing' && guard++ < 600) { r.clearTimer('bot'); r.clearTimer('pass'); r.autoMove(r.g.turn); }
+    assert.equal(r.state, 'ended', n + ' người phải kết thúc');
+    r.destroy();
+  }
+});
+test('triệu phú: chạy hết câu hỏi, 50:50 một lần', () => {
+  const r = new TrieuPhuRoom({ code: 'P', name: 'p', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' });
+  assert.equal(r.start(), null);
+  const v = r.viewFor('a');
+  assert.ok(v.tp && v.tp.opts.length === 4);
+  assert.equal(r.action(0, { a: '50' }), null);
+  assert.ok(r.action(0, { a: '50' }), 'chỉ dùng 50:50 một lần');
+  assert.equal(r.viewFor('a').tp.hidden.length, 2);
+  r.destroy();
+});
