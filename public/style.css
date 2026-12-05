@@ -1808,3 +1808,60 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
 @media not all and (orientation: landscape) and (max-height: 520px) {
   body[data-scene="caro"] #board.chess { --bw: min(96vw, calc(100dvh - 300px), 600px); margin: 0 auto; }
 }
+
+/* ===== Cờ Vua: nhiều kiểu bàn (nút 🎨 Bàn) — bàn + khung + cảnh nền + màu quân ===== */
+#board.chess[data-th] .ch-stage { padding: 12px 10px 16px; border-radius: 24px; margin-bottom: 8px; position: relative; overflow: hidden; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25), 0 6px 18px rgba(60,40,20,.25); }
+#board.chess[data-th=""] .ch-stage { padding: 0; box-shadow: none; overflow: visible; }
+#board.chess[data-th]:not([data-th=""]) .ch-stage::before, #board.chess[data-th]:not([data-th=""]) .ch-stage::after { position: absolute; font-size: 30px; opacity: .9; pointer-events: none; z-index: 0; }
+.ch-theme { border: 0; border-radius: 999px; padding: 4px 12px; font: inherit; font-weight: 800; font-size: 13px; background: #fff; color: #5b3d8a; box-shadow: var(--shadow); cursor: pointer; margin-left: auto; margin-right: 6px; }
+#board.chess .ch-wrap { z-index: 1; }
+
+/* Gỗ gụ khảm vàng — phòng ấm */
+#board.chess[data-th="mahogany"] .ch-stage { background: radial-gradient(120% 90% at 50% 0%, #f3b57a 0%, #b5502a 45%, #5d2410 100%); }
+#board.chess[data-th="mahogany"] .ch-stage::before { content: '🕯️'; left: 8px; top: 4px; } #board.chess[data-th="mahogany"] .ch-stage::after { content: '📖'; right: 8px; bottom: 4px; }
+#board.chess[data-th="mahogany"] .ch-wrap { background: linear-gradient(145deg, #c9693a, #8c3a18 60%, #6b2a10); box-shadow: inset 0 0 0 3px #e8c46a, inset 0 0 0 5px #6b2a10, 0 6px 0 #4a1c0a, 0 20px 26px rgba(40,10,0,.5); }
+#board.chess[data-th="mahogany"] .ch-sq.lt { background: linear-gradient(135deg, #f8e6c6, #eccd9b); }
+#board.chess[data-th="mahogany"] .ch-sq.dk { background: linear-gradient(135deg, #c2653a, #a24a24); }
+#board.chess[data-th="mahogany"] .ch-files, #board.chess[data-th="mahogany"] .ch-ranks { color: #ffe3a0; }
+
+/* Vườn đá — cỏ xanh, gạch đá, ô đen kem */
+#board.chess[data-th="garden"] .ch-stage { background: radial-gradient(90% 60% at 50% 0%, #bff09a 0%, #6fbb48 55%, #3c7f2a 100%); }
+#board.chess[data-th="garden"] .ch-stage::before { content: '🌳'; left: 6px; top: 2px; } #board.chess[data-th="garden"] .ch-stage::after { content: '🌷'; right: 8px; bottom: 4px; }
+#board.chess[data-th="garden"] .ch-wrap { background: repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 14px), repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 14px), linear-gradient(145deg, #e4dfc6, #c3bd9f); box-shadow: 0 6px 0 #8f8a6f, 0 18px 22px rgba(20,50,10,.45); }
+#board.chess[data-th="garden"] .ch-grid { box-shadow: 0 0 0 2px #6e6a55; }
+#board.chess[data-th="garden"] .ch-sq.lt { background: linear-gradient(135deg, #fbf8ec, #ece6d0); }
+#board.chess[data-th="garden"] .ch-sq.dk { background: linear-gradient(135deg, #34373b, #1f2124); }
+#board.chess[data-th="garden"] .ch-files, #board.chess[data-th="garden"] .ch-ranks { color: #5e5a47; text-shadow: none; }
+#board.chess[data-th="garden"] { --pw0: #fff4de; --pw1: #e1bf8f; --pw2: #a97d45; --pb0: #b8704d; --pb1: #7a3d24; --pb2: #3f1b0d; }
+
+/* Rừng thần tiên — rêu xanh, ánh sáng huyền ảo */
+#board.chess[data-th="forest"] .ch-stage { background: radial-gradient(70% 55% at 80% 10%, rgba(120,255,230,.55) 0%, transparent 60%), linear-gradient(180deg, #2f7a58 0%, #1d4d3a 55%, #12281f 100%); }
+#board.chess[data-th="forest"] .ch-stage::before { content: '🍃'; left: 8px; top: 4px; } #board.chess[data-th="forest"] .ch-stage::after { content: '✨'; right: 10px; top: 6px; }
+#board.chess[data-th="forest"] .ch-wrap { background: linear-gradient(145deg, #7d8b60, #4d5c3c 60%, #36432a); box-shadow: inset 0 0 0 2px #b9d68a, 0 6px 0 #263020, 0 18px 26px rgba(0,0,0,.55), 0 0 26px rgba(130,255,200,.25); }
+#board.chess[data-th="forest"] .ch-sq.lt { background: linear-gradient(135deg, #c1e39a, #a3cb78); }
+#board.chess[data-th="forest"] .ch-sq.dk { background: linear-gradient(135deg, #6aa24c, #4a8236); }
+#board.chess[data-th="forest"] .ch-files, #board.chess[data-th="forest"] .ch-ranks { color: #e3f5c4; }
+#board.chess[data-th="forest"] { --pw0: #ffffff; --pw1: #f1ecd8; --pw2: #cdb36a; --pb0: #ff8a78; --pb1: #b2262a; --pb2: #4d0a10; }
+
+/* Đền biển — cẩm thạch trắng, khung vàng, nền biển */
+#board.chess[data-th="temple"] .ch-stage { background: linear-gradient(180deg, #9fe0ff 0%, #4aa7d8 45%, #1f6fa6 100%); }
+#board.chess[data-th="temple"] .ch-stage::before { content: '☁️'; left: 6px; top: 2px; } #board.chess[data-th="temple"] .ch-stage::after { content: '🌴'; right: 8px; bottom: 6px; }
+#board.chess[data-th="temple"] .ch-wrap { background: linear-gradient(145deg, #f4efe0, #d9d1b8); box-shadow: inset 0 0 0 3px #d9b24f, inset 0 0 0 5px #fff3c6, 0 6px 0 #a88a3a, 0 18px 24px rgba(0,40,80,.45); }
+#board.chess[data-th="temple"] .ch-sq.lt { background: linear-gradient(135deg, #ffffff, #e9edf0); }
+#board.chess[data-th="temple"] .ch-sq.dk { background: linear-gradient(135deg, #556579, #3b4859); }
+#board.chess[data-th="temple"] .ch-files, #board.chess[data-th="temple"] .ch-ranks { color: #8a6c1f; text-shadow: none; }
+#board.chess[data-th="temple"] { --pw0: #ffffff; --pw1: #f6ecc8; --pw2: #d7b45a; --pb0: #9bb7de; --pb1: #3d5a99; --pb2: #14234d; }
+
+/* Phòng sách — bàn gỗ tối, quân san hô như bản nghệ thuật */
+#board.chess[data-th="coral"] .ch-stage { background: radial-gradient(100% 70% at 50% 0%, #6b4a38 0%, #3d2a20 60%, #231710 100%); }
+#board.chess[data-th="coral"] .ch-stage::before { content: '☕'; left: 8px; top: 4px; } #board.chess[data-th="coral"] .ch-stage::after { content: '📚'; right: 8px; bottom: 4px; }
+#board.chess[data-th="coral"] .ch-wrap { background: linear-gradient(145deg, #7a4f36, #55331f 60%, #3f2314); box-shadow: inset 0 0 0 2px #a8785a, 0 6px 0 #26150b, 0 20px 26px rgba(0,0,0,.6); }
+#board.chess[data-th="coral"] .ch-sq.lt { background: linear-gradient(135deg, #d8b48a, #c49c70); }
+#board.chess[data-th="coral"] .ch-sq.dk { background: linear-gradient(135deg, #6b4731, #54331f); }
+#board.chess[data-th="coral"] .ch-files, #board.chess[data-th="coral"] .ch-ranks { color: #e6c9a6; }
+#board.chess[data-th="coral"] { --pw0: #fffaf0; --pw1: #efe3cd; --pw2: #b9a07a; --pb0: #ffa58a; --pb1: #e0583c; --pb2: #8a2412; }
+
+/* Skin mua ở cửa hàng vẫn ưu tiên màu quân */
+#board.chess[data-cp="cp-gold"] { --pw0: #fff6c9; --pw1: #f3c84a; --pw2: #a87408; --pb0: #e3e7ee; --pb1: #98a0ad; --pb2: #4a515c; }
+#board.chess[data-cp="cp-sakura"] { --pw0: #fff5f9; --pw1: #ffc4d8; --pw2: #e07a9f; --pb0: #9a7bd0; --pb1: #5d3f93; --pb2: #2b1757; }
+#board.chess[data-cp="cp-jade"] { --pw0: #f2fff8; --pw1: #9fe3bf; --pw2: #3fa57a; --pb0: #6f7a85; --pb1: #2d343c; --pb2: #0c1014; }

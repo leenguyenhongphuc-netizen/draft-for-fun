@@ -15,13 +15,14 @@ const BASE = '<path d="M25 80H75A4 4 0 0 1 79 84V90H21V84A4 4 0 0 1 25 80Z"/>';
 const pieceSvg = (t, w) => `<svg viewBox="0 0 100 100" class="pcs ${w ? 'w' : 'b'}" aria-hidden="true"><g fill="url(#cp${w ? 'W' : 'B'})" stroke="${w ? '#6a4722' : '#000'}" stroke-width="2.4" stroke-linejoin="round">${PATHS[t]}${BASE}</g></svg>`;
 const SPRITE = '<svg class="ch-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="cpW" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pw0,#fffdf7)"/><stop offset=".5" style="stop-color:var(--pw1,#efdcb8)"/><stop offset="1" style="stop-color:var(--pw2,#c5a064)"/></linearGradient><linearGradient id="cpB" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pb0,#7a6666)"/><stop offset=".45" style="stop-color:var(--pb1,#3b2e2e)"/><stop offset="1" style="stop-color:var(--pb2,#140d0d)"/></linearGradient></defs></svg>';
 const FILES = 'abcdefgh';
+const THEMES = [['', 'Gỗ óc chó'], ['mahogany', 'Gỗ gụ khảm vàng'], ['garden', 'Vườn đá'], ['forest', 'Rừng thần tiên'], ['temple', 'Đền biển'], ['coral', 'Phòng sách (quân san hô)']];
 let ui = null, cur = null, sel = -1, promo = null, curCtx = null, animId = 0;
 const white = (p) => p === p.toUpperCase();
 
 export function reset() { ui = null; sel = -1; promo = null; }
 
 function build(board, ctx) {
-  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
+  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-theme" type="button">🎨 Bàn</button><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
   const grid = board.querySelector('.ch-grid'), cells = [];
   for (let k = 0; k < 64; k++) { const c = document.createElement('button'); c.className = 'ch-sq'; c.dataset.k = k; grid.appendChild(c); cells.push(c); }
   grid.addEventListener('click', (e) => {
@@ -102,8 +103,16 @@ export function render(s, prev, ctx) {
   cur = s; curCtx = ctx;
   if (!ch) { board.className = 'hidden'; board.innerHTML = ''; ui = null; ctx.banner('', false); return; }
   board.className = 'chess';
+  board.dataset.th = ctx.store.get('chth', '');
   board.dataset.cb = skinOf(ctx, 'chessboard'); board.dataset.cp = skinOf(ctx, 'chesspieces');
   if (!ui || !board.contains(ui.grid)) ui = build(board, ctx);
+  const tb = board.querySelector('.ch-theme');
+  if (tb && !tb.onclick) tb.onclick = () => {
+    const i = THEMES.findIndex((t) => t[0] === board.dataset.th);
+    const n = THEMES[(i + 1) % THEMES.length];
+    ctx.store.set('chth', n[0]); board.dataset.th = n[0];
+    ctx.sfx.select(); ctx.toast('🎨 ' + n[1]);
+  };
   if (!prev || !prev.ch || prev.ch.n !== ch.n || (prev.ch.n === 0 && ch.n === 0 && prev.state !== s.state)) { sel = -1; promo = null; }
   if (s.state !== 'playing') { sel = -1; promo = null; }
   draw(ctx);
