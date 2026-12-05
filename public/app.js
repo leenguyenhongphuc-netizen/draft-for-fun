@@ -1575,12 +1575,17 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-1236';
+const APP_VERSION = '20261205-1240';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
     const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
     const { v } = await r.json();
+    if (v && v !== APP_VERSION) {
+      // Không đang chơi dở thì tự tải lại luôn cho khỏi dính bản cũ
+      const idle = !state || state.state !== 'playing';
+      if (idle && !(state && state.hostId === playerId && state.state !== 'waiting' && state.state !== 'ended')) { if (!sessionStorage.getItem('tlc:reloaded:' + v)) { sessionStorage.setItem('tlc:reloaded:' + v, '1'); location.reload(); return; } }
+    }
     if (v && v !== APP_VERSION && !document.querySelector('.update-bar')) {
       const b = document.createElement('button');
       b.className = 'update-bar';
@@ -1590,7 +1595,8 @@ async function checkUpdate() {
     }
   } catch { /* không có mạng thì thôi */ }
 }
-setInterval(checkUpdate, 90000);
-setTimeout(checkUpdate, 5000);
+setInterval(checkUpdate, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setTimeout(checkUpdate, 1500);
 document.body.dataset.back = equipped(store).back || '';
 socket.emit('hello', { name: myName || randomName(), avatar: myAvatar, acc: myAcc, cos: equipped(store) });
