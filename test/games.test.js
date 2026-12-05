@@ -331,6 +331,8 @@ test('nối từ: kiểm tra từ điển và số chữ theo luật phòng', as
   assert.ok(checkWord('hồn lìa khỏi xác', 'hồn', used, 3, D));
   assert.equal(checkWord('hồn lìa khỏi xác', 'hồn', used, 0, D), null);
   assert.equal(canon('hoà bình'), canon('hòa bình'));
+  assert.equal(checkWord('hoả hoạn', 'hỏa', used, 2, D), null);     // kiểu bỏ dấu cũ/mới đều được
+  assert.equal(checkWord('hỏa tốc', 'hoả', used, 2, D), null);
 });
 for (const len of [3, 4, 0]) {
   test(`nối từ: bot chơi luật ${len || 'tự do'} chữ`, async () => {

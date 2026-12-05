@@ -69,7 +69,7 @@ export function norm(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
 }
 // Chữ (âm tiết) được so khớp NGUYÊN VẸN, có dấu: 'viên' khác 'viện', 'thư' khác 'thụ'
-const exact = (s) => String(s || '').toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
+const exact = (s) => canon(s); // cùng chuẩn dấu thanh: hoả = hỏa
 const syl = (w) => exact(w).split(' ');
 export const firstSyl = (w) => syl(w)[0];
 export const lastSyl = (w) => { const a = syl(w); return a[a.length - 1]; };
