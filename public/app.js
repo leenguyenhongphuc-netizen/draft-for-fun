@@ -51,7 +51,7 @@ const GAMES = {
   snake: { icon: '🐍', name: 'Rắn Săn Mồi', desc: 'Ăn trái cây & xu dài ra · tới 6 người', ui: uiSnake },
   oanquan: { icon: '🥣', name: 'Ô Ăn Quan', desc: 'Trò dân gian · 2 người', ui: uiOanQuan },
   domino: { icon: '🁣', name: 'Domino', desc: 'Nối quân cùng chấm · 2–4 người', ui: uiDomino },
-  trieuphu: { icon: '💰', name: 'Ai Là Triệu Phú', desc: 'Cả nhà cùng trả lời · tới 8 người', ui: uiTrieuPhu },
+  trieuphu: { icon: '💰', name: 'Ai Là Triệu Phú', desc: 'Ghế nóng 15 câu · cả nhà làm khán giả', ui: uiTrieuPhu },
   hippo: { icon: '🐷', name: 'Phao Heo', desc: 'Cùng xì hơi đẩy phao · 8 hành trình dài · 2–4 người', ui: uiHippo },
 };
 
@@ -172,7 +172,7 @@ const HOWTO = {
   duoihinh: ['Mỗi ván 10 câu, nhìn emoji đoán ra chữ (thành ngữ, món ăn, ngày Tết, địa danh…).', 'Gõ đáp án, không dấu cũng được. Cứ 10 giây lộ thêm vài chữ cái gợi ý.', 'Đoán đúng càng sớm càng nhiều điểm (5 · 4 · 3 · 2 · 1), đoán trước khi có gợi ý +1. Chỉ tính điểm cho vui.'],
   oanquan: ['2 người, mỗi người 5 ô dân ở phía mình, 2 ô quan ở hai đầu (1 quan = 10 dân).', 'Chạm 1 ô dân của mình rồi chọn rải trái hoặc phải: bốc hết dân rải từng viên. Rải xong gặp ô dân thì bốc rải tiếp, gặp ô quan thì dừng, gặp ô trống rồi ô có dân thì ĂN.', 'Hết dân thì vay 5 dân đã ăn. Hết 2 quan là xong ván, ai nhiều điểm hơn thắng.'],
   domino: ['Mỗi người được chia quân, ai có đôi lớn nhất đánh trước.', 'Nối quân vào đầu trái hoặc phải sao cho số chấm khớp. Không có quân nối được thì bốc từ kho, kho hết thì bỏ lượt.', 'Hết quân trước là thắng. Bàn bí thì ai còn ít chấm nhất thắng.'],
-  trieuphu: ['12 câu hỏi từ dễ đến khó, mỗi câu 20 giây, ai cũng trả lời cùng lúc.', 'Chọn A/B/C/D, đúng được điểm, trả lời càng nhanh càng được thưởng thêm.', 'Mỗi người có 1 quyền 50:50 mỗi ván. Cuối ván ai nhiều điểm nhất thắng (chỉ tính điểm cho vui).'],
+  trieuphu: ['Từng người lần lượt ngồi ghế nóng trả lời 15 câu hỏi từ dễ đến khó, cả phòng là khán giả.', 'Thang tiền 200.000đ → 150.000.000đ, có 2 mốc an toàn ở câu 5 (2 triệu) và câu 10 (22 triệu). Trả lời sai thì rớt về mốc gần nhất, hoặc bấm “Dừng cuộc chơi” để giữ số tiền đang có.', '4 quyền trợ giúp, mỗi quyền dùng 1 lần: 50:50 · Gọi người thân (một bạn trong phòng) · Hỏi khán giả (cả phòng bình chọn) · Tư vấn tại chỗ. Tiền chỉ để vui, không tính xu.'],
   hippo: ['Cả đội heo ngồi chung MỘT chiếc phao. Bấm 💨 XÌ HƠI: heo thổi ra ngoài, phao bị đẩy về phía ngược lại và còn QUAY TRÒN vì xì lệch.', 'Phao quay thì hướng đẩy của từng heo đổi theo: mũi tên trên nút XÌ cho biết phao sẽ trôi hướng nào. Cả đội phải canh nhau mới lái được!', 'Mỗi hành trình ghép nhiều vùng (sông, rừng tre, hồ sen, biển, sa mạc, xứ kẹo, núi tuyết, núi lửa, đầm lầy, thác) thành MỘT chặng dài, vùng sau khó hơn. Thắng thì mở hành trình kế tiếp. Chủ phòng chọn trong ⚙️ Luật.'],
   noitu: ['Lần lượt nói một từ 2 chữ. Chữ đầu của từ mới phải trùng chữ cuối của từ trước (con cá → cá vàng → vàng bạc…).', 'Mỗi người có 3 mạng ❤️. Sai luật, hết 20 giây hoặc bỏ cuộc thì mất 1 mạng.', 'Người cuối cùng còn mạng là thắng. Từ không được lặp lại.'],
   duathu: ['Mỗi người chọn 1 con thú (mỗi con 1 người), rồi cả đàn chạy 2 vòng quanh trường đua.', 'Chia thưởng đều: nửa số người có thú về trước mỗi người +1 phần, nửa về sau mỗi người −1 phần (lẻ người thì người ở giữa hoà).', 'Có tăng tốc 💨, thỏ ngủ quên 💤, rùa nước rút… nhưng ai cũng có cơ hội như nhau.'],
@@ -1245,7 +1245,7 @@ const GAME_RULE_TEXT = {
   duoihinh: 'Nhìn emoji đoán chữ, 10 câu mỗi ván. Đúng càng sớm càng nhiều điểm. Chỉ tính điểm cho vui, không tính xu.',
   oanquan: 'Ô Ăn Quan: rải dân, ăn quan, ai nhiều điểm hơn thắng +1 phần, thua −1 phần, hoà 0. Hết giờ nghĩ thì máy tự đi.',
   domino: 'Domino: nối quân cùng chấm, hết quân trước thắng; bàn bí thì ai còn ít chấm nhất thắng. Xếp hạng chia phần như Tiến Lên.',
-  trieuphu: 'Ai Là Triệu Phú: 12 câu từ dễ đến khó, trả lời nhanh được thưởng thêm, mỗi người 1 quyền 50:50. Chỉ tính điểm cho vui, không tính xu.',
+  trieuphu: 'Ai Là Triệu Phú: ngồi ghế nóng trả lời 15 câu, mốc an toàn câu 5 và câu 10, được dừng cuộc chơi, 4 quyền trợ giúp. Tiền chỉ để vui, không tính xu.',
   hippo: 'Cả đội heo cùng xì hơi đưa phao đi hết các hành trình dài, thắng hoặc thua chung. Chỉ để vui, không tính xu.',
   noitu: 'Nối từ theo chữ cuối (2, 3 hoặc 4 chữ, chủ phòng chọn). Mỗi chữ phải đúng chính tả (từ lạ thì cả phòng bỏ phiếu). Mỗi người 3 mạng, sai luật, hết giờ hoặc bỏ cuộc thì mất mạng. Người cuối còn mạng thắng. Chỉ tính cho vui.',
   duathu: 'Mỗi người chọn 1 thú. Xếp hạng theo thứ tự về đích: nửa trên mỗi người +1 phần, nửa dưới mỗi người −1 phần (vd 8 người: 4 người đầu ăn của 4 người sau). Lẻ người thì người ở giữa hoà.',
@@ -1588,7 +1588,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-1847';
+const APP_VERSION = '20261205-1903';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

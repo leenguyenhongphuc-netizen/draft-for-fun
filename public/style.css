@@ -1664,25 +1664,64 @@ body[data-scene="caro"] #board.oanquan, body[data-scene="caro"] #board.domino { 
 .dm-t.hand.sel { transform: translateY(-8px); box-shadow: 0 0 0 4px var(--pink), 0 6px 0 #b9a77c; animation: none; }
 .dm-t.hand.dim { opacity: .55; }
 
-/* ===== Ai Là Triệu Phú ===== */
-#board.trieuphu { gap: 8px; }
+/* ===== Ai Là Triệu Phú (sân khấu xanh thẫm, đáp án hình lục giác) ===== */
+#board.trieuphu { gap: 5px; padding: 6px 6px 8px; border-radius: 18px; background: radial-gradient(120% 90% at 50% 0%, #1f3c9e 0%, #0d1b5c 55%, #060c33 100%); border: 3px solid #f7c948; box-shadow: 0 8px 22px rgba(0,0,0,.45), inset 0 0 26px rgba(120,160,255,.25); color: #fff; width: min(96vw, 560px); max-height: calc(100dvh - 200px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-area-inset-top)); }
-.tq-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.tq-card { width: min(94vw, 520px); background: linear-gradient(180deg, #2b1f6b, #1a1250); border: 4px solid #ffd54f; border-radius: 22px; padding: clamp(14px, 3.5vh, 26px) 14px; text-align: center; color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.4), inset 0 0 18px rgba(255,213,79,.25); }
-.tq-card.pop { animation: pop .4s; }
-.tq-text { font-size: clamp(17px, 4.8vw, 24px); font-weight: 800; line-height: 1.35; }
-.tq-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(94vw, 520px); }
-.tq-o { display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; font-weight: 800; font-size: clamp(14px, 3.8vw, 18px); color: #fff; background: linear-gradient(180deg, #3b2f94, #251a6c); border: 3px solid #8e84e0; border-radius: 999px; padding: 10px 12px; min-height: 52px; cursor: pointer; box-shadow: 0 4px 0 #130c45; }
-.tq-o b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #ffd54f; color: #2b1f6b; display: grid; place-items: center; font-size: 14px; }
-.tq-o span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
-.tq-o:disabled { cursor: default; }
-.tq-o.mine { background: linear-gradient(180deg, #ffb300, #f08a00); border-color: #fff3c4; color: #3a2400; }
-.tq-o.right { background: linear-gradient(180deg, #3fc97f, #1f9d5c); border-color: #d6ffe8; color: #fff; animation: pop .4s; }
-.tq-o.wrong { background: linear-gradient(180deg, #ff6b81, #d93a55); border-color: #ffd0da; }
-.tq-o.gone { visibility: hidden; }
-.tq-foot { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.tq-foot .hidden, .tq-foot .btn.hidden { display: none; } .tq-host { display: flex; gap: 6px; }
-.tq-foot .tq-50:disabled { opacity: .5; }
+.mt-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+#board.trieuphu .db-p { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; }
+#board.trieuphu .db-p.dealer { background: linear-gradient(180deg, #ffb300, #f08a00); color: #3a2400; }
+#board.trieuphu .db-p.win { box-shadow: 0 0 0 2px #7de3a8; }
+.mt-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; font-size: 14px; flex-wrap: wrap; }
+.mt-qn { color: #ffd54f; font-size: 15px; }
+.mt-lv { opacity: .8; font-size: 12px; }
+.mt-time { background: #0a1445; border: 2px solid #8eaaff; border-radius: 999px; padding: 1px 9px; }
+.mt-time.hurry { border-color: #ff6b81; color: #ff9aa9; animation: pulse .6s infinite; }
+.mt-ladder-btn { font: inherit; font-weight: 800; font-size: 12px; color: #ffd54f; background: transparent; border: 2px solid #ffd54f; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.mt-ladder { background: rgba(4,10,45,.92); border: 2px solid #8eaaff; border-radius: 12px; padding: 4px 6px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(8, auto); column-gap: 10px; font-size: 12.5px; font-weight: 800; }
+.mt-ladder.hidden { display: none; }
+.mt-step { display: flex; justify-content: space-between; align-items: center; padding: 1px 8px; gap: 6px; border-radius: 6px; color: #ffb74d; }
+.mt-step b { color: #ffb74d; width: 24px; }
+.mt-step.safe { color: #fff; } .mt-step.safe b { color: #fff; }
+.mt-step.past { opacity: .45; }
+.mt-step.now { background: linear-gradient(90deg, #ff9800, #ffc107); color: #2a1a00; } .mt-step.now b { color: #2a1a00; }
+.mt-helps { display: flex; justify-content: center; gap: 8px; }
+.mt-helps .hidden { display: none; }
+.mt-h { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 74px; padding: 5px 2px 4px; font: inherit; cursor: pointer; color: #fff; background: radial-gradient(circle at 50% 30%, #3b5cd6, #14257a); border: 2px solid #9db6ff; border-radius: 16px; box-shadow: 0 3px 0 #08134a; }
+.mt-h i { font-style: normal; font-size: 22px; line-height: 1.1; }
+.mt-h small { font-size: 9.5px; font-weight: 800; line-height: 1.05; text-align: center; }
+.mt-h:disabled { opacity: .5; cursor: default; }
+.mt-h.used { opacity: .35; filter: grayscale(.6); }
+.mt-h.used::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; font-weight: 900; color: #ff4d6a; opacity: .9; text-shadow: 0 0 6px #000; }
+.mt-panel { background: rgba(5,12,55,.85); border: 2px solid #8eaaff; border-radius: 12px; padding: 4px 8px; font-size: 13px; font-weight: 700; display: grid; gap: 4px; }
+.mt-panel.hidden { display: none; }
+.mt-pn b { color: #ffd54f; }
+.mt-ask { background: rgba(255,179,0,.15); border-radius: 8px; padding: 4px 6px; }
+.mt-vote { display: flex; gap: 8px; margin-top: 4px; }
+.mt-vote button { flex: 1; font: inherit; font-weight: 900; font-size: 18px; padding: 6px 0; border: 2px solid #ffd54f; border-radius: 10px; background: #1a2b8f; color: #fff; cursor: pointer; }
+.mt-vote button:disabled { opacity: .3; }
+.mt-aud { display: flex; justify-content: center; gap: 14px; align-items: flex-end; height: 62px; }
+.mt-bar-c { position: relative; width: 38px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.mt-bar-c i { width: 100%; background: linear-gradient(180deg, #ffd54f, #ff9800); border-radius: 6px 6px 0 0; display: block; transition: height .8s; }
+.mt-bar-c em { position: absolute; top: -13px; font-style: normal; font-size: 10px; }
+.mt-aud { padding-top: 14px; }
+.mt-bar-c b { font-size: 13px; }
+.mt-q { background: linear-gradient(180deg, #14257a, #0a1556); border: 3px solid #9db6ff; padding: clamp(10px, 2.4vh, 20px) 18px; text-align: center; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); filter: drop-shadow(0 0 6px rgba(120,160,255,.6)); }
+.mt-q.pop { animation: pop .4s; }
+.mt-text { font-size: clamp(15px, 4.3vw, 21px); font-weight: 800; line-height: 1.35; padding: 0 6px; }
+.mt-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mt-o { display: flex; align-items: center; gap: 6px; text-align: left; font: inherit; font-weight: 800; font-size: clamp(13px, 3.6vw, 17px); color: #fff; background: linear-gradient(180deg, #14257a, #0a1556); border: 2px solid #9db6ff; min-height: 40px; padding: 4px 16px; cursor: pointer; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%); }
+.mt-o b { flex: none; color: #ffb74d; }
+.mt-o span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.mt-o:disabled { cursor: default; }
+.mt-o.mine { background: linear-gradient(180deg, #ffb300, #f08a00); color: #2a1a00; border-color: #fff3c4; } .mt-o.mine b { color: #2a1a00; }
+.mt-o.lockd { animation: pulse .5s infinite; }
+.mt-o.right { background: linear-gradient(180deg, #3fc97f, #1f9d5c); border-color: #d6ffe8; color: #fff; animation: pulse .45s 4; } .mt-o.right b { color: #fff; }
+.mt-o.wrong { background: linear-gradient(180deg, #ff6b81, #d93a55); border-color: #ffd0da; color: #fff; } .mt-o.wrong b { color: #fff; }
+.mt-o.gone { visibility: hidden; }
+.mt-foot { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.mt-foot .hidden { display: none; } .mt-host { display: flex; gap: 6px; }
+.mt-foot .btn { font-size: 14px; }
+#board.trieuphu.mt-intro .mt-q { min-height: 60px; display: grid; place-items: center; }
 
 /* Màn ngang: thu nhỏ bàn */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -1691,7 +1730,7 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
   #board.domino .dm-table { min-height: 80px; padding: 6px; }
   .dm-h { width: 22px; height: 22px; padding: 2px; }
   .dm-t.hand .dm-h { width: 24px; height: 24px; }
-  .tq-card { padding: 8px 12px; } .tq-o { min-height: 40px; padding: 5px 10px; }
+  .mt-o { min-height: 38px; padding: 4px 12px; } .mt-q { padding: 6px 14px; } .mt-h { width: 62px; padding: 3px 2px; } .mt-h i { font-size: 18px; } .mt-h small { display: none; }
 }
 
 /* ===== Cờ Vua v3: bàn gỗ nhìn thẳng, quân Staunton đứng thẳng ===== */

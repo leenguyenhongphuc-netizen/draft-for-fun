@@ -598,16 +598,54 @@ test('domino: 2–4 người, bot đánh hết ván', () => {
     r.destroy();
   }
 });
-test('triệu phú: chạy hết câu hỏi, 50:50 một lần', () => {
+import { QUESTIONS as TPQ, PRIZES, fallbackOf, securedOf } from '../public/game/trieuphu.js';
+test('triệu phú: kho câu hỏi đủ lớn, không trùng, đáp án hợp lệ', () => {
+  const seen = new Set(); let n = 0;
+  for (const lv of [1, 2, 3]) for (const q of TPQ[lv]) {
+    n++;
+    assert.equal(q.length, 5, q[0]);
+    assert.equal(new Set(q.slice(1)).size, 4, 'đáp án trùng nhau: ' + q[0]);
+    assert.ok(!seen.has(q[0]), 'câu trùng: ' + q[0]); seen.add(q[0]);
+  }
+  assert.ok(n >= 180, 'kho chỉ có ' + n);
+});
+test('triệu phú: thang tiền, mốc an toàn, dừng cuộc chơi, 4 quyền trợ giúp mỗi quyền một lần', () => {
+  assert.equal(PRIZES.length, 15);
+  assert.equal(PRIZES[4], 2000000); assert.equal(PRIZES[9], 22000000); assert.equal(PRIZES[14], 150000000);
+  assert.equal(fallbackOf(3), 0); assert.equal(fallbackOf(5), 2000000); assert.equal(fallbackOf(12), 22000000);
+  assert.equal(securedOf(0), 0); assert.equal(securedOf(7), PRIZES[6]);
   const r = new TrieuPhuRoom({ code: 'P', name: 'p', theme: 'candy', isPublic: false, hooks: hooks() });
   r.join({ id: 'a', name: 'A', avatar: '🐱' });
   assert.equal(r.start(), null);
-  const v = r.viewFor('a');
-  assert.ok(v.tp && v.tp.opts.length === 4);
-  assert.equal(r.action(0, { a: '50' }), null);
-  assert.ok(r.action(0, { a: '50' }), 'chỉ dùng 50:50 một lần');
+  r.clearTimer('phase'); r.loadQ();
+  let v = r.viewFor('a');
+  assert.equal(v.tp.hot, 0); assert.equal(v.tp.right, null, 'không lộ đáp án đúng');
+  assert.equal(r.action(0, { a: 'f5' }), null);
+  assert.ok(r.action(0, { a: 'f5' }), 'chỉ dùng 50:50 một lần');
   assert.equal(r.viewFor('a').tp.hidden.length, 2);
+  assert.equal(r.action(0, { a: 'exp' }), null);
+  assert.equal(r.viewFor('a').tp.help.exp.says.length, 3);
+  assert.equal(r.action(0, { a: 'call' }), null);       // chỉ một người: người thân mô phỏng
+  assert.ok(r.viewFor('a').tp.help.call.ans != null);
+  assert.equal(r.action(0, { a: 'aud' }), null);        // không có khán giả thật: tự tính
+  r.audDone();
+  assert.equal(r.viewFor('a').tp.help.aud.pct.reduce((x, y) => x + y, 0), 100);
   r.destroy();
+});
+test('triệu phú: trả lời sai rớt về mốc, dừng cuộc chơi giữ tiền, thắng đủ 15 câu', () => {
+  const play = (qi, how) => {
+    const r = new TrieuPhuRoom({ code: 'P', name: 'p', theme: 'candy', isPublic: false, hooks: hooks() });
+    r.join({ id: 'a', name: 'A', avatar: '🐱' });
+    r.start(); r.clearTimer('phase'); r.g.run.qi = qi - 1; r.loadQ(); r.clearTimer('phase');
+    if (how === 'stop') assert.equal(r.action(0, { a: 'stop' }), null);
+    else { const run = r.g.run; const idx = how === 'wrong' ? [0, 1, 2, 3].find((i) => i !== run.right) : run.right; assert.equal(r.action(0, { a: 'pick', i: idx }), null); r.clearTimer('phase'); r.reveal(); r.clearTimer('phase'); r.afterReveal(); }
+    r.clearTimer('phase');
+    return r;
+  };
+  let r = play(7, 'wrong'); assert.equal(r.g.prize.a, PRIZES[4]); r.destroy();
+  r = play(3, 'wrong'); assert.equal(r.g.prize.a, 0); r.destroy();
+  r = play(12, 'stop'); assert.equal(r.g.prize.a, PRIZES[11]); r.destroy();
+  r = play(14, 'right'); assert.equal(r.g.prize.a, PRIZES[14]); r.destroy();
 });
 
 import * as QS from '../public/quests.js';
