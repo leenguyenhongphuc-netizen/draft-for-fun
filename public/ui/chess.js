@@ -87,7 +87,9 @@ export function render(s, prev, ctx) {
   setClock(s, ui.players);
   void order;
   ctx.$('#stageMine').innerHTML = '';
-  ui.info.textContent = ch.check >= 0 && s.state === 'playing' ? '⚠️ Đang bị chiếu!' : `Nước thứ ${ch.n + 1}`;
+  const endRow = s.state === 'ended' && Array.isArray(s.results) ? s.results.find((r) => r.rank === 1) : null;
+  if (endRow && endRow.note) ui.info.textContent = endRow.note;
+  else ui.info.textContent = ch.check >= 0 && s.state === 'playing' ? '⚠️ Đang bị chiếu!' : `Nước thứ ${ch.n + 1}`;
   if (s.state === 'playing') {
     const t = s.seats[s.turn];
     if (s.turn === s.mySeat) ctx.banner(`✨ Tới lượt bạn (${ch.white === s.mySeat ? 'quân trắng' : 'quân đen'}) · chạm quân rồi chạm ô đích`, true);

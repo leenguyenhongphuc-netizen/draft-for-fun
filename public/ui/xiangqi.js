@@ -86,7 +86,9 @@ export function render(s, prev, ctx) {
   });
   setClock(s, ui.players);
   ctx.$('#stageMine').innerHTML = '';
-  ui.info.textContent = xq.check >= 0 && s.state === 'playing' ? '⚠️ Tướng đang bị chiếu!' : `Nước thứ ${xq.n + 1}`;
+  const endRow = s.state === 'ended' && Array.isArray(s.results) ? s.results.find((r) => r.rank === 1) : null;
+  if (endRow && endRow.note) ui.info.textContent = endRow.note;
+  else ui.info.textContent = xq.check >= 0 && s.state === 'playing' ? '⚠️ Tướng đang bị chiếu!' : `Nước thứ ${xq.n + 1}`;
   if (s.state === 'playing') {
     const t = s.seats[s.turn];
     if (s.turn === s.mySeat) ctx.banner(`✨ Tới lượt bạn (${xq.red === s.mySeat ? 'quân Đỏ' : 'quân Đen'}) · chạm quân rồi chạm ô đích`, true);
