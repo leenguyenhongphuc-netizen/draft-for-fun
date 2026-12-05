@@ -281,7 +281,7 @@ test('cửa hàng: mã món không trùng, làm sạch đồ đang dùng', () =>
   assert.ok(ALL_AVATARS.includes('🦄') && ALL_ACCS.includes('💎'));
 });
 
-import { NoiTuRoom, checkWord, norm } from '../public/game/noitu.js';
+import { NoiTuRoom, checkWord, norm, loadDict, canon } from '../public/game/noitu.js';
 import { WORDS } from '../public/game/noitu-data.js';
 test('nối từ: luật kiểm tra từ', () => {
   const used = new Set([norm('con cá')]);
@@ -314,6 +314,37 @@ test('nối từ: 4 bot chơi đến hết, còn đúng 1 người có mạng', 
     assert.equal(r.results[0].rank, 1);
   }
 });
+
+test('nối từ: kiểm tra từ điển và số chữ theo luật phòng', async () => {
+  await loadDict();
+  const { WORDS: _w } = await import('../public/game/noitu-data.js');
+  const D = (await import('../public/game/noitu.js')).__dict();
+  const used = new Set();
+  assert.equal(checkWord('điên khùng', 'điên', used, 2, D), null);
+  assert.ok(checkWord('khùng điên', 'khùng', used, 2, D));           // không có trong từ điển
+  assert.ok(checkWord('điên khùng khùng', 'điên', used, 2, D));       // sai số chữ
+  assert.equal(checkWord('hồn lìa khỏi xác', 'hồn', used, 4, D), null);
+  assert.ok(checkWord('hồn lìa khỏi xác', 'hồn', used, 3, D));
+  assert.equal(checkWord('hồn lìa khỏi xác', 'hồn', used, 0, D), null);
+  assert.equal(canon('hoà bình'), canon('hòa bình'));
+});
+for (const len of [3, 4, 0]) {
+  test(`nối từ: bot chơi luật ${len || 'tự do'} chữ`, async () => {
+    await loadDict();
+    const r = new NoiTuRoom({ code: 'N', name: 'n', theme: 'candy', isPublic: false, hooks: hooks() });
+    r.join({ id: 'host', name: 'H', avatar: '🐱' }); r.addBot(); r.addBot();
+    r.setSettings({ ntLen: len });
+    assert.equal(r.start(), null);
+    r.destroy();
+    for (let i = 0; i < 30 && r.state === 'playing'; i++) {
+      const seat = r.g.turn; r.botPlay(seat);
+      if (r.state === 'playing' && r.g.turn === seat) r.lose(seat, 'test');
+    }
+    const used = r.g ? r.g.log.filter((l) => l.seat >= 0).map((l) => l.text.split(' ').length) : [];
+    if (len) assert.ok(used.every((n) => n === len), JSON.stringify(used));
+    r.destroy();
+  });
+}
 
 
 import { HippoRoom, makeCourse, MAPS, BIOMES, blowAngle, seatAngle, countMs } from '../public/game/hippo.js';

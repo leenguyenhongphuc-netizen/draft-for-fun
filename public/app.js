@@ -1247,7 +1247,7 @@ const GAME_RULE_TEXT = {
   domino: 'Domino: nối quân cùng chấm, hết quân trước thắng; bàn bí thì ai còn ít chấm nhất thắng. Xếp hạng chia phần như Tiến Lên.',
   trieuphu: 'Ai Là Triệu Phú: 12 câu từ dễ đến khó, trả lời nhanh được thưởng thêm, mỗi người 1 quyền 50:50. Chỉ tính điểm cho vui, không tính xu.',
   hippo: 'Cả đội heo cùng xì hơi đưa phao đi hết các hành trình dài, thắng hoặc thua chung. Chỉ để vui, không tính xu.',
-  noitu: 'Nối từ 2 chữ theo chữ cuối. Mỗi người 3 mạng, sai luật, hết giờ hoặc bỏ cuộc thì mất mạng. Người cuối còn mạng thắng. Chỉ tính cho vui.',
+  noitu: 'Nối từ theo chữ cuối (2, 3 hoặc 4 chữ, chủ phòng chọn). Từ phải có trong từ điển. Mỗi người 3 mạng, sai luật, hết giờ hoặc bỏ cuộc thì mất mạng. Người cuối còn mạng thắng. Chỉ tính cho vui.',
   duathu: 'Mỗi người chọn 1 thú. Xếp hạng theo thứ tự về đích: nửa trên mỗi người +1 phần, nửa dưới mỗi người −1 phần (vd 8 người: 4 người đầu ăn của 4 người sau). Lẻ người thì người ở giữa hoà.',
   spin: 'Lần lượt quay, làm thử thách được ⭐. Chỉ để vui, không tính xu.',
   caro: 'Bàn 15×15, 5 quân liên tiếp thắng (+1 phần), thua −1 phần, hoà 0.',
@@ -1274,6 +1274,7 @@ function renderRuleChips() {
   RULES.forEach((r) => { if (st[r.key]) chips.push([r.name, false]); });
   if (st.scoring === 'cards' && (state.game || 'tienlen') === 'tienlen') chips.push(['🃏 Đếm lá', true]);
   if (state.game === 'hippo') { const m = HIPPO_MAPS[st.hippoMap || 0]; chips.push([`${m.icon} ${m.name}`, true]); }
+  if (state.game === 'noitu') chips.push([(st.ntLen ? st.ntLen + ' chữ' : '2–4 chữ'), true]);
   if ((st.stake || 1) > 1) chips.push(['💰 Cược ×' + st.stake, true]);
   if (['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off') chips.push(['⏱ Đồng hồ ' + st.clock, true]);
   else if (!['snake', 'trieuphu'].includes(state.game)) chips.push(['⏱ ' + st.turnSec * (['chess', 'xiangqi'].includes(state.game) ? 3 : state.game === 'oanquan' ? 2 : 1) + 's', false]);
@@ -1317,6 +1318,7 @@ function renderRules() {
   if (!['spin', 'duoihinh', 'noitu', 'hippo', 'trieuphu'].includes(state.game)) row('💰 Mức cược', `Nhân tiền thắng thua: 1 phần = ${(st.debt ? st.unit : 10) * (st.stake || 1)} ${st.debt ? st.unitLabel : 'xu'}.`, seg(STAKE_CHOICES, st.stake || 1, (v) => '×' + v, (v) => setRule({ stake: v })));
   if ((state.game || 'tienlen') === 'tienlen') RULES.forEach((r) => row(r.name, r.desc, sw(r.key, st[r.key])));
   else row(`${GAMES[state.game].icon} Luật ${GAMES[state.game].name}`, GAME_RULE_TEXT[state.game], document.createElement('span'));
+  if (state.game === 'noitu') row('🔤 Số chữ mỗi từ', 'Chọn trước khi bắt đầu: từ 2 chữ (dễ), 3 chữ, 4 chữ (khó) hoặc tự do 2–4 chữ. Từ phải có trong từ điển.', seg([2, 3, 4, 0], st.ntLen ?? 2, (v) => (v ? v + ' chữ' : 'Tự do'), (v) => setRule({ ntLen: v })));
   row('🤖 Bot nói đùa', 'Bot khiêu khích, khoe, ăn vạ, tỏ vẻ tội nghiệp trong lúc chơi cho vui.', sw('botTalk', st.botTalk !== false));
   if (state.game === 'hippo') {
     const pr = store.get('hippoJ', { cleared: 0 });
@@ -1585,7 +1587,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-1345';
+const APP_VERSION = '20261205-1352';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

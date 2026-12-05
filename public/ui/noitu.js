@@ -61,7 +61,8 @@ export function render(s, prev, ctx) {
     ui.players.appendChild(d);
   });
 
-  ui.count.textContent = `🔤 ${nt.count} từ`;
+  ui.count.textContent = `🔤 ${nt.count} từ · ${nt.len ? nt.len + ' chữ' : '2–4 chữ'}`;
+  ui.input.placeholder = nt.len ? `Gõ từ ${nt.len} chữ…` : 'Gõ từ 2–4 chữ…';
   ui.need.textContent = nt.need.toUpperCase();
   ui.last.textContent = nt.last ? `Từ trước: ${nt.last}` : '';
   ui.time.classList.toggle('hidden', nt.phase !== 'turn');

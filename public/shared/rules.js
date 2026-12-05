@@ -214,6 +214,7 @@ export const DEFAULT_SETTINGS = {
   caroBlock: true,    // Caro: bị chặn 2 đầu thì không thắng
   clock: 'off',       // Cờ vua / cờ tướng: đồng hồ 'phút+giây' hoặc 'off'
   botTalk: true,
+  ntLen: 2,           // Nối Từ: số chữ mỗi từ (2/3/4, 0 = tự do 2–4)
   hippoMap: 0,        // Phao heo: hành trình đang chơi (0–7)
   botSpeed: 'normal', // Tốc độ bot ra bài: slow | normal | fast      // Bot nói đùa, khiêu khích, ăn vạ cho vui
   debt: false,        // Chế độ ghi nợ
@@ -238,6 +239,7 @@ export function normalizeSettings(s = {}) {
   if (PTS3_CHOICES.includes(s.pts3)) out.pts3 = s.pts3;
   if (SCORING_CHOICES.includes(s.scoring)) out.scoring = s.scoring;
   if (BOT_SPEEDS.includes(s.botSpeed)) out.botSpeed = s.botSpeed;
+  if ([0, 2, 3, 4].includes(s.ntLen)) out.ntLen = s.ntLen;
   if (Number.isInteger(s.hippoMap) && s.hippoMap >= 0 && s.hippoMap <= 15) out.hippoMap = s.hippoMap;
   if (UNIT_CHOICES.includes(s.unit)) out.unit = s.unit;
   if (STAKE_CHOICES.includes(s.stake)) out.stake = s.stake;

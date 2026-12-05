@@ -1,8 +1,7 @@
 // 🔤 NỐI TỪ — mỗi người lần lượt nói một từ, chữ đầu của từ mới phải trùng chữ cuối của từ trước.
 // - Mỗi người có 3 mạng ❤️. Sai luật, hết giờ (20 giây) hoặc bỏ cuộc thì mất 1 mạng.
 // - Người cuối cùng còn mạng là thắng. Chỉ tính cho vui, không tính xu.
-// - Luật kiểm tra: đủ từ 2 chữ trở lên, đúng chữ đầu, không lặp từ đã dùng. Không tra nghĩa,
-//   nên ai nói từ nghe có lý vẫn được (tự thống nhất với nhau trong nhóm nha).
+// - Luật kiểm tra: từ phải CÓ TRONG TỪ ĐIỂN (2/3/4 chữ theo luật phòng), đúng chữ đầu (đúng dấu), không lặp.
 import { BaseRoom } from './base.js';
 import { WORDS } from './noitu-data.js';
 
@@ -13,12 +12,23 @@ const BOT_MIN = 2500, BOT_RANGE = 3000;
 // ---------- Từ điển cho bot (nạp lười: chỉ tải khi có phòng Nối Từ) ----------
 // byFirst: chữ đầu -> danh sách từ. Từ thông dụng được bot ưu tiên, từ hiếm chỉ dùng khi hết từ thông dụng.
 let DICT = null, dictLoading = null;
+// Chuẩn hoá kiểu bỏ dấu thanh (hoà/hòa, thuý/thúy…) để so khớp từ điển
+const TONE = { 'oà': 'òa', 'oá': 'óa', 'oả': 'ỏa', 'oã': 'õa', 'oạ': 'ọa', 'oè': 'òe', 'oé': 'óe', 'oẻ': 'ỏe', 'oẽ': 'õe', 'oẹ': 'ọe', 'uỳ': 'ùy', 'uý': 'úy', 'uỷ': 'ủy', 'uỹ': 'ũy', 'uỵ': 'ụy' };
+export const canon = (s) => String(s || '').toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ').replace(/o[àáảãạèéẻẽẹ]|u[ỳýỷỹỵ]/g, (m) => TONE[m] || m);
 const buildIndex = (txt, into) => { for (const w of txt.split('\n')) { const t = w.trim(); if (!t) continue; const f = firstSyl(t); (into.get(f) || into.set(f, []).get(f)).push(t); } return into; };
 export function loadDict() {
   if (DICT || dictLoading) return dictLoading;
-  dictLoading = import('./noitu-dict.js').then((m) => {
-    const common = buildIndex(WORDS.join('\n') + '\n' + m.COMMON, new Map()), more = buildIndex(m.MORE, new Map());
-    DICT = { common, more };
+  dictLoading = Promise.all([import('./noitu-dict.js'), import('./noitu-dict34.js')]).then(([m, m34]) => {
+    const set = new Set();
+    const add = (txt) => { for (const w of txt.split('\n')) { const t = w.trim(); if (t) set.add(canon(t)); } };
+    add(WORDS.join('\n')); add(m.COMMON); add(m.MORE); add(m34.W3); add(m34.W4);
+    DICT = {
+      set,
+      2: { common: buildIndex(WORDS.join('\n') + '\n' + m.COMMON, new Map()), more: buildIndex(m.MORE, new Map()) },
+      3: { common: buildIndex(m34.W3, new Map()), more: new Map() },
+      4: { common: buildIndex(m34.W4, new Map()), more: new Map() },
+      starts: { 3: m34.W3.split('\n').map((x) => x.trim()).filter(Boolean), 4: m34.W4.split('\n').map((x) => x.trim()).filter(Boolean) },
+    };
   }).catch(() => { dictLoading = null; });
   return dictLoading;
 }
@@ -26,23 +36,28 @@ const baseIndex = () => buildIndex(WORDS.join('\n'), new Map());
 let BASE = null;
 const count = (idx, key, used) => { let n = 0; for (const w of idx.get(key) || []) if (!used.has(norm(w))) n++; return n; };
 
-/** Bot chọn từ: lấy từ thông dụng trước; hay chọn từ khiến người sau khó nối (ít từ bắt đầu bằng chữ cuối) */
-export function botWord(need, used, smart = 0.45) {
+/** Bot chọn từ: len = 2/3/4 (0 = tự do 2–4). Từ thông dụng trước; hay chọn từ khiến người sau khó nối. */
+export function botWord(need, used, smart = 0.45, len = 2) {
   const key = exact(need);
-  const idxs = DICT ? [DICT.common, DICT.more] : [BASE || (BASE = baseIndex())];
-  for (const idx of idxs) {
-    const opts = (idx.get(key) || []).filter((w) => !used.has(norm(w)));
-    if (!opts.length) continue;
-    const sample = opts.length > 30 ? Array.from({ length: 30 }, () => opts[Math.floor(Math.random() * opts.length)]) : opts;
-    if (Math.random() > smart) return sample[Math.floor(Math.random() * sample.length)];
-    let best = sample[0], bs = 1e9;
-    for (const w of sample) {
-      const nxt = idxs.reduce((a, ix) => a + count(ix, lastSyl(w), used), 0);
-      const sc = nxt + Math.random() * 2;
-      if (sc < bs) { bs = sc; best = w; }
+  const lens = len ? [len] : [2, 3, 4].sort(() => Math.random() - 0.5);
+  const pick = (L) => {
+    const idxs = DICT ? [DICT[L].common, DICT[L].more] : L === 2 ? [BASE || (BASE = baseIndex())] : [];
+    for (const idx of idxs) {
+      const opts = (idx.get(key) || []).filter((w) => !used.has(norm(w)));
+      if (!opts.length) continue;
+      const sample = opts.length > 30 ? Array.from({ length: 30 }, () => opts[Math.floor(Math.random() * opts.length)]) : opts;
+      if (Math.random() > smart) return sample[Math.floor(Math.random() * sample.length)];
+      let best = sample[0], bs = 1e9;
+      for (const w of sample) {
+        const nxt = idxs.reduce((a, ix) => a + count(ix, lastSyl(w), used), 0);
+        const sc = nxt + Math.random() * 2;
+        if (sc < bs) { bs = sc; best = w; }
+      }
+      return best;
     }
-    return best;
-  }
+    return null;
+  };
+  for (const L of lens) { const w = pick(L); if (w) return w; }
   return null;
 }
 
@@ -56,19 +71,24 @@ const syl = (w) => exact(w).split(' ');
 export const firstSyl = (w) => syl(w)[0];
 export const lastSyl = (w) => { const a = syl(w); return a[a.length - 1]; };
 
-/** Kiểm tra một từ người chơi nói. Trả về lỗi (chuỗi) hoặc null nếu hợp lệ. */
-export function checkWord(text, need, used) {
+/** Kiểm tra một từ người chơi nói. len = 2/3/4 chữ (0 = 2–4 đều được). Trả về lỗi (chuỗi) hoặc null nếu hợp lệ.
+ *  Có truyền dict thì từ phải nằm trong từ điển. */
+export function checkWord(text, need, used, len = 0, dict = null) {
   const t = String(text || '').toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
   if (!t) return 'Gõ một từ đã nha';
   if (t.length > 40) return 'Từ dài quá rồi 😅';
   const parts = t.split(' ');
-  if (parts.length < 2) return 'Phải có ít nhất 2 chữ nha (ví dụ: con cá)';
-  if (parts.length > 4) return 'Tối đa 4 chữ thôi nha';
   if (!parts.every((p) => /^\p{L}+$/u.test(p))) return 'Chỉ gõ chữ cái thôi nha';
+  if (len) { if (parts.length !== len) return `Luật phòng: từ phải đúng ${len} chữ nha`; }
+  else if (parts.length < 2) return 'Phải có ít nhất 2 chữ nha (ví dụ: con cá)';
+  else if (parts.length > 4) return 'Tối đa 4 chữ thôi nha';
   if (exact(parts[0]) !== exact(need)) return `Từ phải bắt đầu bằng "${need}" (đúng dấu) nha`;
   if (used.has(norm(t))) return 'Từ này đã có rồi, nghĩ từ khác nha';
+  if (dict && !dict.set.has(canon(t))) return 'Từ này không có trong từ điển (hoặc sai chính tả) 🤔';
   return null;
 }
+
+export const __dict = () => DICT; // dùng cho test
 
 export class NoiTuRoom extends BaseRoom {
   static GAME = 'noitu';
@@ -80,10 +100,12 @@ export class NoiTuRoom extends BaseRoom {
   begin() {
     const inGame = this.seats.map((p) => !!p);
     const order = inGame.map((v, s) => (v ? s : -1)).filter((s) => s >= 0);
-    const start = WORDS[Math.floor(Math.random() * WORDS.length)];
+    const len = [2, 3, 4].includes(this.settings.ntLen) ? this.settings.ntLen : 0;
+    const pool = len >= 3 && DICT ? DICT.starts[len] : WORDS;
+    const start = pool[Math.floor(Math.random() * pool.length)];
     const used = new Set([norm(start)]);
     this.g = {
-      inGame, order, alive: [...order], lives: Object.fromEntries(order.map((s) => [s, LIVES])), out: [],
+      len, inGame, order, alive: [...order], lives: Object.fromEntries(order.map((s) => [s, LIVES])), out: [],
       turn: order[0], last: start, need: lastSyl(start), used: [...used], phase: 'turn', deadline: 0, log: [{ seat: -1, text: start }],
     };
     this.armTurn();
@@ -109,7 +131,7 @@ export class NoiTuRoom extends BaseRoom {
     const g = this.g;
     if (g.phase !== 'turn' || g.turn !== seat) return;
     const used = this.usedSet();
-    const w = botWord(g.need, used);
+    const w = botWord(g.need, used, 0.45, g.len);
     if (!w) return this.lose(seat, 'bí từ rồi 😵');
     this.accept(seat, w);
   }
@@ -172,7 +194,8 @@ export class NoiTuRoom extends BaseRoom {
     if (p.a === 'word') {
       if (g.phase !== 'turn') return 'Ván đã kết thúc';
       if (s !== g.turn) return 'Chưa tới lượt bạn nha ⏳';
-      const err = checkWord(p.text, g.need, this.usedSet());
+      if (!DICT) { loadDict(); return 'Từ điển đang tải, thử lại sau vài giây nha ⏳'; }
+      const err = checkWord(p.text, g.need, this.usedSet(), g.len, DICT);
       if (err) return err;
       const t = String(p.text).toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
       this.accept(s, t);
@@ -198,7 +221,7 @@ export class NoiTuRoom extends BaseRoom {
     v.deadline = g.phase === 'turn' ? g.deadline : 0;
     v.turnMs = TURN_MS;
     v.nt = {
-      phase: g.phase, need: g.need, last: g.last, turn: g.turn, lives: g.lives, alive: g.alive, out: g.out,
+      len: g.len || 0, phase: g.phase, need: g.need, last: g.last, turn: g.turn, lives: g.lives, alive: g.alive, out: g.out,
       log: g.log, count: g.used.length, mine: me >= 0 ? g.lives[me] : null, winner: g.phase === 'done' ? g.alive[0] : null,
     };
     v.seats.forEach((p, s) => { if (p) p.status = null; });
