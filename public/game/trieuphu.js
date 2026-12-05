@@ -17,6 +17,8 @@ export const levelOf = (qi) => (qi < 5 ? 1 : qi < 10 ? 2 : 3);
 export const fallbackOf = (qi) => (qi >= 10 ? PRIZES[9] : qi >= 5 ? PRIZES[4] : 0);
 /** Số tiền đang có khi dừng cuộc chơi ở câu qi (đã trả lời đúng qi câu) */
 export const securedOf = (qi) => (qi > 0 ? PRIZES[qi - 1] : 0);
+/** Quy đổi tiền thưởng trong game sang xu thật: 20.000đ = 1 xu */
+export const coinsOf = (v) => Math.round((v || 0) / 20000);
 export const fmtMoney = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 export const Q_MS = 90000;       // thời gian suy nghĩ mỗi câu (hết giờ = dừng cuộc chơi, giữ tiền đang có)
