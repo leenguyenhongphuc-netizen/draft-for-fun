@@ -9,7 +9,8 @@ export function reset() { ui = null; sel = -1; anim = null; clearInterval(timer)
 function build(board, ctx) {
   board.innerHTML = `<div class="ch-players"></div>
     <div class="oq-wrap"><button class="oq-c oq-big l"></button><div class="oq-row top"></div><div class="oq-row bot"></div><button class="oq-c oq-big r"></button></div>
-    <div class="ch-foot"><span class="ch-info"></span><span class="oq-dirs hidden"><button class="btn soft" data-d="-1">◀ Rải trái</button><button class="btn pink" data-d="1">Rải phải ▶</button></span><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
+    <div class="oq-dirs hidden"><button class="btn soft" data-d="-1">◀ Rải trái</button><button class="btn pink" data-d="1">Rải phải ▶</button></div>
+    <div class="ch-foot"><span class="ch-info"></span><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
   const cells = new Array(12);
   const top = board.querySelector('.oq-row.top'), bot = board.querySelector('.oq-row.bot');
   for (let j = 0; j < 5; j++) for (const row of [top, bot]) { const b = document.createElement('button'); b.className = 'oq-c'; b.dataset.pos = (row === top ? 't' : 'b') + j; row.appendChild(b); }
@@ -23,7 +24,7 @@ function build(board, ctx) {
     const d = Number(b.dataset.d);
     ctx.socket.emit('act', { a: 'move', c: sel, d });
     ctx.sfx.pop();
-    sel = -1; draw(ctx);
+    sel = -1; draw(ctx); render(cur, cur, ctx);
   }));
   board.querySelector('.ch-resign').onclick = () => { if (cur && cur.state === 'playing' && cur.mySeat >= 0 && confirm('Đầu hàng ván này nha?')) ctx.socket.emit('act', { a: 'resign' }); };
   return { board, cells, top, bot, bigs, players: board.querySelector('.ch-players'), info: board.querySelector('.ch-info'), dirs: board.querySelector('.oq-dirs') };
@@ -51,6 +52,7 @@ function onTap(ctx, i) {
   sel = sel === i ? -1 : i;
   if (sel >= 0) ctx.sfx.select();
   draw(ctx);
+  render(cur, cur, ctx);
 }
 
 function stones(n) {

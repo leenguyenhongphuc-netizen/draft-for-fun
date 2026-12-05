@@ -1628,8 +1628,10 @@ body[data-scene="caro"] #board.oanquan, body[data-scene="caro"] #board.domino { 
 .oq-c.sel { transform: translateY(-4px) scale(1.06); box-shadow: 0 0 0 4px var(--pink), 0 6px 12px rgba(0,0,0,.35); z-index: 2; animation: none; }
 .oq-c.at { background: radial-gradient(circle at 50% 40%, #fff6d0, #ffd86a); transform: scale(1.06); }
 .oq-c.cap { background: radial-gradient(circle at 50% 40%, #ffd1d9, #ff8fab); }
-.oq-dirs { display: flex; gap: 8px; } .oq-dirs.hidden { display: none; }
-.oq-dirs .btn { padding: 8px 12px; font-size: 14px; }
+.oq-dirs { display: flex; gap: 10px; margin-top: 10px; } .oq-dirs.hidden { display: none; }
+.oq-dirs .btn { flex: 1; padding: 14px 10px; font-size: 17px; }
+.oq-c, .oq-dirs .btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.oq-c.can { animation: none; }
 #board.oanquan .ch-foot { flex-wrap: wrap; }
 
 /* ===== Domino ===== */
