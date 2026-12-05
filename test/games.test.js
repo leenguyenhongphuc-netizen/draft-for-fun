@@ -584,3 +584,15 @@ test('điểm danh + nhiệm vụ: nhận quà một lần/ngày, nhiệm vụ t
   assert.equal(QS.claimBonus(store), QS.BONUS);
   assert.equal(QS.claimBonus(store), 0);
 });
+
+test('xidach: khôi phục phòng lưu từ bản cũ (thiếu settled) không lỗi', () => {
+  const r = new XiDachRoom({ code: 'TEST', name: 't', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐷' }); r.addBot(); r.addBot();
+  r.start('a');
+  const snap = JSON.parse(JSON.stringify(r.serialize()));
+  delete snap.g.settled;
+  r.destroy();
+  const r2 = XiDachRoom.restore(snap, hooks());
+  assert.doesNotThrow(() => r2.viewFor('a'));
+  r2.destroy();
+});

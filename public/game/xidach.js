@@ -217,6 +217,7 @@ export class XiDachRoom extends BaseRoom {
     const v = this.baseView(id);
     const g = this.g;
     if (!g || this.state === 'waiting') return v;
+    if (!g.settled) g.settled = {}; // phòng lưu từ bản cũ chưa có trường này
     const me = v.mySeat;
     const open = this.state === 'ended';
     v.xd = { dealer: g.dealer, phase: g.phase, pending: g.phase === 'dealer' ? this.pending() : [] };

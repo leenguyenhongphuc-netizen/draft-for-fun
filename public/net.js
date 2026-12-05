@@ -354,6 +354,7 @@ export function createNet(playerId) {
     const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
     const code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
     toast('Đang tạo phòng… ⏳');
+    store.set('host', null); // bỏ bản lưu phòng cũ
     try { await openRoomChannel(code); } catch (e) { return toast(`Không kết nối được máy chủ 🥲 (${(e && e.message) || e}). Thử lại nha`); }
     const room = new RoomClass({
       code, name: clean(name, 24) || `Phòng của ${profile.name}`,
@@ -367,12 +368,20 @@ export function createNet(playerId) {
 
   async function restoreHost(snap) {
     try { await openRoomChannel(snap.code); } catch { return toast('Không kết nối được máy chủ 🥲'); }
-    const room = (GAME_CLASSES[snap.room.game] || Room).restore(snap.room, hostHooks);
-    becomeHost(room, snap.members);
-    room.join({ id: playerId, name: profile.name, avatar: profile.avatar, acc: profile.acc, cos: profile.cos || {} });
-    hostHooks.emitState(room);
-    setTimeout(hostPresence, 6000); // cho mọi người kịp vào lại
-    toast('Đã khôi phục phòng của bạn 🏠');
+    try {
+      const room = (GAME_CLASSES[snap.room.game] || Room).restore(snap.room, hostHooks);
+      becomeHost(room, snap.members);
+      room.join({ id: playerId, name: profile.name, avatar: profile.avatar, acc: profile.acc, cos: profile.cos || {} });
+      hostHooks.emitState(room);
+      setTimeout(hostPresence, 6000); // cho mọi người kịp vào lại
+      toast('Đã khôi phục phòng của bạn 🏠');
+    } catch (e) {
+      // Bản lưu phòng cũ hỏng: bỏ đi để không kẹt mãi
+      console.error(e);
+      store.set('host', null); store.set('lastRoom', null);
+      closeRoom(false);
+      toast('Phòng cũ không khôi phục được, đã dọn. Tạo phòng mới nha 🧹');
+    }
   }
 
   async function joinRoom(code) {
