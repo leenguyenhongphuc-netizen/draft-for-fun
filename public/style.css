@@ -1723,7 +1723,10 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
 @keyframes pcHop { 0% { transform: translateY(0) scale(1); } 42% { transform: translateY(-40%) scale(1.14); } 80% { transform: translateY(0) scale(1); } 90% { transform: scale(1.06, .92); } 100% { transform: none; } }
 @keyframes pcDie { 0% { opacity: 1; } 25% { transform: scale(1.15, .7); } 100% { opacity: 0; transform: translate(60%, -70%) rotate(70deg) scale(.5); } }
 #board.chess .cp { display: inline-block; width: 16px; height: 16px; margin-right: -3px; } #board.chess .cp svg { width: 100%; height: 100%; overflow: visible; }
-#board.chess .ch-promo button .pcs { width: 82%; height: 82%; }
+#board.chess .ch-promo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3%; padding: 0 5%; align-content: center; }
+#board.chess .ch-promo.hidden { display: none; }
+#board.chess .ch-promo button { width: 100%; aspect-ratio: 1; position: relative; padding: 0; display: block; overflow: hidden; }
+#board.chess .ch-promo button .pcs { position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; overflow: hidden; filter: none; }
 @media (orientation: landscape) and (max-height: 520px) {
   body[data-scene="caro"] #board.chess { --bw: calc(100dvh - 104px); }
   #board.chess .ch-stage { grid-area: wrap; width: var(--bw); margin-top: 0; }
