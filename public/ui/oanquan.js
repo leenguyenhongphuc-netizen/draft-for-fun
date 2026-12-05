@@ -96,6 +96,10 @@ export function render(s, prev, ctx) {
   if (s.state !== 'playing') sel = -1;
   if (!prev || (prev.oq && prev.oq.count !== oq.count)) sel = -1;
   draw(ctx);
+  // màn dọc: bàn xoay đứng nên trái/phải thành lên/xuống
+  const vert = matchMedia('(orientation: portrait)').matches;
+  ui.dirs.querySelector('[data-d="-1"]').textContent = vert ? '▲ Rải lên' : '◀ Rải trái';
+  ui.dirs.querySelector('[data-d="1"]').textContent = vert ? 'Rải xuống ▼' : 'Rải phải ▶';
   // người chơi + điểm
   ui.players.innerHTML = '';
   const v = anim ? anim.frame : oq;
@@ -114,7 +118,7 @@ export function render(s, prev, ctx) {
   if (s.state === 'playing') {
     const t = s.seats[s.turn];
     if (anim) ctx.banner('🥣 Đang rải dân…', false);
-    else if (s.turn === s.mySeat) ctx.banner(sel >= 0 ? '👉 Chọn chiều rải: trái hay phải?' : '✨ Tới lượt bạn · chạm 1 ô dân bên mình', true);
+    else if (s.turn === s.mySeat) ctx.banner(sel >= 0 ? (matchMedia('(orientation: portrait)').matches ? '👉 Chọn chiều rải: lên hay xuống?' : '👉 Chọn chiều rải: trái hay phải?') : '✨ Tới lượt bạn · chạm 1 ô dân bên mình', true);
     else ctx.banner(t ? `⏳ ${t.avatar} ${t.name} đang nghĩ…` : '', false);
   } else ctx.banner('', false);
 }

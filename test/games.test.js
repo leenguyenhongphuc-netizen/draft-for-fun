@@ -648,6 +648,63 @@ test('triệu phú: trả lời sai rớt về mốc, dừng cuộc chơi giữ 
   r = play(14, 'right'); assert.equal(r.g.prize.a, PRIZES[14]); r.destroy();
 });
 
+import { BidaRoom } from '../public/game/bida.js';
+import { rack, simulate, W, H } from '../public/game/bida-phys.js';
+import { KeoCoRoom, mathQuestion } from '../public/game/keoco.js';
+test('bi-a: xếp bi đủ 16 viên, mô phỏng cho cùng kết quả mọi lần chạy', () => {
+  const b = rack();
+  assert.equal(b.length, 16);
+  assert.equal(b[8].id, 8);
+  const shot = { dx: 1, dy: 0.03, power: 1 };
+  const a = simulate(b, shot), c = simulate(b, shot);
+  assert.equal(JSON.stringify(a.final), JSON.stringify(c.final));
+  assert.ok(a.steps > 30 && a.steps < 1920);
+  a.final.forEach((x) => { if (!x.p) assert.ok(x.x >= 0 && x.x <= W && x.y >= 0 && x.y <= H); });
+});
+test('bi-a: bot đấu bot (1v1 và 2v2) đánh tới khi ván kết thúc', () => {
+  for (const n of [2, 4]) {
+    const r = new BidaRoom({ code: 'B', name: 'b', theme: 'candy', isPublic: false, hooks: hooks() });
+    r.join({ id: 'a', name: 'A', avatar: '🐱' });
+    while (r.playerCount() < n) r.addBot();
+    r.seats[0].isBot = true;
+    assert.equal(r.start('a'), null);
+    let guard = 0;
+    while (r.state === 'playing' && guard++ < 500) { r.clearTimer('turn'); r.clearTimer('bot'); r.clearTimer('roll'); if (r.g.phase === 'roll') r.commit(); else r.autoPlay(false); }
+    assert.equal(r.state, 'ended', n + ' người phải kết thúc');
+    const w = r.results.filter((x) => x.rank === 1).length;
+    assert.equal(w, n / 2, 'số người thắng = một đội');
+    r.destroy();
+  }
+});
+test('bi-a: không bắn khi chưa tới lượt, đặt bi cái ngoài vạch khai cuộc bị từ chối', () => {
+  const r = new BidaRoom({ code: 'B', name: 'b', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.join({ id: 'b', name: 'B', avatar: '🐶' });
+  r.start('a');
+  const t = r.g.turn, o = 1 - t;
+  assert.ok(r.action(o, { a: 'shoot', dx: 1, dy: 0, power: 0.5 }), 'sai lượt');
+  assert.ok(r.action(t, { a: 'place', x: W * 0.6, y: H / 2 }), 'khai cuộc chỉ đặt trong vạch');
+  assert.equal(r.action(t, { a: 'place', x: W * 0.2, y: H / 2 }), null);
+  assert.equal(r.action(t, { a: 'shoot', dx: 1, dy: 0, power: 0.5 }), null);
+  assert.equal(r.viewFor('a').bd.phase, 'roll');
+  r.destroy();
+});
+test('kéo co: câu toán hợp lệ, bot chơi hết ván, đội ít người vẫn công bằng', () => {
+  for (let r = 0; r < 12; r++) for (let k = 0; k < 20; k++) { const m = mathQuestion(r); assert.ok(Number.isInteger(m.answer) && m.answer >= 0, m.text); }
+  const room = new KeoCoRoom({ code: 'K', name: 'k', theme: 'candy', isPublic: false, hooks: hooks() });
+  room.join({ id: 'a', name: 'A', avatar: '🐱' }); room.addBot(); room.addBot();
+  room.seats[0].isBot = true;
+  assert.equal(room.start('a'), null);
+  let guard = 0;
+  while (room.state === 'playing' && guard++ < 60) {
+    room.clearTimer('phase'); Object.keys(room.g.side).forEach((s) => room.clearTimer('bot' + s));
+    if (room.g.phase === 'q') { Object.keys(room.g.side).forEach((s) => room.answer(Number(s), room.g.q.right)); room.reveal(); } else room.afterReveal();
+  }
+  assert.equal(room.state, 'ended');
+  assert.ok(room.results.some((x) => x.rank === 1));
+  assert.equal(room.viewFor('a').kc.q.opts.length, 4);
+  room.destroy();
+});
+
 import * as QS from '../public/quests.js';
 test('điểm danh + nhiệm vụ: nhận quà một lần/ngày, nhiệm vụ tính tiến độ', () => {
   const mem = {}; const store = { get: (k, d) => mem[k] ?? d, set: (k, v) => { mem[k] = v; } };
