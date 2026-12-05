@@ -321,18 +321,21 @@ test('nối từ: kiểm tra từ điển và số chữ theo luật phòng', as
   const D = (await import('../public/game/noitu.js')).__dict();
   const used = new Set();
   assert.equal(checkWord('điên khùng', 'điên', used, 2, D), null);
-  assert.equal(checkWord('khùng điên', 'khùng', used, 2, D), null);   // luật thường: đúng chính tả là được
-  assert.ok(checkWord('khùng điên', 'khùng', used, 2, D, true));      // luật chặt: phải có trong từ điển
-  assert.ok(checkWord('sóc xyzq', 'sóc', used, 2, D));                // sai chính tả
-  assert.equal(checkWord('sóc con', 'sóc', used, 2, D), null);
-  assert.equal(checkWord('sóc bay', 'sóc', used, 2, D), null);
+  assert.equal(checkWord('khùng điên', 'khùng', used, 2, D, false), null);   // luật thoáng: đúng chính tả là được
+  assert.ok(checkWord('khùng điên', 'khùng', used, 2, D, true));      // mặc định: phải có trong từ điển
+  assert.ok(checkWord('giặc đồ', 'giặc', used, 2, D, true));          // giặc đồ ≠ giặt đồ
+  assert.ok(checkWord('đẽ con', 'đẽ', used, 2, D, true));
+  assert.ok(checkWord('hước hát', 'hước', used, 2, D, true));
+  assert.equal(checkWord('sóc trăng', 'sóc', used, 2, D, true), null);
+  assert.ok(checkWord('sóc xyzq', 'sóc', used, 2, D, false));                // sai chính tả
+  assert.equal(checkWord('sóc con', 'sóc', used, 2, D, false), null);
   assert.ok(checkWord('điên khùng khùng', 'điên', used, 2, D));       // sai số chữ
   assert.equal(checkWord('hồn lìa khỏi xác', 'hồn', used, 4, D), null);
   assert.ok(checkWord('hồn lìa khỏi xác', 'hồn', used, 3, D));
   assert.equal(checkWord('hồn lìa khỏi xác', 'hồn', used, 0, D), null);
   assert.equal(canon('hoà bình'), canon('hòa bình'));
-  assert.equal(checkWord('hoả hoạn', 'hỏa', used, 2, D), null);     // kiểu bỏ dấu cũ/mới đều được
-  assert.equal(checkWord('hỏa tốc', 'hoả', used, 2, D), null);
+  assert.equal(checkWord('hoả hoạn', 'hỏa', used, 2, D, true), null);     // kiểu bỏ dấu cũ/mới đều được
+  assert.equal(checkWord('hỏa tốc', 'hoả', used, 2, D, true), null);
 });
 for (const len of [3, 4, 0]) {
   test(`nối từ: bot chơi luật ${len || 'tự do'} chữ`, async () => {
@@ -632,4 +635,26 @@ test('xidach: khôi phục phòng lưu từ bản cũ (thiếu settled) không l
   const r2 = XiDachRoom.restore(snap, hooks());
   assert.doesNotThrow(() => r2.viewFor('a'));
   r2.destroy();
+});
+
+test('nối từ: từ lạ được cả phòng bỏ phiếu duyệt', async () => {
+  await loadDict();
+  const r = new NoiTuRoom({ code: 'V', name: 'v', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.join({ id: 'b', name: 'B', avatar: '🐶' });
+  assert.equal(r.start('a'), null); r.destroy();
+  const g = r.g; const seat = g.turn;
+  g.need = 'giặt';
+  assert.equal(r.action(seat, { a: 'word', text: 'giặt đồ' }), null);
+  assert.equal(r.g.phase, 'vote');
+  const other = r.seats.findIndex((p, k) => p && k !== seat);
+  r.action(other, { a: 'vote', ok: true });
+  assert.equal(r.g.phase, 'turn');
+  assert.ok(r.g.used.includes('giat do'));
+  // bị bác -> mất mạng
+  const s2 = r.g.turn; r.g.need = 'giặc';
+  assert.equal(r.action(s2, { a: 'word', text: 'giặc đồ' }), null);
+  const o2 = r.seats.findIndex((p, k) => p && k !== s2);
+  r.action(o2, { a: 'vote', ok: false });
+  assert.equal(r.g.lives[s2], 2);
+  r.destroy();
 });

@@ -35,9 +35,13 @@ function build(board, ctx) {
   const paint = () => { rd.textContent = ctx.store.get('ntRead', true) ? '🗣️ Đọc: bật' : '🔇 Đọc: tắt'; };
   rd.onclick = () => { ctx.store.set('ntRead', !ctx.store.get('ntRead', true)); paint(); ctx.sfx.pop(); };
   paint();
-  box.append(form, give);
+  const vote = document.createElement('div');
+  vote.className = 'nt-vote hidden';
+  vote.innerHTML = '<div class="nt-vq"></div><div class="nt-vb"><button class="btn pink" data-ok="1">👍 Đúng</button><button class="btn soft" data-ok="0">👎 Sai chính tả</button></div>';
+  vote.querySelectorAll('button').forEach((b) => { b.onclick = () => { ctx.sfx.pop(); ctx.socket.emit('act', { a: 'vote', ok: b.dataset.ok === '1' }); }; });
+  box.append(vote, form, give);
   return {
-    board, box, form, input, give,
+    board, box, form, input, give, vote,
     players: board.querySelector('.nt-players'), count: board.querySelector('.nt-count'), need: board.querySelector('.nt-need b'),
     last: board.querySelector('.nt-last'), log: board.querySelector('.nt-log'), time: board.querySelector('.nt-time'),
   };
@@ -70,7 +74,7 @@ export function render(s, prev, ctx) {
   ui.input.placeholder = nt.len ? `Gõ từ ${nt.len} chữ…` : 'Gõ từ 2–4 chữ…';
   ui.need.textContent = nt.need.toUpperCase();
   ui.last.textContent = nt.last ? `Từ trước: ${nt.last}` : '';
-  ui.time.classList.toggle('hidden', nt.phase !== 'turn');
+  ui.time.classList.toggle('hidden', nt.phase !== 'turn' && !nt.vote);
 
   // Lịch sử từ gần nhất
   ui.log.innerHTML = '';
@@ -83,6 +87,10 @@ export function render(s, prev, ctx) {
   });
 
   const myTurn = s.state === 'playing' && nt.phase === 'turn' && nt.turn === me;
+  const nv = nt.vote;
+  const canVote = !!nv && me >= 0 && nv.voters.includes(me) && nv.mine == null;
+  ui.vote.classList.toggle('hidden', !canVote);
+  if (nv) ui.vote.querySelector('.nt-vq').textContent = `${s.seats[nv.seat] ? s.seats[nv.seat].name : 'Bạn ấy'} gõ “${nv.text}” — có đúng không?`;
   ui.form.classList.toggle('hidden', !myTurn);
   ui.give.classList.toggle('hidden', !(s.state === 'playing' && nt.phase === 'turn' && (myTurn || isHost)));
   ui.give.querySelector('.host-only').classList.toggle('hidden', !isHost);
@@ -90,6 +98,10 @@ export function render(s, prev, ctx) {
   if (myTurn) setTimeout(() => ui && ui.input.focus({ preventScroll: true }), 50);
 
   if (s.state !== 'playing') return ctx.banner('', false);
+  if (nv) {
+    if (nv.seat === me) return ctx.banner(`⏳ Đang chờ cả phòng duyệt “${nv.text}”…`, true);
+    return ctx.banner(canVote ? `🗳️ Bình chọn: “${nv.text}” có đúng không?` : '✅ Đã chọn, chờ mọi người…', canVote, true);
+  }
   if (nt.phase === 'done') return ctx.banner(`🏆 ${s.seats[nt.winner] ? s.seats[nt.winner].name : 'Ai đó'} thắng! Còn nguyên mạng`, true);
   if (myTurn) ctx.banner(`✨ Tới lượt bạn! Từ bắt đầu bằng "${nt.need}"`, true, true);
   else if (me >= 0 && nt.out.includes(me)) ctx.banner('💀 Bạn hết mạng rồi, ngồi xem nha', false);
@@ -116,5 +128,7 @@ export function onEvent(ev, ctx) {
     ctx.toast(`${ctx.nameOf(ev.seat)} ${ev.reason} · còn ${ev.lives} mạng`);
     if (ev.seat === ctx.mySeat()) ctx.sfx.thunder(0.6);
   }
+  if (ev.what === 'vote') ctx.toast(`🗳️ ${ctx.nameOf(ev.seat)} gõ từ lạ: “${ev.text}” — cả phòng duyệt nha`);
+  if (ev.what === 'voted') ctx.toast(ev.ok ? `✅ “${ev.text}” được duyệt (${ev.yes}–${ev.no})` : `🚫 “${ev.text}” bị bác (${ev.yes}–${ev.no})`);
   if (ev.what === 'out') { ctx.bigText(`💀 ${ctx.nameOf(ev.seat)} hết mạng!`, false); }
 }

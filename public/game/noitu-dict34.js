@@ -19753,3 +19753,113 @@ zuoih
 ỳ
 ỷ
 `;
+// Tên riêng (tỉnh thành, nước), lời chào và vài cụm quen thuộc mà từ điển chuẩn không có
+export const EXTRA = `
+sóc trăng
+bạc liêu
+cà mau
+cần thơ
+hậu giang
+kiên giang
+an giang
+đồng tháp
+tiền giang
+bến tre
+trà vinh
+vĩnh long
+long an
+tây ninh
+bình dương
+bình phước
+đồng nai
+bà rịa
+vũng tàu
+hồ chí minh
+sài gòn
+hà nội
+hải phòng
+đà nẵng
+quảng nam
+quảng ngãi
+quảng bình
+quảng trị
+quảng ninh
+bình định
+phú yên
+khánh hòa
+nha trang
+ninh thuận
+bình thuận
+lâm đồng
+đà lạt
+đắk lắk
+đắk nông
+gia lai
+kon tum
+nghệ an
+hà tĩnh
+thanh hóa
+ninh bình
+nam định
+thái bình
+hà nam
+hưng yên
+hải dương
+bắc ninh
+bắc giang
+thái nguyên
+bắc kạn
+cao bằng
+lạng sơn
+hà giang
+tuyên quang
+yên bái
+lào cai
+sơn la
+điện biên
+lai châu
+hòa bình
+phú thọ
+vĩnh phúc
+phú quốc
+côn đảo
+hội an
+hạ long
+vịnh hạ long
+sa pa
+mũi né
+biên hòa
+thừa thiên huế
+việt nam
+trung quốc
+nhật bản
+hàn quốc
+thái lan
+cam pu chia
+xin chào
+xin lỗi
+cảm ơn
+tạm biệt
+chúc mừng
+chào mừng
+chào bạn
+năm mới
+tết nguyên đán
+sóc con
+sóc bay
+sóc nâu
+sóc nhỏ
+chó con
+mèo con
+gà con
+vịt con
+heo con
+bò con
+cá con
+chim con
+thỏ con
+voi con
+hổ con
+gấu con
+khỉ con
+`;
