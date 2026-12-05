@@ -1,5 +1,6 @@
 // Giao diện 🔤 Nối Từ: chữ cần nối to giữa bàn, mạng từng người, lịch sử từ, ô gõ từ.
 import { avaHTML } from '../ava.js';
+import { speak } from '../voice.js';
 
 let ui = null;
 
@@ -8,7 +9,7 @@ export function reset() { ui = null; }
 function build(board, ctx) {
   board.innerHTML = `
     <div class="db-players nt-players"></div>
-    <div class="nt-head"><span class="nt-count"></span><span class="nt-time"><span class="nt-left"></span>s</span></div>
+    <div class="nt-head"><span class="nt-count"></span><button class="nt-read" type="button" title="Đọc từ lên"></button><span class="nt-time"><span class="nt-left"></span>s</span></div>
     <div class="nt-need"><small>Bắt đầu bằng</small><b></b></div>
     <div class="nt-last"></div>
     <div class="nt-log"></div>`;
@@ -30,6 +31,10 @@ function build(board, ctx) {
   give.className = 'db-chips nt-btns';
   give.innerHTML = '<button class="btn soft" data-a="giveup">🏳️ Bỏ cuộc</button><button class="btn soft host-only" data-a="stop">⏹ Kết thúc</button>';
   give.querySelectorAll('button').forEach((b) => { b.onclick = () => { ctx.sfx.pop(); ctx.socket.emit('act', { a: b.dataset.a }); }; });
+  const rd = board.querySelector('.nt-read');
+  const paint = () => { rd.textContent = ctx.store.get('ntRead', true) ? '🗣️ Đọc: bật' : '🔇 Đọc: tắt'; };
+  rd.onclick = () => { ctx.store.set('ntRead', !ctx.store.get('ntRead', true)); paint(); ctx.sfx.pop(); };
+  paint();
   box.append(form, give);
   return {
     board, box, form, input, give,
@@ -105,7 +110,7 @@ export function tick(s, ctx) {
 
 export function onEvent(ev, ctx) {
   if (ev.kind !== 'nt') return;
-  if (ev.what === 'ok') { ctx.sfx.select(); }
+  if (ev.what === 'ok') { ctx.sfx.select(); if (ctx.store.get('ntRead', true)) speak(ev.text); }
   if (ev.what === 'lose') {
     ctx.sfx.pass();
     ctx.toast(`${ctx.nameOf(ev.seat)} ${ev.reason} · còn ${ev.lives} mạng`);

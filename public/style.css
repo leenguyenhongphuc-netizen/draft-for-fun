@@ -1878,3 +1878,4 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
   .dm-bar .dm-acts .btn { font-size: 16px; padding: 10px 16px; }
   #board.domino .dm-p { font-size: 14px; }
 }
+.nt-read { border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-weight: 800; font-size: 13px; background: #fff; color: #5b3d8a; box-shadow: var(--shadow); cursor: pointer; }
