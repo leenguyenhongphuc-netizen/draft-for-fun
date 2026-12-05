@@ -512,6 +512,34 @@ function nextEntrance() {
   setTimeout(nextEntrance, 2300);
 }
 
+function renderRoster(s, isHost, max) {
+  const r = $('#waitRoster');
+  if (!r) return;
+  r.innerHTML = '';
+  for (let i = 0; i < max; i++) {
+    const p = s.seats[i];
+    const c = document.createElement('div');
+    if (!p && max > 6 && i !== s.seats.findIndex((x) => !x)) continue; // phòng đông: chỉ hiện 1 ô thêm bot
+    if (!p) {
+      c.className = 'wr empty';
+      c.innerHTML = '<div class="wr-ava">＋</div><div class="wr-nm"></div>';
+      c.querySelector('.wr-nm').textContent = isHost ? 'Thêm bot' : 'Trống';
+      if (isHost) { c.classList.add('click'); c.onclick = () => socket.emit('addBot', { seat: i }); }
+    } else {
+      c.className = 'wr' + (p.id === playerId ? ' me' : '') + (p.connected === false ? ' off' : '');
+      c.innerHTML = `<div class="wr-ava">${p.isBot ? '🤖' : avaHTML(p.avatar, p.acc)}</div><div class="wr-nm"></div>${p.id === s.hostId ? '<span class="wr-host">👑</span>' : ''}`;
+      c.querySelector('.wr-nm').textContent = p.name + (p.id === playerId ? ' (bạn)' : '');
+      if (isHost && p.id !== playerId) {
+        const k = document.createElement('button');
+        k.className = 'wr-kick'; k.textContent = '✕'; k.title = 'Mời ra';
+        k.onclick = (e) => { e.stopPropagation(); socket.emit('removeSeat', { seat: i }); };
+        c.appendChild(k);
+      }
+    }
+    r.appendChild(c);
+  }
+}
+
 function renderSeats() {
   const s = state;
   const wrap = $('#seats');
@@ -819,11 +847,12 @@ function renderControls() {
     const solo = { loto: 1, spin: 1, duoihinh: 1, duathu: 1, noitu: 1 }[s.game] || 2;
     $('#waitTitle').textContent = s.state === 'ended' ? 'Làm thêm ván nữa không? 🃏' : isLoto ? `🎪 Sân khấu lô tô (${count}/${max} khán giả)` : count < 2 ? 'Đang chờ người chơi…' : `Đã có ${count}/${max} người 🎈`;
     $('#waitSub').textContent = isLoto ? (isHost ? 'Bấm mở sân khấu là xổ liên tục, ai vào cũng mua vé được!' : 'Chờ chủ phòng 👑 mở sân khấu nha…') : isHost ? (count < max ? 'Gửi mã phòng cho bạn bè hoặc thêm bot nhé!' : 'Đủ người rồi, bắt đầu thôi!') : 'Chờ chủ phòng 👑 bắt đầu nha…';
+    renderRoster(s, isHost, max);
     renderRuleChips();
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#addBotBtn').classList.toggle('hidden', !isHost || count >= max);
     $('#startBtn').disabled = count < solo;
-    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'snake' ? 'Thả rắn! 🐍' : s.game === 'hippo' ? 'Xuất phát! 🐷' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : 'Bắt đầu 🃏';
+    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'snake' ? 'Thả rắn! 🐍' : s.game === 'hippo' ? 'Xuất phát! 🐷' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : s.game === 'chess' ? 'Bắt đầu ♟️' : s.game === 'xiangqi' ? 'Bắt đầu 🀄' : s.game === 'caro' ? 'Bắt đầu ⭕' : 'Bắt đầu 🃏';
   }
 }
 
@@ -1508,7 +1537,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-0644';
+const APP_VERSION = '20261205-0705';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
