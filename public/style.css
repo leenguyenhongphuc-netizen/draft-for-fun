@@ -1866,3 +1866,15 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
 #board.chess[data-cp="cp-sakura"] { --pw0: #fff5f9; --pw1: #ffc4d8; --pw2: #e07a9f; --pb0: #9a7bd0; --pb1: #5d3f93; --pb2: #2b1757; }
 #board.chess[data-cp="cp-jade"] { --pw0: #f2fff8; --pw1: #9fe3bf; --pw2: #3fa57a; --pb0: #6f7a85; --pb1: #2d343c; --pb2: #0c1014; }
 .ch-theme.hidden { display: none; }
+
+/* Domino: bàn to hơn, dải quân tự xuống hàng, quân to dễ nhìn */
+@media not all and (orientation: landscape) and (max-height: 520px) {
+  #board.domino .dm-table { min-height: min(29dvh, 300px); display: flex; align-items: center; justify-content: center; overflow: hidden auto; padding: 14px 10px; }
+  #board.domino .dm-chain { flex-wrap: wrap; justify-content: center; align-content: center; gap: 7px 5px; min-width: 0; width: 100%; margin: 0; }
+  #board.domino .dm-h { width: 34px; height: 34px; padding: 4px; gap: 2px; }
+  #board.domino .dm-t { border-radius: 11px; }
+  .dm-bar .dm-t.hand .dm-h { width: 42px; height: 42px; padding: 4px; }
+  .dm-bar .dm-hand { gap: 10px 8px; }
+  .dm-bar .dm-acts .btn { font-size: 16px; padding: 10px 16px; }
+  #board.domino .dm-p { font-size: 14px; }
+}
