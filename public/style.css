@@ -1694,48 +1694,6 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
   .tq-card { padding: 8px 12px; } .tq-o { min-height: 40px; padding: 5px 10px; }
 }
 
-/* ===== Cờ Vua v3: bàn gỗ nghiêng 3D, quân Staunton đứng thẳng ===== */
-#board.chess .ch-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-#board.chess .ch-stage { perspective: 950px; perspective-origin: 50% 140%; margin-top: -11%; position: relative; z-index: 3; }
-#board.chess .ch-wrap { --tilt: 20deg; position: relative; aspect-ratio: 1; padding: 6.2%; border-radius: 14px; transform: rotateX(var(--tilt)); transform-origin: 50% 100%; transform-style: preserve-3d;
-  background: repeating-linear-gradient(92deg, rgba(60,30,8,.10) 0 2px, transparent 2px 7px), linear-gradient(145deg, #a8693a, #6f3f1c 60%, #5b3214);
-  box-shadow: inset 0 2px 0 rgba(255,214,160,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 6px 0 #4a2a10, 0 12px 0 #3a200b, 0 26px 30px rgba(50,28,8,.45); }
-#board.chess .ch-grid { position: relative; overflow: visible; border-radius: 0; transform-style: preserve-3d; box-shadow: 0 0 0 2px #3b2210, 0 0 0 4px #d7a766, inset 0 0 6px rgba(0,0,0,.4); }
-#board.chess .ch-files, #board.chess .ch-ranks { position: absolute; display: grid; color: #f6dcaa; font-weight: 800; font-size: clamp(8px, 2.4vw, 12px); text-shadow: 0 1px 0 rgba(0,0,0,.5); pointer-events: none; }
-#board.chess .ch-files { left: 6.2%; right: 6.2%; bottom: 0.6%; height: 5.4%; grid-template-columns: repeat(8, 1fr); }
-#board.chess .ch-ranks { top: 6.2%; bottom: 6.2%; left: 0.6%; width: 5.4%; grid-template-rows: repeat(8, 1fr); }
-#board.chess .ch-files i, #board.chess .ch-ranks i { font-style: normal; display: grid; place-items: center; }
-#board.chess .ch-sq { transform-style: flat; }
-#board.chess .ch-sq.lt { background: repeating-linear-gradient(100deg, rgba(130,85,30,.08) 0 2px, transparent 2px 6px), linear-gradient(135deg, #f6e4bd, #e8cb94); }
-#board.chess .ch-sq.dk { background: repeating-linear-gradient(80deg, rgba(40,15,0,.10) 0 2px, transparent 2px 5px), linear-gradient(135deg, #b9854d, #97663a); }
-#board.chess .ch-sq.sel { background: linear-gradient(135deg, #ffe27a, #ffc93c) !important; }
-#board.chess .ch-sq.occ::before { content: ''; position: absolute; left: 16%; right: 16%; bottom: 9%; height: 16%; border-radius: 50%; background: rgba(35,15,0,.38); filter: blur(2px); }
-#board.chess .pc { position: absolute; left: 4%; right: 4%; bottom: 8%; height: 112%; font-size: 0; transform: scaleY(1.07); transform-origin: 50% 92%; z-index: 2; }
-#board.chess .pcm { display: block; width: 100%; height: 100%; transform-origin: 50% 92%; }
-#board.chess .pcs { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
-#board.chess .pcs .ey { fill: #2b1a0c; stroke: none; } #board.chess .pcs .dt { fill: none; stroke-width: 2.2; stroke-linecap: round; }
-#board.chess .pcs.w .dt { stroke: #8a6538; } #board.chess .pcs.b .dt { stroke: #9a8a8a; } #board.chess .pcs.b .ey { fill: #e8dcdc; }
-#board.chess .ch-sq:has(.mv) { z-index: 6; }
-#board.chess .pc.mv { animation: pcMv var(--dur, .4s) cubic-bezier(.3,.1,.3,1) both; z-index: 5; }
-#board.chess .pc.mv .pcm { animation: pcHop var(--dur, .4s) ease-in-out both; }
-#board.chess .pc.ghost { z-index: 1; animation: pcDie .5s ease-in calc(var(--dur, .4s) - .05s) both; }
-@keyframes pcMv { from { transform: translate(var(--dx), var(--dy)) scaleY(1.07); } to { transform: translate(0, 0) scaleY(1.07); } }
-@keyframes pcHop { 0% { transform: translateY(0) scale(1); } 42% { transform: translateY(-40%) scale(1.14); } 80% { transform: translateY(0) scale(1); } 90% { transform: scale(1.06, .92); } 100% { transform: none; } }
-@keyframes pcDie { 0% { opacity: 1; transform: scaleY(1.07); } 25% { transform: scaleY(1.07) scale(1.15, .7); } 100% { opacity: 0; transform: scaleY(1.07) translate(60%, -70%) rotate(70deg) scale(.5); } }
-#board.chess .cp { display: inline-block; width: 16px; height: 16px; margin-right: -3px; } #board.chess .cp svg { width: 100%; height: 100%; overflow: visible; }
-#board.chess .ch-promo button .pcs { width: 82%; height: 82%; }
-#board.chess .ch-promo { transform: translateZ(2px); }
-@media (orientation: landscape) and (max-height: 520px) {
-  body[data-scene="caro"] #board.chess { --bw: calc(100dvh - 104px); }
-  #board.chess .ch-stage { grid-area: wrap; width: var(--bw); margin-top: 0; }
-  #board.chess .ch-wrap { width: 100%; height: var(--bw); --tilt: 14deg; }
-}
-#board.chess .pc, #board.chess .pc * { pointer-events: none; }
-/* Mặt bàn nghiêng 3D: nâng lưới ô lên khỏi khung gỗ để chạm trúng ô (không bị khung nuốt chạm) */
-#board.chess .ch-grid { transform: translateZ(3px); }
-#board.chess .ch-fx { transform: translateZ(26px); }
-#board.chess .ch-promo { transform: translateZ(40px); }
-
 /* ===== Cửa hàng: điểm danh, nhiệm vụ, skin ===== */
 .pill.dot, #shopBtn.dot { position: relative; }
 .pill.dot::after, #shopBtn.dot::after { content: attr(data-n); position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ff3d5a; color: #fff; font-size: 11px; font-weight: 900; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
@@ -1753,22 +1711,7 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
 .qt small { font-size: 11px; color: var(--ink-soft); } .qrow .btn { flex: none; padding: 8px 12px; font-size: 13px; }
 
 /* Skin bàn cờ vua */
-#board.chess[data-cb="cb-marble"] .ch-sq.lt { background: linear-gradient(135deg, #f7f7fa, #dfe2ea); }
-#board.chess[data-cb="cb-marble"] .ch-sq.dk { background: linear-gradient(135deg, #7b8496, #596175); }
-#board.chess[data-cb="cb-marble"] .ch-wrap { background: linear-gradient(145deg, #3a4152, #232836); }
-#board.chess[data-cb="cb-candy"] .ch-sq.lt { background: linear-gradient(135deg, #fff4f8, #ffe0ea); }
-#board.chess[data-cb="cb-candy"] .ch-sq.dk { background: linear-gradient(135deg, #ff9fbc, #f27a9e); }
-#board.chess[data-cb="cb-candy"] .ch-wrap { background: linear-gradient(145deg, #ffc2d6, #f58bb0); }
-#board.chess[data-cb="cb-jade"] .ch-sq.lt { background: linear-gradient(135deg, #f2fbef, #d9efd4); }
-#board.chess[data-cb="cb-jade"] .ch-sq.dk { background: linear-gradient(135deg, #5fae8a, #3f8f6c); }
-#board.chess[data-cb="cb-jade"] .ch-wrap { background: linear-gradient(145deg, #2f6e55, #1d4c3a); }
-#board.chess[data-cb="cb-neon"] .ch-sq.lt { background: linear-gradient(135deg, #2a2f63, #232754); box-shadow: inset 0 0 0 1px rgba(90,220,255,.25); }
-#board.chess[data-cb="cb-neon"] .ch-sq.dk { background: linear-gradient(135deg, #14173a, #0e1030); box-shadow: inset 0 0 0 1px rgba(255,90,200,.22); }
-#board.chess[data-cb="cb-neon"] .ch-wrap { background: linear-gradient(145deg, #1b1e4a, #0a0b22); box-shadow: 0 0 22px rgba(80,200,255,.55), 0 12px 0 #05061a, 0 26px 30px rgba(0,0,0,.5); }
 /* Skin quân cờ vua */
-#board.chess[data-cp="cp-gold"] { --pw0: #fff6c9; --pw1: #f3c84a; --pw2: #a87408; --pb0: #e3e7ee; --pb1: #98a0ad; --pb2: #4a515c; }
-#board.chess[data-cp="cp-sakura"] { --pw0: #fff5f9; --pw1: #ffc4d8; --pw2: #e07a9f; --pb0: #9a7bd0; --pb1: #5d3f93; --pb2: #2b1757; }
-#board.chess[data-cp="cp-jade"] { --pw0: #f2fff8; --pw1: #9fe3bf; --pw2: #3fa57a; --pb0: #6f7a85; --pb1: #2d343c; --pb2: #0c1014; }
 /* Skin Ô Ăn Quan */
 #board.oanquan[data-oq="oq-stone"] .oq-wrap { background: linear-gradient(180deg, #a9afb8, #7c838e); border-color: #4e545e; }
 #board.oanquan[data-oq="oq-stone"] .oq-c { background: radial-gradient(circle at 50% 40%, #e3e6ea, #bfc4cc); }
