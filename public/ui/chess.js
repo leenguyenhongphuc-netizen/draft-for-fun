@@ -1,6 +1,7 @@
 // Giao diện ♟️ Cờ Vua: bàn 8×8 màu kẹo, chạm quân để thấy các ô đi được, chạm ô đích để đi.
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { burst, shake, banner, setClock, skinOf } from './boardfx.js';
 // Quân cờ vẽ bằng SVG (kiểu Staunton): trắng = ngà, đen = mun. Gradient dùng chung khai báo 1 lần trong bàn.
 const PATHS = {
@@ -131,6 +132,7 @@ export function render(s, prev, ctx) {
     const caps = (ch.cap[k] || []).map((x) => `<span class="cp">${pieceSvg(x.toUpperCase(), white(x))}</span>`).join('');
     d.innerHTML = p ? `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="caps">${caps}</span>${s.clock ? `<span class="clk" data-k="${k}"></span>` : ''}` : `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="nm">Chờ người…</span>`;
     if (p) d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
+    if (p) ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
   setClock(s, ui.players);

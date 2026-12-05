@@ -1,4 +1,5 @@
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { rollDice, showDice } from '../dice.js';
 // Giao diện 🐴 Cờ Cá Ngựa: bàn cờ 15×15, xoay để chuồng của mình luôn ở góc dưới trái.
 const COLORS = ['#ff6b81', '#3fc97f', '#ffbf3c', '#4f9dff'];
@@ -138,6 +139,7 @@ export function render(s, prev, ctx) {
     n.style.left = (x / 15) * 100 + '%'; n.style.top = (y / 15) * 100 + '%';
     n.innerHTML = `<span class="ava">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span>`;
     n.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
+    ttlTag(n.querySelector('.nm'), p);
     built.plane.appendChild(n);
   });
   // Ngựa: đi từng ô một

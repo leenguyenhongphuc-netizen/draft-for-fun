@@ -1,6 +1,7 @@
 // Giao diện 🀄 Cờ Tướng: bàn 9×10 có sông, cung, quân tròn chữ Hán. Chạm quân để thấy nước đi, chạm điểm đến để đi.
 // Bên dưới là bên của bạn (quân Đen thì bàn tự quay 180°).
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { burst, shake, banner, setClock } from './boardfx.js';
 const CH = { K: '帥', A: '仕', E: '相', R: '俥', C: '炮', H: '傌', P: '兵', k: '將', a: '士', e: '象', r: '車', c: '砲', h: '馬', p: '卒' };
 let ui = null, cur = null, sel = -1;
@@ -82,6 +83,7 @@ export function render(s, prev, ctx) {
     const caps = (xq.cap[k] || []).map((x) => `<i class="xq-cap ${red(x) ? 'r' : 'b'}">${CH[x]}</i>`).join('');
     d.innerHTML = p ? `<b class="mk">${isR ? '🔴' : '⚫'}</b><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="caps">${caps}</span>${s.clock ? `<span class="clk" data-k="${k}"></span>` : ''}` : `<b class="mk">${isR ? '🔴' : '⚫'}</b><span class="nm">Chờ người…</span>`;
     if (p) d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
+    if (p) ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
   setClock(s, ui.players);

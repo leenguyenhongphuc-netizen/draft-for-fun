@@ -1,5 +1,6 @@
 // Giao diện ⭕ Cờ Caro: bàn giấy ô li, X hồng – O xanh, chạm ô để đánh.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 const N = 15;
 let ui = null;
 
@@ -52,6 +53,7 @@ export function render(s, prev, ctx) {
     const mark = cr.mark[k] === 1 ? '<b class="mk x">✕</b>' : '<b class="mk o">◯</b>';
     d.innerHTML = p ? `${mark}<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span>` : `${mark}<span class="nm">Chờ người…</span>`;
     if (p) d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
+    if (p) ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
   ctx.$('#stageMine').innerHTML = '';

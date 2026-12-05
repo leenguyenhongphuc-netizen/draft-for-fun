@@ -170,6 +170,17 @@ export function titleHTML(k) {
   return t ? `<span class="ttl t-${t.key}"><i>${t.icon}</i><span>${t.name}</span></span>` : '';
 }
 
+/** Gắn danh hiệu (gọn: chỉ biểu tượng, chạm/giữ xem tên) ngay sau tên trong thanh người chơi */
+export function ttlTag(nm, p) {
+  const t = nm && p && p.cos && TITLE(p.cos.title || '');
+  if (!t) return;
+  const b = document.createElement('span');
+  b.className = 'ttl-mini ttl t-' + t.key;
+  b.title = t.name;
+  b.innerHTML = `<i>${t.icon}</i>`;
+  nm.after(b);
+}
+
 /** Giá phòng riêng theo theme (phòng "sang" đắt hơn) */
 export function roomItems(themes) {
   const pricey = { castle: 30000, disco: 20000, space: 25000, gaming: 20000, christmas: 15000, tet: 15000, halloween: 15000, pirate: 20000, dino: 20000 };

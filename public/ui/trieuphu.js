@@ -1,5 +1,6 @@
 // Giao diện 💰 Ai Là Triệu Phú: thẻ câu hỏi, 4 đáp án A-B-C-D, quyền trợ giúp 50:50.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 
 let ui = null;
 const LET = ['A', 'B', 'C', 'D'];
@@ -54,6 +55,7 @@ export function render(s, prev, ctx) {
     const mark = reveal ? (tp.picks && tp.picks[k] != null ? (ok ? '✓ ' : '✗ ') : '– ') : (tp.picked[k] ? '✋ ' : '');
     d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="bt">${mark}${tp.score[p.id] || 0}đ</span>`;
     d.querySelector('.nm').textContent = p.name;
+    ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
 

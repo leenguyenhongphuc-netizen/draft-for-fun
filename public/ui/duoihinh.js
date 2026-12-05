@@ -1,5 +1,6 @@
 // Giao diện 🧩 Đuổi Hình Bắt Chữ: thẻ emoji to, ô chữ gợi ý, ô gõ đáp án.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 
 let ui = null;
 
@@ -54,6 +55,7 @@ export function render(s, prev, ctx) {
     d.className = 'db-p' + (k === me ? ' me' : '') + (dh.got[k] ? ' win' : '');
     d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="bt">${dh.got[k] ? '✓ ' : ''}${dh.score[p.id] || 0}đ</span>`;
     d.querySelector('.nm').textContent = p.name;
+    ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
 

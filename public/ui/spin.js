@@ -1,5 +1,6 @@
 // Giao diện 🎡 Vòng Quay Thử Thách: vòng quay 8 ô, thẻ thử thách, bảng sao.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { SEGMENTS } from '../game/spin.js';
 
 const SEG = 360 / SEGMENTS.length;
@@ -51,6 +52,7 @@ export function render(s, prev, ctx) {
     d.className = 'db-p' + (k === s.turn ? ' dealer' : '') + (k === me ? ' me' : '');
     d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="bt">⭐${sp.stars[p.id] || 0}</span>`;
     d.querySelector('.nm').textContent = p.name;
+    ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
 

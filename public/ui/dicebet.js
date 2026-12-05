@@ -1,6 +1,7 @@
 import { fmtN } from '../fmt.js';
 // Giao diện 🦀 Bầu Cua & 🎲 Tài Xỉu: chiếu đỏ ngày Tết, đĩa + bát lắc, ô đặt cược, chip 1/2/5.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { showDice } from '../dice.js';
 import { BC_FACES, BC_ICON, BC_NAME } from '../game/dicebet.js';
 
@@ -46,6 +47,7 @@ export function render(s, prev, ctx) {
     const res = s.state === 'ended' && s.results ? s.results.find((r) => r.seat === k) : null;
     d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="bt">${k === db.dealer ? '🎩 Cái' : res ? (res.delta > 0 ? '+' : '') + fmtN(res.delta) : db.players[k].bet ? '🪙' + db.players[k].bet : '…'}</span>`;
     d.querySelector('.nm').textContent = p.name;
+    ttlTag(d.querySelector('.nm'), p);
     if (res) d.classList.add(res.delta > 0 ? 'win' : res.delta < 0 ? 'lose' : 'even');
     ui.players.appendChild(d);
   });

@@ -1,6 +1,7 @@
 // Giao diện 🥣 Ô Ăn Quan: bàn 2 hàng × 5 ô dân + 2 ô quan. Bên mình luôn ở hàng dưới.
 // Chạm ô dân của mình → chọn chiều rải (◀ trái / phải ▶). Nước đi được diễn hoạt từng viên.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { skinOf } from './boardfx.js';
 
 let ui = null, cur = null, sel = -1, anim = null, timer = null, curCtx = null;
@@ -105,6 +106,7 @@ export function render(s, prev, ctx) {
     d.className = 'cr-p ch-p' + (s.turn === k ? ' active' : '') + (k === s.mySeat ? ' me' : '');
     d.innerHTML = p ? `<b class="mk">🥣</b><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="clk run">🍚 ${v.sc[k]}</span>` : '<b class="mk">🥣</b><span class="nm">Chờ người…</span>';
     if (p) d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
+    if (p) ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
   ui.info.textContent = s.state === 'playing' ? `Nước thứ ${oq.count + 1}` : 'Hết ván';

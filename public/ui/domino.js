@@ -1,5 +1,6 @@
 // Giao diện 🁣 Domino: dải quân đã nối (cuộn ngang), tay bài, chọn quân rồi chọn đầu trái/phải.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { skinOf } from './boardfx.js';
 
 let ui = null, sel = -1;
@@ -62,6 +63,7 @@ export function render(s, prev, ctx) {
     d.className = 'dm-p' + (s.turn === k && s.state === 'playing' ? ' active' : '') + (k === me ? ' me' : '');
     d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="bt">🁣 ${p.cardCount}</span>`;
     d.querySelector('.nm').textContent = p.name + (k === me ? ' (bạn)' : '');
+    ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
 

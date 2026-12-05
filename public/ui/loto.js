@@ -2,6 +2,7 @@
 // sân khấu (màn nhung, MC, lồng cầu) ở trên, khán giả ngồi ghế ở giữa, vé của mình ở khay dưới cùng.
 // Chỉ dựng DOM một lần rồi cập nhật từng phần -> không giật khi đang vuốt xem vé.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { speak } from '../voice.js';
 import { openVoicePicker } from '../voice-ui.js';
 
@@ -102,6 +103,7 @@ export function render(s, prev, ctx) {
       const n = lt.counts[k] || 0;
       d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="chair"></span><span class="nm"></span>${n ? `<span class="tk">🎫${n}</span>` : ''}`;
       d.querySelector('.nm').textContent = (p.isBot ? '🤖' : '') + p.name;
+      ttlTag(d.querySelector('.nm'), p);
       ui.audience.appendChild(d);
     });
   }

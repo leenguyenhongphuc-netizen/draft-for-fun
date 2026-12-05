@@ -1,5 +1,6 @@
 // Giao diện 🔤 Nối Từ: chữ cần nối to giữa bàn, mạng từng người, lịch sử từ, ô gõ từ.
 import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
 import { speak } from '../voice.js';
 
 let ui = null;
@@ -67,6 +68,7 @@ export function render(s, prev, ctx) {
     d.className = 'db-p' + (k === me ? ' me' : '') + (k === nt.turn && nt.phase === 'turn' ? ' dealer' : '') + (out ? ' lose' : '');
     d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="bt">${out ? '💀' : hearts(nt.lives[k])}</span>`;
     d.querySelector('.nm').textContent = p.name;
+    ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });
 

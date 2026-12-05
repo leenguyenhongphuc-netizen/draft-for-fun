@@ -1883,3 +1883,6 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
 .nt-vote.hidden { display: none; }
 .nt-vq { background: #fff; color: #5b3d8a; font-weight: 800; border-radius: 16px; padding: 8px 14px; text-align: center; box-shadow: var(--shadow); }
 .nt-vb { display: flex; gap: 10px; }
+/* Danh hiệu gọn trong thanh người chơi của các game */
+.ttl-mini { flex: none; display: inline-flex; padding: 0 3px; font-size: 12px; line-height: 1.3; vertical-align: middle; margin-left: 2px; }
+.ludo-name .ttl-mini { display: none; }
