@@ -1865,3 +1865,4 @@ body[data-scene="dicebet"] #board.dicebet.trieuphu { top: calc(112px + env(safe-
 #board.chess[data-cp="cp-gold"] { --pw0: #fff6c9; --pw1: #f3c84a; --pw2: #a87408; --pb0: #e3e7ee; --pb1: #98a0ad; --pb2: #4a515c; }
 #board.chess[data-cp="cp-sakura"] { --pw0: #fff5f9; --pw1: #ffc4d8; --pw2: #e07a9f; --pb0: #9a7bd0; --pb1: #5d3f93; --pb2: #2b1757; }
 #board.chess[data-cp="cp-jade"] { --pw0: #f2fff8; --pw1: #9fe3bf; --pw2: #3fa57a; --pb0: #6f7a85; --pb1: #2d343c; --pb2: #0c1014; }
+.ch-theme.hidden { display: none; }

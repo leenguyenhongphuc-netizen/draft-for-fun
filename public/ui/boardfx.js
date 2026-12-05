@@ -67,5 +67,5 @@ export function setClock(s, root) {
 
 /** Skin đang dùng của mình (cửa hàng › Skin game) — chỉ đổi giao diện trên máy mình */
 export function skinOf(ctx, slot) {
-  try { const d = ctx.store.get('shop', { eq: {} }); return (d.eq && d.eq[slot]) || ''; } catch { return ''; }
+  try { const c = ctx.hostCos ? ctx.hostCos() : {}; return c[slot] || ''; } catch { return ''; }
 }

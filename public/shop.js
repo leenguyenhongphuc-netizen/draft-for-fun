@@ -182,6 +182,8 @@ export function cleanCos(c = {}) {
   if (ITEM['back:' + c.back]) out.back = c.back;
   if (ITEM['title:' + c.title]) out.title = c.title;
   if (ITEM['win:' + c.win]) out.win = c.win;
+  for (const sl of SKIN_SLOTS) if (ITEM['skin:' + c[sl.id]]) out[sl.id] = c[sl.id];
+  if (typeof c.chth === 'string' && /^[a-z]{0,12}$/.test(c.chth)) out.chth = c.chth;
   if (typeof c.room === 'string' && /^[a-z]{2,16}$/.test(c.room)) out.room = c.room;
   return out;
 }

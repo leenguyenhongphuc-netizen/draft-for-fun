@@ -103,15 +103,18 @@ export function render(s, prev, ctx) {
   cur = s; curCtx = ctx;
   if (!ch) { board.className = 'hidden'; board.innerHTML = ''; ui = null; ctx.banner('', false); return; }
   board.className = 'chess';
-  board.dataset.th = ctx.store.get('chth', '');
+  board.dataset.th = (ctx.hostCos() || {}).chth || '';
   board.dataset.cb = skinOf(ctx, 'chessboard'); board.dataset.cp = skinOf(ctx, 'chesspieces');
   if (!ui || !board.contains(ui.grid)) ui = build(board, ctx);
   const tb = board.querySelector('.ch-theme');
+  if (tb) tb.classList.toggle('hidden', !ctx.isHost());
   if (tb && !tb.onclick) tb.onclick = () => {
     const i = THEMES.findIndex((t) => t[0] === board.dataset.th);
     const n = THEMES[(i + 1) % THEMES.length];
-    ctx.store.set('chth', n[0]); board.dataset.th = n[0];
-    ctx.sfx.select(); ctx.toast('🎨 ' + n[1]);
+    const d = ctx.store.get('shop', { eq: {} }); d.eq = d.eq || {}; d.eq.chth = n[0];
+    ctx.store.set('shop', d);
+    board.dataset.th = n[0]; ctx.sfx.select(); ctx.toast('🎨 ' + n[1] + ' (cả phòng cùng thấy)');
+    ctx.syncProfile();
   };
   if (!prev || !prev.ch || prev.ch.n !== ch.n || (prev.ch.n === 0 && ch.n === 0 && prev.state !== s.state)) { sel = -1; promo = null; }
   if (s.state !== 'playing') { sel = -1; promo = null; }

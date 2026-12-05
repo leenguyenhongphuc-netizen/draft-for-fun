@@ -128,7 +128,7 @@ socket.on('welcome', ({ coins }) => {
 });
 socket.on('rooms', renderRooms);
 socket.on('toast', toast);
-socket.on('left', () => { setTimeout(() => socket.emit('coins'), 300); state = null; curGame = null; resetStage(); showLobby(); history.replaceState(null, '', pageUrl()); });
+socket.on('left', () => { document.body.dataset.back = equipped(store).back || ''; setTimeout(() => socket.emit('coins'), 300); state = null; curGame = null; resetStage(); showLobby(); history.replaceState(null, '', pageUrl()); });
 // Lỗi bất ngờ: hiện ra cho dễ chụp màn hình báo lại
 const showErr = (m) => { try { toast('⚠️ Lỗi: ' + String(m).slice(0, 140)); } catch { /* */ } };
 window.addEventListener('error', (e) => showErr(`${e.message} @${(e.filename || '').split('/').pop()}:${e.lineno}`));
@@ -469,7 +469,14 @@ function cardEl(id) {
 // ---------- Trạng thái phòng ----------
 const relPos = (seat) => (state.mySeat < 0 ? seat % 4 : (((seat - state.mySeat) % 4) + 4) % 4);
 
+// Đồ của chủ phòng áp dụng cho cả phòng (mặt bài, bàn cờ, skin game…)
+function hostCos() {
+  const s = state; if (!s) return equipped(store);
+  const h = s.seats.find((x) => x && x.id === s.hostId);
+  return (h && h.cos) || {};
+}
 function onState(prev, s) {
+  document.body.dataset.back = hostCos().back || '';
   $('#roomTitle').textContent = s.name;
   $('#roomCode').textContent = s.code;
   const gameKey = s.game || 'tienlen';
@@ -1435,6 +1442,9 @@ const uiCtx = {
   sysChat: (t) => sysChat(t), bubble: (s, t) => bubble(s, t),
   get socket() { return socket; },
   nameOf: (seat) => nameOf(seat),
+  hostCos: () => hostCos(),
+  isHost: () => !!state && state.hostId === playerId,
+  syncProfile: () => syncProfile(),
   mySeat: () => (state ? state.mySeat : -1),
   store,
   hopSeat: (seat, p) => { if (state) scene3d.hop(relPos(seat), p); },
@@ -1575,7 +1585,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-1252';
+const APP_VERSION = '20261205-1328';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
