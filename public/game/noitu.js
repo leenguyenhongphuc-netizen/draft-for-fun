@@ -1,7 +1,7 @@
 // 🔤 NỐI TỪ — mỗi người lần lượt nói một từ, chữ đầu của từ mới phải trùng chữ cuối của từ trước.
 // - Mỗi người có 3 mạng ❤️. Sai luật, hết giờ (20 giây) hoặc bỏ cuộc thì mất 1 mạng.
 // - Người cuối cùng còn mạng là thắng. Chỉ tính cho vui, không tính xu.
-// - Luật kiểm tra: từ phải CÓ TRONG TỪ ĐIỂN (2/3/4 chữ theo luật phòng), đúng chữ đầu (đúng dấu), không lặp.
+// - Luật kiểm tra: từng chữ phải đúng chính tả tiếng Việt (bật luật chặt thì cả từ phải có trong từ điển), 2/3/4 chữ theo luật phòng, đúng chữ đầu (đúng dấu), không lặp.
 import { BaseRoom } from './base.js';
 import { WORDS } from './noitu-data.js';
 
@@ -22,8 +22,11 @@ export function loadDict() {
     const set = new Set();
     const add = (txt) => { for (const w of txt.split('\n')) { const t = w.trim(); if (t) set.add(canon(t)); } };
     add(WORDS.join('\n')); add(m.COMMON); add(m.MORE); add(m34.W3); add(m34.W4);
+    const syl = new Set();
+    for (const w of set) for (const x of w.split(' ')) syl.add(x);
+    for (const x of m34.W1.split('\n')) { const t = x.trim(); if (t) syl.add(canon(t)); }
     DICT = {
-      set,
+      set, syl,
       2: { common: buildIndex(WORDS.join('\n') + '\n' + m.COMMON, new Map()), more: buildIndex(m.MORE, new Map()) },
       3: { common: buildIndex(m34.W3, new Map()), more: new Map() },
       4: { common: buildIndex(m34.W4, new Map()), more: new Map() },
@@ -73,7 +76,7 @@ export const lastSyl = (w) => { const a = syl(w); return a[a.length - 1]; };
 
 /** Kiểm tra một từ người chơi nói. len = 2/3/4 chữ (0 = 2–4 đều được). Trả về lỗi (chuỗi) hoặc null nếu hợp lệ.
  *  Có truyền dict thì từ phải nằm trong từ điển. */
-export function checkWord(text, need, used, len = 0, dict = null) {
+export function checkWord(text, need, used, len = 0, dict = null, strict = false) {
   const t = String(text || '').toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
   if (!t) return 'Gõ một từ đã nha';
   if (t.length > 40) return 'Từ dài quá rồi 😅';
@@ -84,7 +87,11 @@ export function checkWord(text, need, used, len = 0, dict = null) {
   else if (parts.length > 4) return 'Tối đa 4 chữ thôi nha';
   if (exact(parts[0]) !== exact(need)) return `Từ phải bắt đầu bằng "${need}" (đúng dấu) nha`;
   if (used.has(norm(t))) return 'Từ này đã có rồi, nghĩ từ khác nha';
-  if (dict && !dict.set.has(canon(t))) return 'Từ này không có trong từ điển (hoặc sai chính tả) 🤔';
+  if (dict) {
+    const bad = parts.find((x) => !dict.syl.has(canon(x)));
+    if (bad) return `"${bad}" không phải chữ tiếng Việt (sai chính tả) 🤔`;
+    if (strict && !dict.set.has(canon(t))) return 'Từ này không có trong từ điển 🤔 (luật chặt)';
+  }
   return null;
 }
 
@@ -195,7 +202,7 @@ export class NoiTuRoom extends BaseRoom {
       if (g.phase !== 'turn') return 'Ván đã kết thúc';
       if (s !== g.turn) return 'Chưa tới lượt bạn nha ⏳';
       if (!DICT) { loadDict(); return 'Từ điển đang tải, thử lại sau vài giây nha ⏳'; }
-      const err = checkWord(p.text, g.need, this.usedSet(), g.len, DICT);
+      const err = checkWord(p.text, g.need, this.usedSet(), g.len, DICT, !!this.settings.ntStrict);
       if (err) return err;
       const t = String(p.text).toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
       this.accept(s, t);

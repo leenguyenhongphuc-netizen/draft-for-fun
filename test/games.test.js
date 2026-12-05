@@ -321,7 +321,11 @@ test('nối từ: kiểm tra từ điển và số chữ theo luật phòng', as
   const D = (await import('../public/game/noitu.js')).__dict();
   const used = new Set();
   assert.equal(checkWord('điên khùng', 'điên', used, 2, D), null);
-  assert.ok(checkWord('khùng điên', 'khùng', used, 2, D));           // không có trong từ điển
+  assert.equal(checkWord('khùng điên', 'khùng', used, 2, D), null);   // luật thường: đúng chính tả là được
+  assert.ok(checkWord('khùng điên', 'khùng', used, 2, D, true));      // luật chặt: phải có trong từ điển
+  assert.ok(checkWord('sóc xyzq', 'sóc', used, 2, D));                // sai chính tả
+  assert.equal(checkWord('sóc con', 'sóc', used, 2, D), null);
+  assert.equal(checkWord('sóc bay', 'sóc', used, 2, D), null);
   assert.ok(checkWord('điên khùng khùng', 'điên', used, 2, D));       // sai số chữ
   assert.equal(checkWord('hồn lìa khỏi xác', 'hồn', used, 4, D), null);
   assert.ok(checkWord('hồn lìa khỏi xác', 'hồn', used, 3, D));
