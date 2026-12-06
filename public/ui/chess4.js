@@ -12,6 +12,16 @@ const dark = (c) => c; // màu viền đậm đặt bằng CSS
 const piece = (o, k) => `<svg viewBox="0 0 100 100" class="c4-pc" aria-hidden="true"><g fill="${COLORS[o]}" stroke="#2a1a14" stroke-width="3" stroke-linejoin="round">${PATHS[k]}${BASE}</g></svg>`;
 let ui = null, cur = null, sel = -1, animId = 0;
 
+const timeLeft = (s, ctx) => `⏳ ${s.deadline ? Math.max(0, Math.ceil((s.deadline - ctx.now()) / 1000)) : ''}s`;
+
+export function tick(s, ctx) {
+  const el = document.querySelector('.c4-pl .tm.turn');
+  if (!el || !s.c4 || s.state !== 'playing') return;
+  el.textContent = (s.turn === s.mySeat ? 'LƯỢT BẠN ' : '') + timeLeft(s, ctx);
+  const left = s.deadline ? (s.deadline - ctx.now()) / 1000 : 99;
+  el.classList.toggle('hurry', left <= 8);
+}
+
 export function reset() { ui = null; sel = -1; }
 
 // ô hiển thị (dx,dy) <-> ô thật: xoay k bước 90° (k = ghế của mình) để quân mình ở dưới
@@ -92,13 +102,15 @@ export function render(s, prev, ctx) {
     const nm = d.querySelector('.nm');
     nm.textContent = k === s.mySeat ? 'Bạn' : p.name;
     ttlTag(nm, p);
-    if (c4.team && s.mySeat >= 0) {
-      const mate = k !== s.mySeat && k % 2 === s.mySeat % 2;
-      if (mate) d.classList.add('mate');
-      const sub = document.createElement('span'); sub.className = 'tm';
-      sub.textContent = k === s.mySeat ? 'đội bạn' : mate ? 'ĐỒNG ĐỘI 🤝' : 'đối thủ';
-      d.appendChild(sub);
-    }
+    const mate = c4.team && s.mySeat >= 0 && k !== s.mySeat && k % 2 === s.mySeat % 2;
+    if (mate) d.classList.add('mate');
+    const sub = document.createElement('span'); sub.className = 'tm';
+    const turnNow = s.state === 'playing' && s.turn === k && alive;
+    if (!alive) { sub.textContent = '💥 BỊ LOẠI'; sub.classList.add('out'); }
+    else if (c4.checks[k] && s.state === 'playing') { sub.textContent = '⚠️ BỊ CHIẾU!'; sub.classList.add('chk'); }
+    else if (turnNow) { sub.classList.add('turn'); sub.dataset.k = k; sub.textContent = (s.turn === s.mySeat ? 'LƯỢT BẠN ' : '') + timeLeft(s, ctx); }
+    else if (c4.team && s.mySeat >= 0) sub.textContent = k === s.mySeat ? 'đội bạn' : mate ? 'ĐỒNG ĐỘI 🤝' : 'đối thủ';
+    d.appendChild(sub);
     ui.players.appendChild(d);
   });
   // Quân đã ăn của từng người (điểm: tốt 1, mã/tượng 3, xe 5, hậu 9)
@@ -110,7 +122,7 @@ export function render(s, prev, ctx) {
     const list = (c4.caps && c4.caps[k]) || [];
     const pts = list.reduce((a, x) => a + VALS[x[1]], 0);
     const row = document.createElement('div');
-    row.className = 'c4-cap' + (!c4.alive[k] ? ' out' : '');
+    row.className = 'c4-cap pos' + ((k - me + 4) % 4) + (!c4.alive[k] ? ' out' : '');
     row.style.setProperty('--pc', COLORS[k]);
     const icons = [...list].sort((a, b) => VALS[b[1]] - VALS[a[1]]).map((x) => `<i class="c4-mini">${piece(+x[0], x[1])}</i>`).join('');
     row.innerHTML = `<div class="hd"><b class="dt"></b><span class="who"></span><span class="pt">${pts ? '+' + pts : ''}</span></div><div class="ic">${icons || '<em>chưa ăn quân nào</em>'}</div>`;
