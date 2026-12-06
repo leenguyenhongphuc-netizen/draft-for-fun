@@ -8,7 +8,7 @@ const dayNum = (k) => { const [y, m, d] = k.split('-').map(Number); return Math.
 
 const G = {
   cards: ['tienlen', 'xidach', 'baicao', 'poker'],
-  board: ['chess', 'xiangqi', 'caro', 'oanquan', 'bida'],
+  board: ['chess', 'chess4', 'xiangqi', 'caro', 'oanquan', 'bida'],
   quiz: ['duoihinh', 'noitu', 'trieuphu', 'spin', 'keoco'],
   family: ['cangua', 'typhu', 'loto', 'domino'],
   luck: ['baucua', 'taixiu'],

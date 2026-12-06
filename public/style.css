@@ -2036,3 +2036,29 @@ body.spectating #hand, body.spectating #actions, body.spectating #meTag, body.sp
 .spec-bar { width: max-content; }
 body.spectating #game { padding-bottom: 58px; box-sizing: border-box; }
 body.spectating .me-row { display: none !important; }
+
+/* ♟️ Cờ vua 4 người */
+body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc(108px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; --bw: min(96vw, calc(100dvh - 300px), 600px); width: var(--bw); }
+.c4-players { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.c4-pl { display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 999px; padding: 3px 10px 3px 6px; font-weight: 800; box-shadow: var(--shadow); min-width: 0; }
+.c4-pl .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.25); flex: none; }
+.c4-pl .av { font-size: 20px; flex: none; }
+.c4-pl .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.c4-pl.active { box-shadow: 0 0 0 3px var(--yellow), var(--shadow); animation: pulse 1s infinite; }
+.c4-pl.out { opacity: .45; filter: grayscale(.7); }
+.c4-pl.chk { box-shadow: 0 0 0 3px #ff5a5a, var(--shadow); }
+.c4-wrap { position: relative; aspect-ratio: 1; padding: 2.5%; border-radius: 14px; background: linear-gradient(135deg, #c98a52, #a86a3a); box-shadow: 0 2px 0 #8a5528, 0 8px 0 #6e4220, 0 18px 30px rgba(90,60,20,.35); }
+.c4-grid { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(14, 1fr); grid-template-rows: repeat(14, 1fr); }
+.c4-sq { border: 0; padding: 0; position: relative; display: grid; place-items: center; font: inherit; cursor: pointer; touch-action: manipulation; min-width: 0; min-height: 0; }
+.c4-sq.void { visibility: hidden; pointer-events: none; }
+.c4-sq.lt { background: #ffeccc; } .c4-sq.dk { background: #f2a6b9; }
+.c4-sq.last { box-shadow: inset 0 0 0 100px rgba(255, 212, 94, .5); }
+.c4-sq.sel { background: #ffd45e !important; }
+.c4-sq.chk { background: radial-gradient(circle, #ff4d4d 20%, rgba(255,77,77,.3) 75%, transparent 100%), #ffeccc; }
+.c4-sq.dot::after { content: ''; position: absolute; width: 34%; height: 34%; border-radius: 50%; background: rgba(40, 170, 110, .8); }
+.c4-sq.cap::after { content: ''; position: absolute; inset: 4%; border: 3px solid rgba(255, 70, 70, .85); border-radius: 50%; }
+.c4-p { display: block; width: 92%; height: 92%; font-style: normal; position: relative; z-index: 1; filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
+.c4-pc { width: 100%; height: 100%; display: block; }
+.c4-fx { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.c4-foot { display: flex; justify-content: center; margin-top: 8px; }
+.c4-info { background: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 14px; box-shadow: var(--shadow); text-align: center; }

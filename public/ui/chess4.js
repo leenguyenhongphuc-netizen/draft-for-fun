@@ -1,0 +1,126 @@
+// Giao diện ♟️ Cờ Vua 4 người: bàn chữ thập 14×14, bàn tự xoay để quân của bạn luôn ở phía dưới.
+// Chạm quân của mình để thấy ô đi được (chấm xanh / vòng đỏ khi ăn), chạm ô đích để đi.
+import { avaHTML } from '../ava.js';
+import { ttlTag } from '../shop.js';
+import { burst, shake, banner } from './boardfx.js';
+import { PATHS, BASE } from './chess.js';
+
+const N = 14;
+const COLORS = ['#e5484d', '#3b82f6', '#f5b82e', '#2fb36a'];
+const NAMES = ['Đỏ', 'Xanh', 'Vàng', 'Lục'];
+const dark = (c) => c; // màu viền đậm đặt bằng CSS
+const piece = (o, k) => `<svg viewBox="0 0 100 100" class="c4-pc" aria-hidden="true"><g fill="${COLORS[o]}" stroke="#2a1a14" stroke-width="3" stroke-linejoin="round">${PATHS[k]}${BASE}</g></svg>`;
+let ui = null, cur = null, sel = -1, animId = 0;
+
+export function reset() { ui = null; sel = -1; }
+
+// ô hiển thị (dx,dy) <-> ô thật: xoay k bước 90° (k = ghế của mình) để quân mình ở dưới
+const rot = (k, x, y) => { for (let i = 0; i < k; i++) [x, y] = [N - 1 - y, x]; return [x, y]; };
+const mine = () => (cur && cur.mySeat >= 0 ? cur.mySeat : 0);
+const realOf = (dx, dy) => { const [x, y] = rot(mine(), dx, dy); return y * N + x; };
+const dispOf = (i) => { const k = (4 - mine()) % 4; const [x, y] = rot(k, i % N, (i / N) | 0); return y * N + x; };
+const voidCell = (x, y) => (x < 3 || x > 10) && (y < 3 || y > 10);
+
+function build(board, ctx) {
+  board.innerHTML = `<div class="c4-players"></div><div class="c4-wrap"><div class="c4-grid"></div><div class="c4-fx"></div></div><div class="c4-foot"><span class="c4-info"></span></div>`;
+  const grid = board.querySelector('.c4-grid'), cells = [];
+  for (let k = 0; k < N * N; k++) {
+    const x = k % N, y = (k / N) | 0;
+    const c = document.createElement('button');
+    c.className = 'c4-sq' + (voidCell(x, y) ? ' void' : '');
+    c.dataset.k = k; c.tabIndex = -1;
+    grid.appendChild(c); cells.push(c);
+  }
+  grid.addEventListener('click', (e) => {
+    const c = e.target.closest('.c4-sq');
+    if (c && !c.classList.contains('void') && cur && cur.c4) onTap(ctx, +c.dataset.k);
+  });
+  return { board, grid, cells, players: board.querySelector('.c4-players'), info: board.querySelector('.c4-info'), fx: board.querySelector('.c4-fx'), wrap: board.querySelector('.c4-wrap') };
+}
+
+function onTap(ctx, dk) {
+  const s = cur, c4 = s.c4, real = realOf(dk % N, (dk / N) | 0);
+  if (s.state !== 'playing' || s.mySeat < 0) return;
+  if (s.turn !== s.mySeat) { ctx.toast('Chưa tới lượt bạn nha ⏳'); return; }
+  if (sel >= 0 && (c4.moves[sel] || []).includes(real)) { ctx.socket.emit('act', { a: 'move', from: sel, to: real }); sel = -1; draw(); return; }
+  sel = c4.moves[real] ? (sel === real ? -1 : real) : -1;
+  if (sel >= 0) ctx.sfx.select();
+  draw();
+}
+
+function draw() {
+  const s = cur, c4 = s.c4;
+  const targets = sel >= 0 ? c4.moves[sel] || [] : [];
+  const kings = {};
+  c4.cells.forEach((p, i) => { if (p && p[1] === 'K') kings[+p[0]] = i; });
+  ui.cells.forEach((el, dk) => {
+    if (el.classList.contains('void')) return;
+    const real = realOf(dk % N, (dk / N) | 0);
+    const p = c4.cells[real];
+    let cls = 'c4-sq ' + (((real % N) + ((real / N) | 0)) % 2 ? 'dk' : 'lt');
+    if (real === sel) cls += ' sel';
+    if (c4.last && (real === c4.last[0] || real === c4.last[1])) cls += ' last';
+    if (p && p[1] === 'K' && c4.checks[+p[0]]) cls += ' chk';
+    if (targets.includes(real)) cls += p ? ' cap' : ' dot';
+    if (el.className !== cls) el.className = cls;
+    if (el.dataset.p !== (p || '')) { el.dataset.p = p || ''; el.innerHTML = p ? `<i class="c4-p">${piece(+p[0], p[1])}</i>` : ''; }
+  });
+}
+
+export function render(s, prev, ctx) {
+  const board = ctx.$('#board');
+  const c4 = s.c4;
+  cur = s;
+  if (!c4) { board.className = 'hidden'; board.innerHTML = ''; ui = null; ctx.banner('', false); return; }
+  board.className = 'chess4';
+  if (!ui || !board.contains(ui.grid)) ui = build(board, ctx);
+  if (s.state !== 'playing' || !prev || !prev.c4 || prev.c4.n > c4.n) sel = -1;
+  if (sel >= 0 && !c4.moves[sel]) sel = -1;
+  draw();
+  // 4 người chơi (mình đứng đầu)
+  ui.players.innerHTML = '';
+  const me = mine();
+  [0, 1, 2, 3].map((j) => (me + j) % 4).forEach((k) => {
+    const p = s.seats[k];
+    if (!p) return;
+    const alive = c4.alive[k];
+    const d = document.createElement('div');
+    d.className = 'c4-pl' + (s.turn === k && s.state === 'playing' ? ' active' : '') + (k === s.mySeat ? ' me' : '') + (!alive ? ' out' : '') + (c4.checks[k] && alive ? ' chk' : '');
+    d.style.setProperty('--pc', COLORS[k]);
+    d.innerHTML = `<i class="dot"></i><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="st">${alive ? (c4.checks[k] ? '⚠️' : '') : '💥'}</span>`;
+    d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
+    ttlTag(d.querySelector('.nm'), p);
+    ui.players.appendChild(d);
+  });
+  const left = c4.limit - c4.noCap;
+  ui.info.textContent = s.state === 'ended' ? (Array.isArray(s.results) && s.results[0] ? s.results[0].note : '') : (c4.checks[s.mySeat] && s.mySeat >= 0 ? '⚠️ Vua của bạn đang bị đe doạ!' : left <= 30 ? `Nước thứ ${c4.n + 1} · còn ${left} nước không ăn quân là hoà` : `Nước thứ ${c4.n + 1}`);
+  ctx.$('#stageMine').innerHTML = '';
+  if (s.state === 'playing') {
+    const t = s.seats[s.turn];
+    if (s.turn === s.mySeat) ctx.banner(`✨ Tới lượt bạn (quân ${NAMES[s.mySeat]}) · chạm quân rồi chạm ô đích`, true);
+    else ctx.banner(t ? `⏳ ${t.avatar} ${t.name} (${NAMES[s.turn]}) đang nghĩ…` : '', false);
+  } else ctx.banner('', false);
+}
+
+export function onEvent(ev, ctx) {
+  if (ev.kind !== 'c4') return;
+  if (ev.what === 'move' && ui && cur && cur.c4) {
+    const dk = dispOf(ev.to), x = ((dk % N) + 0.5) / N * 100, y = (((dk / N) | 0) + 0.5) / N * 100;
+    setTimeout(() => {
+      if (ev.cap === 'K') { ctx.sfx.knockCap(1.3); setTimeout(() => ctx.sfx.slam(1.2), 120); burst(ui.fx, x, y, 'mate', 1); shake(ui.wrap, true); banner(ui.wrap, 'ĂN VUA!', true); }
+      else if (ev.cap) { ctx.sfx.knockCap(ev.cap === 'Q' ? 1.3 : 1); burst(ui.fx, x, y, 'capture', ev.cap === 'Q' ? 1.5 : 1); shake(ui.wrap, ev.cap === 'Q' || ev.cap === 'R'); }
+      else ctx.sfx.knock(1);
+    }, 60);
+    if (ev.promo) { ctx.toast('👑 Phong Hậu!'); setTimeout(ctx.sfx.coin, 500); }
+    if (ev.out != null) ctx.bigText(`${ctx.nameOf(ev.out)} bị loại! 💥`, true);
+  }
+  if (ev.what === 'start') ctx.toast(`${ctx.nameOf(ev.seat)} đi trước. Mỗi người một màu, ăn Vua ai thì người đó bị loại 👑`);
+  if (ev.what === 'end') {
+    if (ev.timeout) { ctx.bigText('Hết nước ăn quân — tính theo quân còn lại', true); return; }
+    const me = ev.seat === ctx.mySeat();
+    ctx.bigText(me ? 'Bạn thắng! 🎉' : `${ctx.nameOf(ev.seat)} thắng! 🏆`, true);
+    (me ? ctx.sfx.win : ctx.sfx.lose)();
+    if (me) ctx.confetti();
+  }
+}
+void dark;

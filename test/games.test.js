@@ -767,3 +767,52 @@ test('triệu phú: tiền thưởng được đổi ra xu thật cộng vào ng
   assert.equal(got.a, r.g.prize.a / 20000);
   assert.ok(got.a > 0);
 });
+
+import { Chess4Room, initBoard, movesFrom, genAll, valid, idx as c4idx, N as C4N } from '../public/game/chess4.js';
+test('cờ vua 4 người: xếp bàn chữ thập đủ 4 × 16 quân, không quân nào nằm trong góc cụt', () => {
+  const b = initBoard();
+  assert.equal(b.filter(Boolean).length, 64);
+  b.forEach((c, i) => { if (c) assert.ok(valid(i % C4N, (i / C4N) | 0)); });
+  for (let s = 0; s < 4; s++) { assert.equal(b.filter((c) => c && c.o === s && c.k === 'K').length, 1); assert.equal(b.filter((c) => c && c.o === s && c.k === 'P').length, 8); }
+  // mỗi người có 20 nước đầu (16 tốt + 4 nước mã), như cờ vua thường
+  for (let s = 0; s < 4; s++) assert.equal(genAll(b, s).length, 20, 'ghế ' + s);
+  // tốt mỗi bên tiến về phía đối diện
+  const red = b[c4idx(5, 12)]; assert.equal(red.k, 'P');
+  assert.deepEqual(movesFrom(b, c4idx(5, 12)).sort((x, y) => x - y), [c4idx(5, 10), c4idx(5, 11)]);
+  assert.ok(movesFrom(b, c4idx(1, 5)).includes(c4idx(3, 5)), 'tốt xanh đi sang phải');
+});
+test('cờ vua 4 người: 1 người chơi thì tự thêm 3 bot, bot đấu tới khi ván kết thúc và chia điểm cân bằng', () => {
+  const got = {};
+  const h = { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins: (id, d) => { got[id] = (got[id] || 0) + d; } };
+  for (let t = 0; t < 3; t++) {
+    const r = new Chess4Room({ code: 'C', name: 'c', theme: 'candy', isPublic: false, hooks: h });
+    r.join({ id: 'a', name: 'A', avatar: '🐱' });
+    assert.equal(r.start(), null);
+    assert.equal(r.seats.filter(Boolean).length, 4);
+    r.clearTimer('turn'); r.clearTimer('bot');
+    let guard = 0;
+    while (r.state === 'playing' && guard++ < 2000) { r.clearTimer('bot'); r.clearTimer('turn'); r.autoMove(r.g.turn); }
+    assert.equal(r.state, 'ended', 'ván phải kết thúc');
+    assert.equal(r.results.length, 4);
+    assert.equal(Math.round(r.results.reduce((a, x) => a + x.parts, 0)), 0);
+    assert.deepEqual(r.results.map((x) => x.rank), [1, 2, 3, 4]);
+    r.destroy();
+  }
+});
+test('cờ vua 4 người: ăn Vua thì người đó bị loại, quân biến mất, người thua không được đi tiếp', () => {
+  const r = new Chess4Room({ code: 'C', name: 'c', theme: 'candy', isPublic: false, hooks: { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins() {} } });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' });
+  r.start(); r.clearTimer('turn'); r.clearTimer('bot');
+  const g = r.g;
+  g.board = new Array(196).fill(null);
+  g.board[c4idx(7, 13)] = { o: 0, k: 'K' }; g.board[c4idx(7, 5)] = { o: 0, k: 'R' };
+  g.board[c4idx(0, 7)] = { o: 1, k: 'K' }; g.board[c4idx(2, 7)] = { o: 1, k: 'P' };
+  g.board[c4idx(7, 0 + 1)] = { o: 2, k: 'K' }; g.board[c4idx(13, 6)] = { o: 3, k: 'K' };
+  g.turn = 0;
+  assert.equal(r.action(1, { a: 'move', from: 0, to: 1 }), 'Chưa tới lượt bạn');
+  assert.equal(r.action(0, { a: 'move', from: c4idx(7, 5), to: c4idx(7, 1) }), null); // ăn Vua vàng
+  assert.equal(r.g.alive[2], false);
+  assert.ok(!r.g.board.some((c) => c && c.o === 2));
+  assert.notEqual(r.g.turn, 2);
+  r.destroy();
+});
