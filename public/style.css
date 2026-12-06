@@ -2038,7 +2038,7 @@ body.spectating #game { padding-bottom: 58px; box-sizing: border-box; }
 body.spectating .me-row { display: none !important; }
 
 /* ♟️ Cờ vua 4 người */
-body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc(108px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; --bw: min(98vw, calc(100dvh - 250px), 620px); width: var(--bw); }
+body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc(108px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; --bw: min(98vw, calc(100dvh - 290px), 620px); width: var(--bw); }
 .c4-grid { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(14, 1fr); grid-template-rows: repeat(14, 1fr); }
 .c4-sq { border: 0; padding: 0; position: relative; display: grid; place-items: center; font: inherit; cursor: pointer; touch-action: manipulation; min-width: 0; min-height: 0; }
 .c4-sq.void { visibility: hidden; pointer-events: none; }
@@ -2070,3 +2070,28 @@ body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc
 .c4-pl.chk { border-color: #ff3b3b; }
 .c4-pl.team.t0 { background: #fff1e3; } .c4-pl.team.t1 { background: #e8f1ff; }
 .c4-pl.team.me { box-shadow: 0 0 0 2px #fff, 0 2px 0 rgba(0,0,0,.18); }
+
+/* Quân đã ăn + nhận biết đồng đội */
+.c4-cap .dt { width: 12px; height: 12px; border-radius: 50%; background: var(--pc); flex: none; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.25); }
+.c4-cap .ic em { font-style: normal; color: var(--ink-soft); font-size: 11px; }
+.c4-cap .c4-mini { width: 20px; height: 20px; display: inline-block; margin-right: -3px; filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
+.c4-cap .c4-mini svg { width: 100%; height: 100%; display: block; }
+.c4-cap.out { opacity: .5; }
+.c4-pl .tm { font-size: clamp(9px, 2.5vw, 11px); font-weight: 800; color: var(--ink-soft); line-height: 1; }
+.c4-pl.mate { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #2fb36a; }
+.c4-sq.mate .c4-p { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 2px #2fb36a) drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
+.c4-sq.mate::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; border: 2px dashed rgba(47,179,106,.9); z-index: 0; }
+
+.c4-caps { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
+.c4-cap { background: #fff; border-radius: 14px; padding: 3px 8px 4px; box-shadow: var(--shadow); min-width: 0; }
+.c4-cap .hd { display: flex; align-items: center; gap: 5px; }
+.c4-cap .who { flex: 1; min-width: 0; font-weight: 800; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c4-cap .pt { flex: none; font-weight: 900; font-size: 12px; color: #1f9d63; }
+.c4-cap .ic { display: flex; flex-wrap: wrap; align-items: center; min-height: 20px; padding-top: 1px; line-height: 1; }
+
+.c4-foot { margin-top: 6px; } .c4-info { text-align: center; } .c4-info.mine { background: #ffe38a; }
+.c4-caps { margin-top: 6px; }
+.c4-cap .c4-mini { width: 17px; height: 17px; margin-right: -2px; }
+.c4-cap .ic { min-height: 17px; }
+.c4-pl .tm { font-weight: 900; }
+.c4-pl.mate .tm { color: #1f9d63; }

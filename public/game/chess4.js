@@ -119,7 +119,7 @@ export class Chess4Room extends BaseRoom {
     const inGame = this.seats.map((p) => !!p);
     this.g = {
       inGame, team: this.settings.c4Team === true, board: initBoard(inGame), alive: inGame.slice(), outOrder: [], turn: 0, n: 0, noCap: 0,
-      last: null, deadline: 0, checks: [false, false, false, false],
+      caps: [[], [], [], []], last: null, deadline: 0, checks: [false, false, false, false],
     };
     this.g.turn = inGame.findIndex(Boolean);
     this.hooks.emitEvent(this, { kind: 'c4', what: 'start', seat: this.g.turn, team: this.g.team });
@@ -208,6 +208,7 @@ export class Chess4Room extends BaseRoom {
     const r = doMove(g.board, from, to);
     g.n++; g.last = [from, to];
     g.noCap = r.cap ? 0 : g.noCap + 1;
+    if (r.cap) { g.caps = g.caps || [[], [], [], []]; g.caps[s].push(r.cap.o + r.cap.k); }
     const ev = { kind: 'c4', what: 'move', seat: s, from, to, k: piece.k, cap: r.cap ? r.cap.k : null, capOwner: r.cap ? r.cap.o : null, promo: r.promo };
     if (r.cap && r.cap.k === 'K') {
       const dead = r.cap.o;
@@ -278,7 +279,7 @@ export class Chess4Room extends BaseRoom {
     v.seats.forEach((p, s) => { if (p) p.inGame = !!g.inGame[s]; });
     v.c4 = {
       cells: g.board.map((c) => (c ? c.o + c.k : '')), alive: g.alive, outOrder: g.outOrder, last: g.last, n: g.n,
-      checks: g.checks, moves, noCap: g.noCap, limit: NO_CAP_LIMIT, team: !!g.team,
+      checks: g.checks, caps: g.caps || [[], [], [], []], moves, noCap: g.noCap, limit: NO_CAP_LIMIT, team: !!g.team,
     };
     return v;
   }

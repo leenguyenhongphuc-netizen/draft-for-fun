@@ -22,7 +22,7 @@ const dispOf = (i) => { const k = (4 - mine()) % 4; const [x, y] = rot(k, i % N,
 const voidCell = (x, y) => (x < 3 || x > 10) && (y < 3 || y > 10);
 
 function build(board, ctx) {
-  board.innerHTML = `<div class="c4-wrap"><div class="c4-grid"></div><div class="c4-players"></div><div class="c4-fx"></div></div><div class="c4-foot"><span class="c4-info"></span></div>`;
+  board.innerHTML = `<div class="c4-wrap"><div class="c4-grid"></div><div class="c4-players"></div><div class="c4-fx"></div></div><div class="c4-foot"><span class="c4-info"></span></div><div class="c4-caps"></div>`;
   const grid = board.querySelector('.c4-grid'), cells = [];
   for (let k = 0; k < N * N; k++) {
     const x = k % N, y = (k / N) | 0;
@@ -35,7 +35,7 @@ function build(board, ctx) {
     const c = e.target.closest('.c4-sq');
     if (c && !c.classList.contains('void') && cur && cur.c4) onTap(ctx, +c.dataset.k);
   });
-  return { board, grid, cells, players: board.querySelector('.c4-players'), info: board.querySelector('.c4-info'), fx: board.querySelector('.c4-fx'), wrap: board.querySelector('.c4-wrap') };
+  return { board, grid, cells, players: board.querySelector('.c4-players'), info: board.querySelector('.c4-info'), caps: board.querySelector('.c4-caps'), fx: board.querySelector('.c4-fx'), wrap: board.querySelector('.c4-wrap') };
 }
 
 function onTap(ctx, dk) {
@@ -64,6 +64,7 @@ function draw() {
     if (targets.includes(real)) cls += p ? ' cap' : ' dot';
     if (el.className !== cls) el.className = cls;
     if (el.dataset.p !== (p || '')) { el.dataset.p = p || ''; el.innerHTML = p ? `<i class="c4-p">${piece(+p[0], p[1])}</i>` : ''; }
+    el.classList.toggle('mate', !!(p && c4.team && s.mySeat >= 0 && +p[0] !== s.mySeat && +p[0] % 2 === s.mySeat % 2));
   });
 }
 
@@ -88,19 +89,46 @@ export function render(s, prev, ctx) {
     d.className = 'c4-pl pos' + ((k - me + 4) % 4) + (s.turn === k && s.state === 'playing' ? ' active' : '') + (k === s.mySeat ? ' me' : '') + (!alive ? ' out' : '') + (c4.checks[k] && alive ? ' chk' : '') + (c4.team ? ' team t' + (k % 2) : '');
     d.style.setProperty('--pc', COLORS[k]);
     d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="st">${alive ? (c4.checks[k] ? '⚠️' : '') : '💥'}</span>`;
-    if (c4.team && s.mySeat >= 0 && k !== s.mySeat && k % 2 === s.mySeat % 2) d.querySelector('.st').textContent = '🤝' + d.querySelector('.st').textContent;
-    d.querySelector('.nm').textContent = k === s.mySeat ? 'Bạn' : p.name;
-    ttlTag(d.querySelector('.nm'), p);
+    const nm = d.querySelector('.nm');
+    nm.textContent = k === s.mySeat ? 'Bạn' : p.name;
+    ttlTag(nm, p);
+    if (c4.team && s.mySeat >= 0) {
+      const mate = k !== s.mySeat && k % 2 === s.mySeat % 2;
+      if (mate) d.classList.add('mate');
+      const sub = document.createElement('span'); sub.className = 'tm';
+      sub.textContent = k === s.mySeat ? 'đội bạn' : mate ? 'ĐỒNG ĐỘI 🤝' : 'đối thủ';
+      d.appendChild(sub);
+    }
     ui.players.appendChild(d);
   });
+  // Quân đã ăn của từng người (điểm: tốt 1, mã/tượng 3, xe 5, hậu 9)
+  const VALS = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+  ui.caps.innerHTML = '';
+  [0, 1, 2, 3].map((j) => (me + j) % 4).forEach((k) => {
+    const p = s.seats[k];
+    if (!p) return;
+    const list = (c4.caps && c4.caps[k]) || [];
+    const pts = list.reduce((a, x) => a + VALS[x[1]], 0);
+    const row = document.createElement('div');
+    row.className = 'c4-cap' + (!c4.alive[k] ? ' out' : '');
+    row.style.setProperty('--pc', COLORS[k]);
+    const icons = [...list].sort((a, b) => VALS[b[1]] - VALS[a[1]]).map((x) => `<i class="c4-mini">${piece(+x[0], x[1])}</i>`).join('');
+    row.innerHTML = `<div class="hd"><b class="dt"></b><span class="who"></span><span class="pt">${pts ? '+' + pts : ''}</span></div><div class="ic">${icons || '<em>chưa ăn quân nào</em>'}</div>`;
+    row.querySelector('.who').textContent = (k === s.mySeat ? 'Bạn' : p.name) + (c4.team && s.mySeat >= 0 && k !== s.mySeat && k % 2 === s.mySeat % 2 ? ' 🤝' : '');
+    ui.caps.appendChild(row);
+  });
   const left = c4.limit - c4.noCap;
-  ui.info.textContent = s.state === 'ended' ? (Array.isArray(s.results) && s.results[0] ? s.results[0].note : '') : (c4.checks[s.mySeat] && s.mySeat >= 0 ? '⚠️ Vua của bạn đang bị đe doạ!' : left <= 30 ? `Nước thứ ${c4.n + 1} · còn ${left} nước không ăn quân là hoà` : `Nước thứ ${c4.n + 1}`);
+  const t = s.seats[s.turn];
+  let msg = '';
+  if (s.state === 'ended') msg = Array.isArray(s.results) && s.results[0] ? s.results[0].note : '';
+  else if (s.turn === s.mySeat) msg = `✨ Tới lượt bạn · quân ${NAMES[s.mySeat]}${c4.team ? ` · đồng đội: ${NAMES[(s.mySeat + 2) % 4]} 🤝` : ''}`;
+  else msg = t ? `⏳ ${t.avatar} ${t.name} (${NAMES[s.turn]}) đang nghĩ…` : '';
+  if (s.state === 'playing' && c4.checks[s.mySeat] && s.mySeat >= 0) msg += ' · ⚠️ Vua bạn bị đe doạ!';
+  else if (s.state === 'playing' && c4.limit - c4.noCap <= 30) msg += ` · còn ${c4.limit - c4.noCap} nước hoà`;
+  ui.info.textContent = msg;
+  ui.info.classList.toggle('mine', s.state === 'playing' && s.turn === s.mySeat);
   ctx.$('#stageMine').innerHTML = '';
-  if (s.state === 'playing') {
-    const t = s.seats[s.turn];
-    if (s.turn === s.mySeat) ctx.banner(`✨ Tới lượt bạn · quân ${NAMES[s.mySeat]}${c4.team ? ' (đội ' + (s.mySeat % 2 ? 'Xanh+Lục' : 'Đỏ+Vàng') + ')' : ''}`, true);
-    else ctx.banner(t ? `⏳ ${t.avatar} ${t.name} (${NAMES[s.turn]}) đang nghĩ…` : '', false);
-  } else ctx.banner('', false);
+  ctx.banner('', false);
 }
 
 export function onEvent(ev, ctx) {

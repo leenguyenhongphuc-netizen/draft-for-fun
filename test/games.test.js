@@ -843,3 +843,17 @@ test('cờ vua 4 người 2 chọi 2: không ăn quân đồng đội, ăn hết
   assert.deepEqual(w, [0, 2]);
   assert.equal(r.results.reduce((a, x) => a + x.parts, 0), 0);
 });
+
+test('cờ vua 4 người: ghi lại quân đã ăn của từng người', () => {
+  const r = new Chess4Room({ code: 'C', name: 'c', theme: 'candy', isPublic: false, hooks: { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins() {} } });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' });
+  r.start(); r.clearTimer('turn'); r.clearTimer('bot');
+  const g = r.g; g.board = new Array(196).fill(null);
+  g.board[c4idx(7, 13)] = { o: 0, k: 'K' }; g.board[c4idx(7, 8)] = { o: 0, k: 'R' };
+  g.board[c4idx(7, 3)] = { o: 1, k: 'Q' };
+  g.board[c4idx(0, 7)] = { o: 1, k: 'K' }; g.board[c4idx(7, 1)] = { o: 2, k: 'K' }; g.board[c4idx(13, 6)] = { o: 3, k: 'K' };
+  g.turn = 0;
+  assert.equal(r.action(0, { a: 'move', from: c4idx(7, 8), to: c4idx(7, 3) }), null);
+  assert.deepEqual(r.viewFor('a').c4.caps[0], ['1Q']);
+  r.destroy();
+});
