@@ -700,11 +700,12 @@ let lastTick = 0;
 scene3d.onFrame = () => {
   if (!state) return;
   const seats = $('#seats').children;
-  for (const el of seats) {
+  const list = Array.from(seats), widths = list.map((el) => el.offsetWidth || 120);   // đọc hết trước, ghi sau (tránh reflow từng ghế)
+  list.forEach((el, i) => {
     const p = scene3d.seatScreen(+el.dataset.pos);
-    const hw = Math.min(window.innerWidth / 2 - 4, (el.offsetWidth || 120) / 2 + 6);
+    const hw = Math.min(window.innerWidth / 2 - 4, widths[i] / 2 + 6);
     place(el, Math.max(hw, Math.min(window.innerWidth - hw, p.x)), Math.max(window.innerWidth < 560 ? 136 : 84, Math.min(window.innerHeight - 220, p.y)));
-  }
+  });
   const c = scene3d.tableScreen();
   place($('#centerPile'), c.x, c.y);
   place($('#stageCenter'), c.x, c.y);
@@ -1625,7 +1626,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261206-1153';
+const APP_VERSION = '20261206-1214';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
@@ -1633,8 +1634,8 @@ async function checkUpdate() {
     const { v } = await r.json();
     if (v && v !== APP_VERSION) {
       // Không đang chơi dở thì tự tải lại luôn cho khỏi dính bản cũ
-      const idle = !state || state.state !== 'playing';
-      if (idle && !(state && state.hostId === playerId && state.state !== 'waiting' && state.state !== 'ended')) { if (!sessionStorage.getItem('tlc:reloaded:' + v)) { sessionStorage.setItem('tlc:reloaded:' + v, '1'); location.reload(); return; } }
+      const idle = !state;   // chỉ tự tải lại khi đang ở sảnh; trong phòng thì hiện nút báo, không giật màn hình
+      if (idle) { if (!sessionStorage.getItem('tlc:reloaded:' + v)) { sessionStorage.setItem('tlc:reloaded:' + v, '1'); location.reload(); return; } }
     }
     if (v && v !== APP_VERSION && !document.querySelector('.update-bar')) {
       const b = document.createElement('button');
