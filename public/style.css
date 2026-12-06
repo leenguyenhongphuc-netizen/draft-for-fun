@@ -2062,3 +2062,5 @@ body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc
 .c4-fx { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .c4-foot { display: flex; justify-content: center; margin-top: 8px; }
 .c4-info { background: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 14px; box-shadow: var(--shadow); text-align: center; }
+
+.c4-pl.team.t0 { background: #fff1e3; } .c4-pl.team.t1 { background: #e8f1ff; }

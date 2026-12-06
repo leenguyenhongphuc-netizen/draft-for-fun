@@ -189,7 +189,7 @@ const HOWTO = {
   baucua: ['Nhà cái xoay vòng mỗi ván. Chọn chip 1/2/5 rồi chạm con muốn đặt (cược tối đa bằng số xu đang có; 1 phần = 10 xu).', 'Nhà cái lắc 3 hột rồi mở bát. Mỗi hột ra đúng con mình đặt thì ăn 1 lần tiền cược, không ra thì mất.'],
   taixiu: ['Nhà cái xoay vòng mỗi ván. Đặt TÀI (tổng 11–17) hoặc XỈU (tổng 4–10), ăn 1:1.', 'Ra bộ ba (3 hột giống nhau) thì nhà cái ăn hết.'],
   chess: ['2 người, quân trắng đi trước (đổi bên mỗi ván). Chạm quân để thấy các ô đi được rồi chạm ô đích.', 'Có đủ luật: nhập thành, bắt tốt qua đường, tốt đi tới cuối thì phong cấp (chọn Hậu/Xe/Tượng/Mã).', 'Chiếu hết là thắng. Hoà khi hết nước đi, lặp thế 3 lần, 50 nước không ăn quân hoặc không đủ quân. Có nút đầu hàng.'],
-  chess4: ['Bàn chữ thập 14×14, tối đa 4 người, mỗi người một màu (Đỏ · Xanh · Vàng · Lục). Chơi 1–3 người thì tự thêm bot cho đủ 4.', 'Quân đi như cờ vua thường; tốt tiến về phía đối diện, tới hàng thứ 11 thì phong Hậu. Không nhập thành, không bắt tốt qua đường.', 'Ăn được Vua của ai thì người đó bị loại (quân biến mất). Còn một người là thắng. Quá 80 nước không ai ăn quân thì tính theo quân còn lại. Nhớ giữ Vua an toàn, không có luật chiếu bắt buộc!'],
+  chess4: ['Bàn chữ thập 14×14, tối đa 4 người, mỗi người một màu (Đỏ · Xanh · Vàng · Lục). Chơi 1–3 người thì tự thêm bot cho đủ 4.', 'Quân đi như cờ vua thường; tốt tiến về phía đối diện, tới hàng thứ 11 thì phong Hậu. Không nhập thành, không bắt tốt qua đường.', 'Ăn được Vua của ai thì người đó bị loại (quân biến mất). Còn một người là thắng. Quá 80 nước không ai ăn quân thì tính theo quân còn lại. Nhớ giữ Vua an toàn, không có luật chiếu bắt buộc!', 'Chủ phòng bật “2 chọi 2” trong ⚙️ Luật: Đỏ + Vàng (đối diện) đấu Xanh + Lục, không ăn quân đồng đội, mất cả hai Vua là đội thua (+1 / −1 phần mỗi người).'],
   xiangqi: ['2 người, Đỏ đi trước (đổi bên mỗi ván). Chạm quân để thấy các điểm đi được rồi chạm điểm đến.', 'Tướng và Sĩ ở trong cung · Tượng không qua sông, bị cản mắt tượng · Mã bị cản chân mã · Pháo ăn quân phải nhảy qua đúng 1 quân · Tốt qua sông mới đi ngang.', 'Hai Tướng không được đối mặt nhau. Chiếu bí hoặc hết nước đi là thua. Có nút đầu hàng.'],
   snake: ['Mọi người cùng một sân, rắn tự chạy. Vuốt màn hình hoặc bấm mũi tên (phím mũi tên / WASD trên máy tính) để đổi hướng.', 'Ăn trái cây 🍎 (+10) và đồng xu 🪙 (+30) để dài ra. Đụng tường hoặc đụng thân rắn là chết. Rắn chết thì thân biến thành xu rải ra sân!', 'Còn một con sống hoặc hết 150 giây thì xong ván, ai nhiều điểm nhất thắng.'],
   caro: ['2 người, ✕ đi trước (đổi lượt mỗi ván).', 'Ai có 5 quân liên tiếp ngang, dọc hoặc chéo là thắng.', 'Luật Việt Nam: bị chặn cả 2 đầu thì không tính (chủ phòng tắt được trong ⚙️ Luật).'],
@@ -1303,9 +1303,10 @@ function renderRuleChips() {
   if (!st) return;
   const chips = [];
   if (st.debt) chips.push(['📒 Ghi sổ · 1 phần = ' + fmtAmt(st.unit, st.unitLabel, false), true]);
-  RULES.forEach((r) => { if (st[r.key]) chips.push([r.name, false]); });
+  if ((state.game || 'tienlen') === 'tienlen') RULES.forEach((r) => { if (st[r.key]) chips.push([r.name, false]); });
   if (st.scoring === 'cards' && (state.game || 'tienlen') === 'tienlen') chips.push(['🃏 Đếm lá', true]);
   if (state.game === 'hippo') { const m = HIPPO_MAPS[st.hippoMap || 0]; chips.push([`${m.icon} ${m.name}`, true]); }
+  if (state.game === 'chess4') chips.push([st.c4Team ? '🤝 2 chọi 2' : '⚔️ Mỗi người một mình', true]);
   if (state.game === 'keoco') chips.push([{ mix: '🧮 Toán + kiến thức', math: '🧮 Chỉ toán', quiz: '🧠 Chỉ kiến thức' }[st.kcMode || 'mix'], true]);
   if (state.game === 'noitu') chips.push([(st.ntLen ? st.ntLen + ' chữ' : '2–4 chữ'), true]);
   if ((st.stake || 1) > 1) chips.push(['💰 Cược ×' + st.stake, true]);
@@ -1353,6 +1354,7 @@ function renderRules() {
   else row(`${GAMES[state.game].icon} Luật ${GAMES[state.game].name}`, GAME_RULE_TEXT[state.game], document.createElement('span'));
   if (state.game === 'keoco') row('🧮 Loại câu hỏi', 'Toán nhanh (cộng, trừ, nhân, chia tăng dần độ khó), câu hỏi kiến thức, hoặc trộn cả hai.', seg(['mix', 'math', 'quiz'], st.kcMode || 'mix', (v) => ({ mix: 'Trộn', math: 'Toán', quiz: 'Kiến thức' }[v]), (v) => setRule({ kcMode: v })));
   if (state.game === 'noitu') row('🔤 Số chữ mỗi từ', 'Chọn trước khi bắt đầu: từ 2 chữ (dễ), 3 chữ, 4 chữ (khó) hoặc tự do 2–4 chữ. Từng chữ phải đúng chính tả.', seg([2, 3, 4, 0], st.ntLen ?? 2, (v) => (v ? v + ' chữ' : 'Tự do'), (v) => setRule({ ntLen: v })));
+  if (state.game === 'chess4') row('🤝 Chơi đội 2 chọi 2', 'Bật: Đỏ + Vàng (ngồi đối diện) đấu Xanh + Lục. Không ăn quân đồng đội; Vua một người bị ăn thì người đó bị loại, đồng đội vẫn chơi tiếp. Mất cả hai Vua là đội thua. Tắt: mỗi người một mình.', sw('c4Team', st.c4Team === true));
   if (state.game === 'noitu') row('📖 Luật chặt', 'Tắt (mặc định): từ không có trong từ điển thì cả phòng bỏ phiếu duyệt (đúng/sai chính tả). Bật: từ ngoài từ điển bị loại luôn.', sw('ntStrict', st.ntStrict === true));
   row('🤖 Bot nói đùa', 'Bot khiêu khích, khoe, ăn vạ, tỏ vẻ tội nghiệp trong lúc chơi cho vui.', sw('botTalk', st.botTalk !== false));
   if (state.game === 'hippo') {
@@ -1622,7 +1624,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261206-0708';
+const APP_VERSION = '20261206-0710';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

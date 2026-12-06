@@ -816,3 +816,30 @@ test('cờ vua 4 người: ăn Vua thì người đó bị loại, quân biến 
   assert.notEqual(r.g.turn, 2);
   r.destroy();
 });
+
+test('cờ vua 4 người 2 chọi 2: không ăn quân đồng đội, ăn hết Vua một đội thì đội kia thắng +1/−1', () => {
+  const r = new Chess4Room({ code: 'C', name: 'c', theme: 'candy', isPublic: false, hooks: { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins() {} } });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' });
+  assert.equal(r.setSettings({ c4Team: true }), null);
+  r.start(); r.clearTimer('turn'); r.clearTimer('bot');
+  const g = r.g; assert.equal(g.team, true);
+  g.board = new Array(196).fill(null);
+  g.board[c4idx(7, 13)] = { o: 0, k: 'K' }; g.board[c4idx(7, 8)] = { o: 0, k: 'R' };
+  g.board[c4idx(7, 2)] = { o: 2, k: 'P' };                       // quân đồng đội (Vàng) chặn đường
+  g.board[c4idx(6, 1)] = { o: 2, k: 'K' };
+  g.board[c4idx(0, 7)] = { o: 1, k: 'K' }; g.board[c4idx(7, 5)] = { o: 3, k: 'K' };
+  g.turn = 0;
+  assert.ok(!movesFrom(g.board, c4idx(7, 8), true).includes(c4idx(7, 2)) || false, 'không đi qua đồng đội');
+  assert.equal(movesFrom(g.board, c4idx(7, 8), true).includes(c4idx(7, 5)), true, 'ăn được Vua lục');
+  assert.equal(r.action(0, { a: 'move', from: c4idx(7, 8), to: c4idx(7, 5) }), null); // ăn Vua Lục (ghế 3)
+  assert.equal(g.alive[3], false); assert.equal(r.state, 'playing');
+  g.turn = 0; g.board[c4idx(7, 5)] = { o: 0, k: 'R' }; g.board[c4idx(1, 7)] = null;
+  r.clearTimer('turn'); r.clearTimer('bot');
+  // ăn nốt Vua Xanh (ghế 1) bằng xe: đặt xe cùng hàng
+  g.board[c4idx(7, 5)] = null; g.board[c4idx(3, 7)] = { o: 0, k: 'R' };
+  assert.equal(r.action(0, { a: 'move', from: c4idx(3, 7), to: c4idx(0, 7) }), null);
+  assert.equal(r.state, 'ended');
+  const w = r.results.filter((x) => x.parts > 0).map((x) => x.seat).sort();
+  assert.deepEqual(w, [0, 2]);
+  assert.equal(r.results.reduce((a, x) => a + x.parts, 0), 0);
+});
