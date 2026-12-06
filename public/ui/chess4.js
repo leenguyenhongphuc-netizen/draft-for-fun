@@ -22,7 +22,7 @@ const dispOf = (i) => { const k = (4 - mine()) % 4; const [x, y] = rot(k, i % N,
 const voidCell = (x, y) => (x < 3 || x > 10) && (y < 3 || y > 10);
 
 function build(board, ctx) {
-  board.innerHTML = `<div class="c4-players"></div><div class="c4-wrap"><div class="c4-grid"></div><div class="c4-fx"></div></div><div class="c4-foot"><span class="c4-info"></span></div>`;
+  board.innerHTML = `<div class="c4-wrap"><div class="c4-grid"></div><div class="c4-players"></div><div class="c4-fx"></div></div><div class="c4-foot"><span class="c4-info"></span></div>`;
   const grid = board.querySelector('.c4-grid'), cells = [];
   for (let k = 0; k < N * N; k++) {
     const x = k % N, y = (k / N) | 0;
@@ -85,11 +85,11 @@ export function render(s, prev, ctx) {
     if (!p) return;
     const alive = c4.alive[k];
     const d = document.createElement('div');
-    d.className = 'c4-pl' + (s.turn === k && s.state === 'playing' ? ' active' : '') + (k === s.mySeat ? ' me' : '') + (!alive ? ' out' : '') + (c4.checks[k] && alive ? ' chk' : '') + (c4.team ? ' team t' + (k % 2) : '');
+    d.className = 'c4-pl pos' + ((k - me + 4) % 4) + (s.turn === k && s.state === 'playing' ? ' active' : '') + (k === s.mySeat ? ' me' : '') + (!alive ? ' out' : '') + (c4.checks[k] && alive ? ' chk' : '') + (c4.team ? ' team t' + (k % 2) : '');
     d.style.setProperty('--pc', COLORS[k]);
-    d.innerHTML = `<i class="dot"></i><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="st">${alive ? (c4.checks[k] ? '⚠️' : '') : '💥'}</span>`;
+    d.innerHTML = `<span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="st">${alive ? (c4.checks[k] ? '⚠️' : '') : '💥'}</span>`;
     if (c4.team && s.mySeat >= 0 && k !== s.mySeat && k % 2 === s.mySeat % 2) d.querySelector('.st').textContent = '🤝' + d.querySelector('.st').textContent;
-    d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
+    d.querySelector('.nm').textContent = k === s.mySeat ? 'Bạn' : p.name;
     ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);
   });

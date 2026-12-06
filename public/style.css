@@ -2038,20 +2038,10 @@ body.spectating #game { padding-bottom: 58px; box-sizing: border-box; }
 body.spectating .me-row { display: none !important; }
 
 /* ♟️ Cờ vua 4 người */
-body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc(108px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; --bw: min(96vw, calc(100dvh - 300px), 600px); width: var(--bw); }
-.c4-players { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-.c4-pl { display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 999px; padding: 3px 10px 3px 6px; font-weight: 800; box-shadow: var(--shadow); min-width: 0; }
-.c4-pl .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.25); flex: none; }
-.c4-pl .av { font-size: 20px; flex: none; }
-.c4-pl .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.c4-pl.active { box-shadow: 0 0 0 3px var(--yellow), var(--shadow); animation: pulse 1s infinite; }
-.c4-pl.out { opacity: .45; filter: grayscale(.7); }
-.c4-pl.chk { box-shadow: 0 0 0 3px #ff5a5a, var(--shadow); }
-.c4-wrap { position: relative; aspect-ratio: 1; padding: 2.5%; border-radius: 14px; background: linear-gradient(135deg, #c98a52, #a86a3a); box-shadow: 0 2px 0 #8a5528, 0 8px 0 #6e4220, 0 18px 30px rgba(90,60,20,.35); }
+body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc(108px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; --bw: min(98vw, calc(100dvh - 250px), 620px); width: var(--bw); }
 .c4-grid { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(14, 1fr); grid-template-rows: repeat(14, 1fr); }
 .c4-sq { border: 0; padding: 0; position: relative; display: grid; place-items: center; font: inherit; cursor: pointer; touch-action: manipulation; min-width: 0; min-height: 0; }
 .c4-sq.void { visibility: hidden; pointer-events: none; }
-.c4-sq.lt { background: #ffeccc; } .c4-sq.dk { background: #f2a6b9; }
 .c4-sq.last { box-shadow: inset 0 0 0 100px rgba(255, 212, 94, .5); }
 .c4-sq.sel { background: #ffd45e !important; }
 .c4-sq.chk { background: radial-gradient(circle, #ff4d4d 20%, rgba(255,77,77,.3) 75%, transparent 100%), #ffeccc; }
@@ -2063,4 +2053,20 @@ body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc
 .c4-foot { display: flex; justify-content: center; margin-top: 8px; }
 .c4-info { background: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 14px; box-shadow: var(--shadow); text-align: center; }
 
+
+.c4-wrap { position: relative; aspect-ratio: 1; padding: 1.6%; border-radius: 16px; background: linear-gradient(135deg, #c98a52, #a86a3a); box-shadow: 0 2px 0 #8a5528, 0 8px 0 #6e4220, 0 18px 30px rgba(90,60,20,.35); }
+.c4-sq.lt { background: #f7ead0; } .c4-sq.dk { background: #d8b685; }
+.c4-sq.chk { background: radial-gradient(circle, #ff4d4d 20%, rgba(255,77,77,.3) 75%, transparent 100%), #f7ead0; }
+/* 4 người chơi nằm trong 4 góc trống của bàn chữ thập (bạn: góc dưới-trái, đi theo chiều kim đồng hồ) */
+.c4-players { position: absolute; inset: 1.6%; pointer-events: none; z-index: 3; }
+.c4-pl { position: absolute; width: 20.4%; height: 20.4%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #fff; border: 3px solid var(--pc); border-radius: 14px; padding: 2px; box-shadow: 0 2px 0 rgba(0,0,0,.18); text-align: center; overflow: hidden; }
+.c4-pl.pos0 { left: 0; bottom: 0; } .c4-pl.pos1 { left: 0; top: 0; } .c4-pl.pos2 { right: 0; top: 0; } .c4-pl.pos3 { right: 0; bottom: 0; }
+.c4-pl .av { font-size: clamp(20px, 7vw, 30px); line-height: 1; }
+.c4-pl .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: clamp(10px, 2.9vw, 13px); line-height: 1.1; }
+.c4-pl .st { position: absolute; top: 1px; right: 3px; font-size: 13px; line-height: 1; }
+.c4-pl.me { background: #fff8d8; }
+.c4-pl.active { box-shadow: 0 0 0 3px var(--yellow), 0 0 14px 4px rgba(255, 210, 70, .8); animation: pulse 1s infinite; }
+.c4-pl.out { opacity: .45; filter: grayscale(.8); }
+.c4-pl.chk { border-color: #ff3b3b; }
 .c4-pl.team.t0 { background: #fff1e3; } .c4-pl.team.t1 { background: #e8f1ff; }
+.c4-pl.team.me { box-shadow: 0 0 0 2px #fff, 0 2px 0 rgba(0,0,0,.18); }
