@@ -2,7 +2,7 @@
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
-import { create as create3d } from './chess3d.js';
+import { create as create3d, setIcons } from './chess3d.js';
 import { burst, shake, banner, ping, pillar, floaty, vignette, trail, setClock, skinOf } from './boardfx.js';
 // Quân cờ vẽ bằng SVG (kiểu Staunton): trắng = ngà, đen = mun. Gradient dùng chung khai báo 1 lần trong bàn.
 export const PATHS = {
@@ -13,6 +13,7 @@ export const PATHS = {
   Q: '<circle cx="26" cy="20" r="4.2"/><circle cx="38" cy="14" r="4.2"/><circle cx="50" cy="11" r="4.2"/><circle cx="62" cy="14" r="4.2"/><circle cx="74" cy="20" r="4.2"/><path d="M26 25L36 52L39 22L50 50L61 22L64 52L74 25L70 62H30Z"/><rect x="29" y="62" width="42" height="8" rx="3"/><path d="M32 70H68L72 80H28Z"/>',
   K: '<rect x="47" y="6" width="6" height="22" rx="2"/><rect x="40" y="13" width="20" height="6" rx="2"/><path d="M29 38C29 28 40 25 50 28C60 25 71 28 71 38L67 60H33Z"/><rect x="31" y="60" width="38" height="9" rx="3"/><path d="M33 69H67L71 80H29Z"/>',
 };
+setIcons(PATHS);
 export const BASE = '<path d="M25 80H75A4 4 0 0 1 79 84V90H21V84A4 4 0 0 1 25 80Z"/>';
 const pieceSvg = (t, w) => `<svg viewBox="0 0 100 100" class="pcs ${w ? 'w' : 'b'}" aria-hidden="true"><g fill="url(#cp${w ? 'W' : 'B'})" stroke="${w ? '#6a4722' : '#000'}" stroke-width="2.4" stroke-linejoin="round">${PATHS[t]}${BASE}</g></svg>`;
 const SPRITE = '<svg class="ch-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="cpW" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pw0,#fffdf7)"/><stop offset=".5" style="stop-color:var(--pw1,#efdcb8)"/><stop offset="1" style="stop-color:var(--pw2,#c5a064)"/></linearGradient><linearGradient id="cpB" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pb0,#7a6666)"/><stop offset=".45" style="stop-color:var(--pb1,#3b2e2e)"/><stop offset="1" style="stop-color:var(--pb2,#140d0d)"/></linearGradient></defs></svg>';

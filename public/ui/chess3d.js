@@ -99,11 +99,13 @@ function buildPiece(type, w) {
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; g.add(sh);
   sc *= 1.15; g.scale.setScalar(sc);
+  const bd = new THREE.Sprite(badgeMat(type, w)); bd.scale.set(0.62 / sc, 0.62 / sc, 1); bd.position.y = BADGE_Y[type] / sc; bd.renderOrder = 10; g.add(bd);
   g.userData = { type, w, anim, sc };
   g.rotation.y = w ? 0 : Math.PI;
   return g;
 }
 
+const hideBadge = (m) => m.children.forEach((c) => { if (c.isSprite) c.visible = false; });
 const home = (m) => (m.userData.w ? 0 : Math.PI);
 const faceTo = (m, dx, dz) => { m.rotation.y = Math.atan2(-dx, -dz); };
 /** Tư thế: ph = pha chạy (rad), swing = 0..1 chiêu chém, fall = 0..1 ngã */
@@ -120,6 +122,28 @@ function pose(m, ph, swing = -1, fall = 0) {
   a.rig.position.y = ph == null ? 0 : Math.abs(k) * 0.07;
   if (fall > 0) { const f = a.fall; f.rotation.x = 1.5 * (1 - Math.pow(1 - fall, 2)); f.position.y = 0.05 * fall; }
 }
+
+// --- Biểu tượng quân nổi trên đầu để nhìn là biết quân gì (vẽ từ SVG quân cờ của bản 2D)
+let ICONS = null;
+export const setIcons = (P) => { ICONS = P; };
+const badgeCache = new Map();
+function badgeMat(type, w) {
+  const k = type + (w ? 'w' : 'b');
+  if (badgeCache.has(k)) return badgeCache.get(k);
+  const cvs = document.createElement('canvas'); cvs.width = cvs.height = 128;
+  const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+  badgeCache.set(k, mat);
+  if (ICONS && ICONS[type]) {
+    const bg = w ? '#fbf3dc' : '#3b3442', bd = w ? '#f2c14e' : '#ff6a3d', fg = w ? '#2a3a6a' : '#ffd9c4';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="128" height="128"><circle cx="50" cy="50" r="46" fill="${bg}" stroke="${bd}" stroke-width="7"/><g fill="${fg}" stroke="${fg}" stroke-width="1" transform="translate(50 52) scale(.72) translate(-50 -50)">${ICONS[type]}</g></svg>`;
+    const img = new Image();
+    img.onload = () => { const c = tex.image; c.width = c.height = 128; c.getContext('2d').drawImage(img, 0, 0, 128, 128); tex.needsUpdate = true; window.dispatchEvent(new Event('ch3d-tex')); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  return mat;
+}
+const BADGE_Y = { P: 1.3, R: 1.6, N: 1.7, B: 1.6, Q: 1.75, K: 1.95 };
 
 const pos = (sq) => new THREE.Vector3((sq & 7) - 3.5, 0.06, (sq >> 3) - 3.5);
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -194,6 +218,7 @@ export function create(host, { onPick }) {
     renderer.setSize(w, h, false); place(); dirty = true; kick();
   }
   const ro = new ResizeObserver(resize); ro.observe(host);
+  const onTex = () => { dirty = true; kick(); }; window.addEventListener('ch3d-tex', onTex);
 
   const spawnParts = (sq, color) => {
     const p0 = pos(sq); p0.y = 0.6;
@@ -226,14 +251,14 @@ export function create(host, { onPick }) {
           const d1 = 0.22 + stop * 0.07, dA = 0.62, dS = 0.2;
           const sp = new THREE.Vector3(a.from.x + ux * stop, 0.06, a.from.z + uz * stop);
           if (el < d1) { const k = ease(el / d1); m.position.set(a.from.x + ux * stop * k, 0.06, a.from.z + uz * stop * k); pose(m, el * 16); }
-          else if (el < d1 + dA) { m.position.copy(sp); const u = (el - d1) / dA; pose(m, null, u); const v = a.victim; if (u > 0.5 && !a.hit) { a.hit = true; spawnParts(a.vsq, a.vcolor); } if (u > 0.45) { v.userData.hitU = Math.min(1, (u - 0.45) / 0.55); } }
+          else if (el < d1 + dA) { m.position.copy(sp); const u = (el - d1) / dA; pose(m, null, u); const v = a.victim; if (u > 0.5 && !a.hit) { a.hit = true; spawnParts(a.vsq, a.vcolor); } if (u > 0.45) { v.userData.hitU = Math.min(1, (u - 0.45) / 0.55); hideBadge(v); } }
           else if (el < d1 + dA + dS) { const k = ease((el - d1 - dA) / dS); m.position.set(sp.x + (a.to.x - sp.x) * k, 0.06, sp.z + (a.to.z - sp.z) * k); pose(m, el * 16); }
           else { m.position.copy(a.to); m.rotation.y = home(m); pose(m, null); piecesG.remove(a.victim); if (a.done) a.done(); anims.splice(i, 1); }
           if (a.victim && a.victim.userData.hitU != null) { const f = a.victim.userData.hitU; pose(a.victim, null, -1, f); a.victim.position.y = 0.06 - 0.12 * f; if (f > 0.85) a.victim.scale.setScalar(a.victim.userData.sc * Math.max(0.01, 1 - (f - 0.85) / 0.15)); }
         }
       } else if (a.kind === 'die') {
         const k = Math.min(1, el / a.dur);
-        pose(a.m, null, -1, k); if (k > 0.8) a.m.scale.setScalar(a.m.userData.sc * Math.max(0.01, 1 - (k - 0.8) / 0.2));
+        hideBadge(a.m); pose(a.m, null, -1, k); if (k > 0.8) a.m.scale.setScalar(a.m.userData.sc * Math.max(0.01, 1 - (k - 0.8) / 0.2));
         if (!a.fired) { a.fired = true; spawnParts(a.sq, a.color); }
         if (k >= 1) { piecesG.remove(a.m); anims.splice(i, 1); }
       }
@@ -345,7 +370,7 @@ export function create(host, { onPick }) {
     return { x: (v.x * 0.5 + 0.5) * 100, y: (-v.y * 0.5 + 0.5) * 100 };
   }
   function dispose() {
-    cancelAnimationFrame(raf); ro.disconnect();
+    cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('ch3d-tex', onTex);
     renderer.dispose(); cv.remove();
   }
   resize();
