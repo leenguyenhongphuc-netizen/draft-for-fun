@@ -77,6 +77,22 @@ export function genAll(b, s, team = false) {
   return res;
 }
 
+/** Nước đi hợp lệ: đi xong Vua của mình không được ở thế bị chiếu (trừ khi ăn được Vua đối thủ) */
+export function legalFrom(b, i, team = false) {
+  const c = b[i]; if (!c) return [];
+  return movesFrom(b, i, team).filter((t) => {
+    if (b[t] && b[t].k === 'K') return true;
+    const b2 = b.slice(); doMove(b2, i, t);
+    const k = kingSq(b2, c.o);
+    return k < 0 || !attacked(b2, k, c.o, team);
+  });
+}
+export function legalAll(b, s, team = false) {
+  const res = [];
+  b.forEach((c, i) => { if (c && c.o === s) legalFrom(b, i, team).forEach((t) => res.push([i, t])); });
+  return res;
+}
+
 /** Đi 1 nước trên bàn b (sửa trực tiếp). Trả về { cap, promo } */
 export function doMove(b, from, to) {
   const p = b[from], cap = b[to];
@@ -136,7 +152,17 @@ export class Chess4Room extends BaseRoom {
     const g = this.g;
     // người hết nước đi (hiếm) thì bị bỏ qua; cả bàn bí thì kết thúc
     let guard = 0;
-    while (!genAll(g.board, g.turn, g.team).length && guard++ < 4) g.turn = this.nextAlive(g.turn);
+    while (!legalAll(g.board, g.turn, g.team).length && guard++ < 4) {
+      const t = g.turn, k = kingSq(g.board, t);
+      if (k >= 0 && attacked(g.board, k, t, g.team)) {          // hết nước đi mà đang bị chiếu = chiếu hết → bị loại
+        g.alive[t] = false; g.outOrder.push(t);
+        g.board = g.board.map((c) => (c && c.o === t ? null : c));
+        this.hooks.emitEvent(this, { kind: 'c4', what: 'mate', seat: t });
+        const left = [0, 1, 2, 3].filter((x) => g.alive[x]);
+        if (g.team ? new Set(left.map((x) => x % 2)).size <= 1 : left.length <= 1) return this.finishGame(left[0] ?? t);
+      }
+      g.turn = this.nextAlive(g.turn);                          // (bí nước thì chỉ bị bỏ lượt)
+    }
     if (guard >= 4) return this.finishGame(null);
     this.updateChecks();
     g.deadline = Date.now() + this.turnMs * 2;
@@ -153,7 +179,7 @@ export class Chess4Room extends BaseRoom {
 
   /** Bot: ăn Vua > ăn quân giá trị > giữ Vua an toàn > không để mất quân */
   chooseMove(s) {
-    const g = this.g, moves = genAll(g.board, s, g.team);
+    const g = this.g, moves = legalAll(g.board, s, g.team);
     if (!moves.length) return null;
     let best = null, bs = -1e9;
     moves.forEach(([f, t]) => {
@@ -194,7 +220,7 @@ export class Chess4Room extends BaseRoom {
       if (!Number.isInteger(f) || !Number.isInteger(t) || f < 0 || f >= N * N) return 'Nước đi không hợp lệ';
       const c = g.board[f];
       if (!c || c.o !== s) return 'Đó không phải quân của bạn';
-      if (!movesFrom(g.board, f, g.team).includes(t)) return 'Quân này không đi được ô đó';
+      if (!legalFrom(g.board, f, g.team).includes(t)) return movesFrom(g.board, f, g.team).includes(t) ? 'Nước này làm Vua bạn bị chiếu — hãy cứu Vua!' : 'Quân này không đi được ô đó';
       this.play(s, f, t);
       return null;
     }
@@ -278,7 +304,7 @@ export class Chess4Room extends BaseRoom {
     v.turn = playing ? g.turn : null;
     v.deadline = playing ? g.deadline : 0;
     let moves = {};
-    if (playing && me >= 0 && me === g.turn) g.board.forEach((c, i) => { if (c && c.o === me) { const m = movesFrom(g.board, i, g.team); if (m.length) moves[i] = m; } });
+    if (playing && me >= 0 && me === g.turn) g.board.forEach((c, i) => { if (c && c.o === me) { const m = legalFrom(g.board, i, g.team); if (m.length) moves[i] = m; } });
     v.seats.forEach((p, s) => { if (p) p.inGame = !!g.inGame[s]; });
     v.c4 = {
       cells: g.board.map((c) => (c ? c.o + c.k : '')), alive: g.alive, outOrder: g.outOrder, last: g.last, n: g.n,

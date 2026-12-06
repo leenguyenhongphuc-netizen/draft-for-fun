@@ -857,3 +857,17 @@ test('cờ vua 4 người: ghi lại quân đã ăn của từng người', () =
   assert.deepEqual(r.viewFor('a').c4.caps[0], ['1Q']);
   r.destroy();
 });
+
+import { legalFrom, legalAll } from '../public/game/chess4.js';
+test('Cờ Vua 4 người: không được đi nước để Vua mình bị chiếu', () => {
+  const b = new Array(C4N * C4N).fill(null);
+  const I = (x, y) => c4idx(x, y);
+  b[I(7, 13)] = { o: 0, k: 'K' };          // Vua đỏ
+  b[I(7, 11)] = { o: 0, k: 'R' };          // Xe đỏ đứng giữa (bị ghim)
+  b[I(7, 3)] = { o: 1, k: 'R' };           // Xe xanh cùng cột
+  b[I(3, 3)] = { o: 2, k: 'K' };
+  const mv = legalFrom(b, I(7, 11));
+  assert.ok(mv.every((t) => t % C4N === 7), 'Xe bị ghim chỉ được đi dọc cột');
+  assert.ok(mv.length > 0);
+  assert.ok(legalAll(b, 0).length > 0);
+});

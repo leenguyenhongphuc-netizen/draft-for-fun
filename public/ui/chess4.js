@@ -135,7 +135,7 @@ export function render(s, prev, ctx) {
   if (s.state === 'ended') msg = Array.isArray(s.results) && s.results[0] ? s.results[0].note : '';
   else if (s.turn === s.mySeat) msg = `✨ Tới lượt bạn · quân ${NAMES[s.mySeat]}${c4.team ? ` · đồng đội: ${NAMES[(s.mySeat + 2) % 4]} 🤝` : ''}`;
   else msg = t ? `⏳ ${t.avatar} ${t.name} (${NAMES[s.turn]}) đang nghĩ…` : '';
-  if (s.state === 'playing' && c4.checks[s.mySeat] && s.mySeat >= 0) msg += ' · ⚠️ Vua bạn bị đe doạ!';
+  if (s.state === 'playing' && c4.checks[s.mySeat] && s.mySeat >= 0) msg += ' · ⚠️ Vua bạn bị chiếu — phải cứu Vua!';
   else if (s.state === 'playing' && c4.limit - c4.noCap <= 30) msg += ` · còn ${c4.limit - c4.noCap} nước hoà`;
   ui.info.textContent = msg;
   ui.info.classList.toggle('mine', s.state === 'playing' && s.turn === s.mySeat);
@@ -196,6 +196,7 @@ export function onEvent(ev, ctx) {
     if (ev.promo) ctx.toast(ev.seat === me ? '👑 Tốt của bạn thành Hậu!' : `👑 ${ctx.nameOf(ev.seat)} phong Hậu!`);
     if (ev.out != null) { ctx.bigText(`${ctx.nameOf(ev.out)} bị loại! 💥`, true); if (ev.out === me) setTimeout(ctx.sfx.sadDrop, 500); }
   }
+  if (ev.what === 'mate') { ctx.sfx.gong(); ctx.bigText(`${ctx.nameOf(ev.seat)} bị chiếu hết! 💥`, true); if (ev.seat === ctx.mySeat()) setTimeout(ctx.sfx.sadDrop, 500); }
   if (ev.what === 'start') ctx.toast(ev.team ? `${ctx.nameOf(ev.seat)} đi trước. 2 chọi 2: Đỏ + Vàng đấu Xanh + Lục 🤝` : `${ctx.nameOf(ev.seat)} đi trước. Mỗi người một màu, ăn Vua ai thì người đó bị loại 👑`);
   if (ev.what === 'end') {
     if (ev.team) {
