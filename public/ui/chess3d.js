@@ -12,66 +12,113 @@ const M = (color, emissive = 0, ei = 0) => {
 const lathe = (pts, seg = 14) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-/** Dựng 1 quân (đơn vị: 1 ô = 1). Đội trắng nhìn về -z, đội đen nhìn về +z. */
+/** Dựng 1 chiến binh hoạt hình (có tay chân để chạy / chém). Đội trắng nhìn về -z, đội đen nhìn về +z. */
+function limb(w, h, d, color, y) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(color)); m.position.y = y; return m; }
+function humanoid(w, { legs = true } = {}) {
+  const skin = 0xffdcbc, armor = w ? 0xf6eed8 : 0x3b3442, trim = w ? 0xf2c14e : 0xc23b1a, glow = w ? 0x6fe3ff : 0xff6a3d, cloth = w ? 0x4a86d8 : 0x7a1c2c;
+  const rig = new THREE.Group();
+  const pivot = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); rig.add(p); return p; };
+  const o = { rig, armor, trim, glow, cloth, skin };
+  if (legs) {
+    o.legL = pivot(-0.1, 0.36); o.legR = pivot(0.1, 0.36);
+    [o.legL, o.legR].forEach((l) => { l.add(limb(0.12, 0.3, 0.14, cloth, -0.15)); const boot = limb(0.14, 0.09, 0.2, trim, -0.33); boot.position.z = -0.03; l.add(boot); });
+  }
+  const tor = limb(0.36, 0.36, 0.22, armor, 0.54); rig.add(tor);
+  const belt = limb(0.38, 0.07, 0.24, trim, 0.4); rig.add(belt);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), M(skin)); head.position.y = 0.88; rig.add(head);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), M(armor)); helm.position.y = 0.9; rig.add(helm);
+  [-1, 1].forEach((d) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), M(glow, glow, 1.3)); e.position.set(d * 0.065, 0.87, -0.155); rig.add(e); });
+  o.armL = pivot(-0.24, 0.7); o.armR = pivot(0.24, 0.7);
+  [o.armL, o.armR].forEach((a) => { a.add(limb(0.1, 0.3, 0.1, armor, -0.14)); const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), M(skin)); hand.position.y = -0.3; a.add(hand); const sh = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), M(trim)); a.add(sh); });
+  o.head = head; o.helm = helm;
+  return o;
+}
+const horns = (o, w, y = 0.98, spread = 0.1, hgt = 0.2) => { if (w) return; [-1, 1].forEach((d) => { const c = new THREE.Mesh(new THREE.ConeGeometry(0.05, hgt, 6), M(0xff6a3d, 0xff3c00, 0.8)); c.position.set(d * spread, y, 0); c.rotation.z = -d * 0.5; o.rig.add(c); }); };
+const handItem = (arm, mesh, rx = 0) => { const g = new THREE.Group(); g.position.set(0, -0.3, -0.03); g.rotation.x = rx; g.add(mesh); arm.add(g); return g; };
+const mesh = (geo, color, e = 0, ei = 0) => new THREE.Mesh(geo, M(color, e, ei));
+
 function buildPiece(type, w) {
   const g = new THREE.Group();
-  const body = w ? 0xf6eed8 : 0x3b3442, trim = w ? 0xf2c14e : 0xc23b1a, glow = w ? 0x6fe3ff : 0xff6a3d;
-  const mb = M(body), mt = M(trim), mg = M(glow, glow, 1.2);
-  const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-  add(new THREE.CylinderGeometry(0.34, 0.38, 0.1, 16), mt, 0, 0.05, 0);
-  const eyes = (y, z, s = 0.035) => { add(new THREE.SphereGeometry(s, 8, 6), mg, -0.075, y, z); add(new THREE.SphereGeometry(s, 8, 6), mg, 0.075, y, z); };
-  const horns = (y, spread, h) => [-1, 1].forEach((d) => { const c = add(new THREE.ConeGeometry(0.06, h, 6), M(0xff6a3d, 0xff3c00, 0.8), d * spread, y, 0); c.rotation.z = -d * 0.45; });
-  const halo = (y) => { const t = add(new THREE.TorusGeometry(0.3, 0.035, 6, 20), w ? M(0xffe27a, 0xffd23c, 0.9) : M(0xff6a3d, 0xff3c00, 1), 0, y, 0); t.rotation.x = Math.PI / 2; };
-  if (type === 'P') {
-    add(lathe([[0.01, 0.1], [0.27, 0.1], [0.2, 0.32], [0.13, 0.52], [0.01, 0.52]]), mb);
-    add(new THREE.SphereGeometry(0.2, 14, 10), mb, 0, 0.7, 0);
-    eyes(0.72, -0.17);
-    if (!w) horns(0.88, 0.1, 0.2);
-    else { const t = add(new THREE.TorusGeometry(0.19, 0.03, 6, 16), mt, 0, 0.62, 0); t.rotation.x = Math.PI / 2; }
-  } else if (type === 'R') {
-    add(new THREE.CylinderGeometry(0.26, 0.31, 0.62, 14), mb, 0, 0.41, 0);
-    add(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 14), mt, 0, 0.78, 0);
-    [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => add(new THREE.BoxGeometry(0.15, 0.16, 0.15), mb, a * 0.2, 0.92, b * 0.2));
-    add(new THREE.OctahedronGeometry(0.09), mg, 0, 0.5, -0.27);
-    if (!w) [-1, 1].forEach((d) => { const c = add(new THREE.ConeGeometry(0.06, 0.26, 5), M(0xff6a3d, 0xff3c00, 0.8), d * 0.3, 0.65, 0); c.rotation.z = -d * 0.7; });
-  } else if (type === 'N') {
-    add(lathe([[0.01, 0.1], [0.28, 0.1], [0.2, 0.3], [0.15, 0.5], [0.01, 0.5]]), mb);
-    const neck = add(new THREE.BoxGeometry(0.28, 0.52, 0.3), mb, 0, 0.74, -0.04); neck.rotation.x = -0.3;
-    add(new THREE.BoxGeometry(0.25, 0.27, 0.48), mb, 0, 1.0, -0.2);
-    add(new THREE.BoxGeometry(0.2, 0.19, 0.18), mt, 0, 0.93, -0.46);
-    add(new THREE.BoxGeometry(0.07, 0.34, 0.2), mt, 0, 0.9, 0.12);                 // bờm
-    [-1, 1].forEach((d) => { const c = add(new THREE.ConeGeometry(0.06, w ? 0.2 : 0.32, 5), w ? mb : M(0xff6a3d, 0xff3c00, 0.8), d * 0.09, 1.22, -0.1); c.rotation.z = -d * (w ? 0.15 : 0.35); });
-    eyes(1.04, -0.43, 0.03);
-  } else if (type === 'B') {
-    add(lathe([[0.01, 0.1], [0.3, 0.1], [0.18, 0.4], [0.12, 0.68], [0.01, 0.68]]), mb);
-    const t = add(new THREE.TorusGeometry(0.16, 0.035, 6, 16), mt, 0, 0.7, 0); t.rotation.x = Math.PI / 2;
-    const h = add(new THREE.SphereGeometry(0.2, 14, 10), mb, 0, 0.98, 0); h.scale.set(0.95, 1.4, 0.95);
-    add(new THREE.SphereGeometry(0.08, 8, 6), mg, 0, 1.36, 0);
-    if (!w) horns(1.2, 0.14, 0.22);
-    else add(new THREE.BoxGeometry(0.05, 0.3, 0.05), mt, 0, 1.02, -0.17);
-  } else if (type === 'Q' || type === 'K') {
-    const tall = type === 'K' ? 1.0 : 0.92;
-    add(lathe([[0.01, 0.1], [0.33, 0.1], [0.2, 0.42], [0.14, 0.72], [0.22, tall], [0.01, tall]]), mb);
-    const r = add(new THREE.TorusGeometry(0.2, 0.04, 6, 18), mt, 0, tall + 0.02, 0); r.rotation.x = Math.PI / 2;
-    if (type === 'Q') {
-      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(new THREE.ConeGeometry(0.06, 0.26, 5), mt, Math.cos(a) * 0.2, tall + 0.16, Math.sin(a) * 0.2); }
-      add(new THREE.SphereGeometry(0.1, 10, 8), mg, 0, tall + 0.1, 0);
-      halo(tall + 0.62);
-    } else {
-      add(new THREE.BoxGeometry(0.1, 0.46, 0.1), mt, 0, tall + 0.3, 0);
-      add(new THREE.BoxGeometry(0.32, 0.1, 0.1), mt, 0, tall + 0.4, 0);
-      add(new THREE.OctahedronGeometry(0.07), mg, 0, tall + 0.62, 0);
-      halo(tall + 0.85);
-      if (!w) horns(tall + 0.1, 0.17, 0.3);
+  const anim = { legs: [], arms: [] };
+  let sc = 0.9;
+  if (type === 'N') {
+    // Kỵ sĩ: ngựa chiến + hiệp sĩ cầm thương
+    const horse = new THREE.Group(); g.add(horse); anim.rig = horse;
+    const hc = w ? 0xfaf4e4 : 0x2c2430, mane = w ? 0xf2c14e : 0xff6a3d;
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.5, 4, 10), M(hc)); body.rotation.x = Math.PI / 2; body.position.y = 0.5; horse.add(body);
+    [[-0.1, -0.22], [0.1, -0.22], [-0.1, 0.22], [0.1, 0.22]].forEach(([x, z]) => { const p = new THREE.Group(); p.position.set(x, 0.42, z); p.add(limb(0.08, 0.4, 0.08, hc, -0.2)); const hf = limb(0.1, 0.06, 0.1, 0x222222, -0.42); p.add(hf); horse.add(p); anim.legs.push(p); });
+    const neck = limb(0.13, 0.4, 0.15, hc, 0.78); neck.position.z = -0.3; neck.rotation.x = -0.5; horse.add(neck);
+    const hd = limb(0.14, 0.16, 0.3, hc, 0.98); hd.position.z = -0.46; hd.rotation.x = 0.35; horse.add(hd);
+    [-1, 1].forEach((d) => { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.04, w ? 0.1 : 0.2, 5), M(w ? hc : 0xff6a3d, w ? 0 : 0xff3c00, w ? 0 : 0.8)); ear.position.set(d * 0.05, 1.13, -0.4); horse.add(ear); });
+    const man = limb(0.05, 0.36, 0.05, mane, 0.88); man.position.z = -0.22; man.rotation.x = -0.5; horse.add(man);
+    const tail = limb(0.07, 0.3, 0.07, mane, 0.45); tail.position.z = 0.4; tail.rotation.x = 0.7; horse.add(tail);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), M(w ? 0x6fe3ff : 0xff6a3d, w ? 0x6fe3ff : 0xff6a3d, 1.3)); eye.position.set(0.075, 1.0, -0.5); horse.add(eye); const eye2 = eye.clone(); eye2.position.x = -0.075; horse.add(eye2);
+    const rd = humanoid(w, { legs: false }); rd.rig.position.set(0, 0.5, 0.06); rd.rig.scale.setScalar(0.85); horse.add(rd.rig);
+    const lance = new THREE.Group(); lance.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.1, 6), 0x8a5a2e)); const tip = mesh(new THREE.ConeGeometry(0.05, 0.2, 6), 0xdddddd); tip.position.y = 0.65; lance.add(tip);
+    const li = handItem(rd.armR, lance, -1.2); li.position.y = -0.28;
+    horns(rd, w, 1.0, 0.1, 0.2);
+    anim.arms = [rd.armL, rd.armR]; anim.weapon = rd.armR; anim.fall = horse; sc = 0.95;
+  } else {
+    const o = humanoid(w, { legs: type !== 'B' && type !== 'Q' });
+    g.add(o.rig); anim.rig = o.rig; anim.legs = [o.legL, o.legR].filter(Boolean); anim.arms = [o.armL, o.armR]; anim.weapon = o.armR; anim.fall = o.rig;
+    if (type === 'P') {
+      const spear = new THREE.Group(); spear.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.95, 6), 0x8a5a2e)); const tip = mesh(new THREE.ConeGeometry(0.04, 0.16, 6), 0xe8e8e8); tip.position.y = 0.55; spear.add(tip);
+      handItem(o.armR, spear, -1.4);
+      const sh = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 14), o.trim); sh.rotation.z = Math.PI / 2; sh.position.set(-0.07, -0.18, -0.03); o.armL.add(sh);
+      horns(o, w); sc = 0.85;
+    } else if (type === 'R') {
+      o.rig.scale.set(1.3, 1.1, 1.3);
+      [-1, 1].forEach((d) => { const pd = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), M(o.armor)); pd.position.set(d * 0.25, 0.74, 0); o.rig.add(pd); });
+      const ham = new THREE.Group(); ham.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8, 6), 0x7a4a22)); const hd = mesh(new THREE.BoxGeometry(0.3, 0.2, 0.2), o.trim); hd.position.y = 0.42; ham.add(hd);
+      handItem(o.armR, ham, -1.2);
+      const bw = mesh(new THREE.BoxGeometry(0.4, 0.18, 0.4), o.armor); bw.position.y = 1.05; o.rig.add(bw);
+      [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => { const m = mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), o.armor); m.position.set(a * 0.15, 1.18, b * 0.15); o.rig.add(m); });
+      horns(o, w, 1.1, 0.16, 0.26); sc = 0.78;
+    } else if (type === 'B') {
+      const robe = mesh(new THREE.CylinderGeometry(0.17, 0.3, 0.52, 14), o.cloth); robe.position.y = 0.3; o.rig.add(robe);
+      const hat = mesh(new THREE.ConeGeometry(0.2, 0.42, 12), o.cloth); hat.position.y = 1.15; o.rig.add(hat);
+      const brim = mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 14), o.trim); brim.position.y = 0.97; o.rig.add(brim);
+      const staff = new THREE.Group(); staff.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.1, 6), 0x8a5a2e)); const orb = mesh(new THREE.SphereGeometry(0.09, 10, 8), o.glow, o.glow, 1.3); orb.position.y = 0.62; staff.add(orb);
+      handItem(o.armR, staff, -1.3); horns(o, w, 0.99, 0.12, 0.16); sc = 0.88;
+    } else if (type === 'Q') {
+      const dress = mesh(new THREE.CylinderGeometry(0.16, 0.36, 0.58, 16), o.cloth); dress.position.y = 0.3; o.rig.add(dress);
+      const tr = mesh(new THREE.TorusGeometry(0.3, 0.03, 6, 20), w ? 0xffe27a : o.glow, w ? 0xffd23c : o.glow, 0.9); tr.rotation.x = Math.PI / 2; tr.position.y = 1.35; o.rig.add(tr);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const sp = mesh(new THREE.ConeGeometry(0.035, 0.16, 5), o.trim); sp.position.set(Math.cos(a) * 0.13, 1.08, Math.sin(a) * 0.13); o.rig.add(sp); }
+      const sword = new THREE.Group(); sword.add(mesh(new THREE.BoxGeometry(0.05, 0.7, 0.02), 0xeaf6ff, o.glow, 0.5)); const gd = mesh(new THREE.BoxGeometry(0.18, 0.04, 0.05), o.trim); gd.position.y = -0.36; sword.add(gd);
+      handItem(o.armR, sword, -1.35).position.y = -0.28; horns(o, w, 1.0, 0.12, 0.2); sc = 0.98;
+    } else if (type === 'K') {
+      o.rig.scale.set(1.15, 1.15, 1.15);
+      const cape = mesh(new THREE.BoxGeometry(0.4, 0.62, 0.03), o.cloth); cape.position.set(0, 0.5, 0.14); cape.rotation.x = 0.12; o.rig.add(cape);
+      const cr = mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.12, 8), 0xf2c14e); cr.position.y = 1.05; o.rig.add(cr);
+      [-1, 0, 1].forEach((d) => { const sp = mesh(new THREE.ConeGeometry(0.04, 0.14, 5), 0xf2c14e); sp.position.set(d * 0.12, 1.17, 0); o.rig.add(sp); });
+      const ht = mesh(new THREE.TorusGeometry(0.28, 0.03, 6, 20), w ? 0xffe27a : o.glow, w ? 0xffd23c : o.glow, 0.9); ht.rotation.x = Math.PI / 2; ht.position.y = 1.5; o.rig.add(ht);
+      const sword = new THREE.Group(); sword.add(mesh(new THREE.BoxGeometry(0.09, 0.9, 0.025), 0xeaf6ff, o.glow, 0.5)); const gd = mesh(new THREE.BoxGeometry(0.26, 0.05, 0.06), o.trim); gd.position.y = -0.46; sword.add(gd);
+      handItem(o.armR, sword, -1.35).position.y = -0.28; horns(o, w, 1.0, 0.14, 0.26); sc = 0.9;
     }
-    add(new THREE.SphereGeometry(0.05, 6, 6), mg, -0.1, 0.6, -0.17); add(new THREE.SphereGeometry(0.05, 6, 6), mg, 0.1, 0.6, -0.17);
   }
-  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; g.add(sh);
-  g.scale.setScalar(0.92);
-  g.userData = { type, w };
-  if (!w) g.rotation.y = Math.PI;
+  sc *= 1.15; g.scale.setScalar(sc);
+  g.userData = { type, w, anim, sc };
+  g.rotation.y = w ? 0 : Math.PI;
   return g;
+}
+
+const home = (m) => (m.userData.w ? 0 : Math.PI);
+const faceTo = (m, dx, dz) => { m.rotation.y = Math.atan2(-dx, -dz); };
+/** Tư thế: ph = pha chạy (rad), swing = 0..1 chiêu chém, fall = 0..1 ngã */
+function pose(m, ph, swing = -1, fall = 0) {
+  const a = m.userData.anim, k = ph == null ? 0 : Math.sin(ph);
+  if (a.legs.length === 2) { a.legs[0].rotation.x = k * 0.9; a.legs[1].rotation.x = -k * 0.9; }
+  else if (a.legs.length === 4) { a.legs[0].rotation.x = k * 0.8; a.legs[3].rotation.x = k * 0.8; a.legs[1].rotation.x = -k * 0.8; a.legs[2].rotation.x = -k * 0.8; }
+  if (a.arms.length) { a.arms[0].rotation.x = -k * 0.7 - (ph == null ? 0 : 0.2); a.arms[1].rotation.x = k * 0.7; }
+  if (swing >= 0) {
+    const u = Math.min(1, swing), raise = Math.min(1, u / 0.4), hit = Math.max(0, Math.min(1, (u - 0.4) / 0.18)), rec = Math.max(0, (u - 0.7) / 0.3);
+    a.weapon.rotation.x = (-2.7 * raise + 3.3 * hit) * (1 - rec) + 0.6 * rec * 0;
+    a.rig.rotation.x = -0.35 * Math.min(1, hit) * (1 - rec);
+  } else if (a.weapon && ph == null) a.weapon.rotation.x = 0;
+  a.rig.position.y = ph == null ? 0 : Math.abs(k) * 0.07;
+  if (fall > 0) { const f = a.fall; f.rotation.x = 1.5 * (1 - Math.pow(1 - fall, 2)); f.position.y = 0.05 * fall; }
 }
 
 const pos = (sq) => new THREE.Vector3((sq & 7) - 3.5, 0.06, (sq >> 3) - 3.5);
@@ -89,7 +136,7 @@ export function create(host, { onPick }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fdcf6);
   scene.fog = new THREE.Fog(0xb7e6fa, 24, 55);
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.05));
   const sun = new THREE.DirectionalLight(0xfff0cc, 1.15); sun.position.set(5, 10, 6); scene.add(sun);
 
@@ -133,11 +180,11 @@ export function create(host, { onPick }) {
   let pieces = new Map();         // sq -> group
   const anims = [], parts = [];
   let raf = 0, dirty = true, w = 300, h = 300, first = true;
-  let yaw = 0, pitch = 0.9, baseYaw = 0;
+  let yaw = 0, pitch = 0.82, baseYaw = 0;
   const tgt = new THREE.Vector3(0, 0.3, 0.2);
 
   function place() {
-    const asp = w / Math.max(1, h), dist = 17.5 / Math.min(1, asp);
+    const asp = w / Math.max(1, h), dist = 15.5 / Math.min(1, asp);
     const a = baseYaw + yaw;
     camera.position.set(tgt.x + Math.sin(a) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist, tgt.z + Math.cos(a) * Math.cos(pitch) * dist);
     camera.aspect = asp; camera.lookAt(tgt); camera.updateProjectionMatrix();
@@ -162,21 +209,33 @@ export function create(host, { onPick }) {
     raf = 0;
     const t = now / 1000;
     for (let i = anims.length - 1; i >= 0; i--) {
-      const a = anims[i], k = Math.min(1, Math.max(0, (t - a.t0) / a.dur));
+      const a = anims[i], el = t - a.t0;
+      if (el < 0) continue;
       if (a.kind === 'move') {
-        const e = ease(k), m = a.m;
-        m.position.x = a.from.x + (a.to.x - a.from.x) * e; m.position.z = a.from.z + (a.to.z - a.from.z) * e;
-        m.position.y = 0.06 + Math.sin(Math.PI * k) * a.hop;
-        const sq = k > 0.85 ? 1 - Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.12 : 1;
-        m.scale.set(0.92 / Math.sqrt(sq), 0.92 * sq, 0.92 / Math.sqrt(sq));
+        const m = a.m, dx = a.to.x - a.from.x, dz = a.to.z - a.from.z, len = Math.hypot(dx, dz) || 1;
+        if (!a.started) { a.started = true; if (len > 0.01) faceTo(m, dx, dz); }
+        if (!a.victim) {
+          const k = Math.min(1, el / a.dur), e = ease(k);
+          m.position.x = a.from.x + dx * e; m.position.z = a.from.z + dz * e;
+          m.position.y = 0.06 + Math.sin(Math.PI * k) * a.hop;
+          pose(m, k < 1 ? el * 16 : null);
+          if (k >= 1) { m.position.copy(a.to); m.rotation.y = home(m); pose(m, null); if (a.done) a.done(); anims.splice(i, 1); }
+        } else {
+          // chạy tới sát đối thủ → vung vũ khí → đối thủ ngã → bước vào ô
+          const ux = dx / len, uz = dz / len, stop = Math.max(0, len - 0.85);
+          const d1 = 0.22 + stop * 0.07, dA = 0.62, dS = 0.2;
+          const sp = new THREE.Vector3(a.from.x + ux * stop, 0.06, a.from.z + uz * stop);
+          if (el < d1) { const k = ease(el / d1); m.position.set(a.from.x + ux * stop * k, 0.06, a.from.z + uz * stop * k); pose(m, el * 16); }
+          else if (el < d1 + dA) { m.position.copy(sp); const u = (el - d1) / dA; pose(m, null, u); const v = a.victim; if (u > 0.5 && !a.hit) { a.hit = true; spawnParts(a.vsq, a.vcolor); } if (u > 0.45) { v.userData.hitU = Math.min(1, (u - 0.45) / 0.55); } }
+          else if (el < d1 + dA + dS) { const k = ease((el - d1 - dA) / dS); m.position.set(sp.x + (a.to.x - sp.x) * k, 0.06, sp.z + (a.to.z - sp.z) * k); pose(m, el * 16); }
+          else { m.position.copy(a.to); m.rotation.y = home(m); pose(m, null); piecesG.remove(a.victim); if (a.done) a.done(); anims.splice(i, 1); }
+          if (a.victim && a.victim.userData.hitU != null) { const f = a.victim.userData.hitU; pose(a.victim, null, -1, f); a.victim.position.y = 0.06 - 0.12 * f; if (f > 0.85) a.victim.scale.setScalar(a.victim.userData.sc * Math.max(0.01, 1 - (f - 0.85) / 0.15)); }
+        }
       } else if (a.kind === 'die') {
-        if (k > 0) { a.m.scale.setScalar(Math.max(0.001, 0.92 * (1 - k))); a.m.rotation.y += 0.25; a.m.position.y = 0.06 + k * 0.6; }
-        if (!a.fired && k > 0) { a.fired = true; spawnParts(a.sq, a.color); }
-      }
-      if (k >= 1) {
-        if (a.kind === 'move') { a.m.position.copy(a.to); a.m.scale.setScalar(0.92); if (a.done) a.done(); }
-        if (a.kind === 'die') { piecesG.remove(a.m); }
-        anims.splice(i, 1);
+        const k = Math.min(1, el / a.dur);
+        pose(a.m, null, -1, k); if (k > 0.8) a.m.scale.setScalar(a.m.userData.sc * Math.max(0.01, 1 - (k - 0.8) / 0.2));
+        if (!a.fired) { a.fired = true; spawnParts(a.sq, a.color); }
+        if (k >= 1) { piecesG.remove(a.m); anims.splice(i, 1); }
       }
     }
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -206,7 +265,14 @@ export function create(host, { onPick }) {
       oldLeft.forEach(([osq, m], i) => { if (m && key(m) === b[sq]) { const d = Math.hypot((osq & 7) - (sq & 7), (osq >> 3) - (sq >> 3)); if (d < bd) { bd = d; bi = i; } } });
       if (bi >= 0) {
         const [osq, m] = oldLeft[bi]; oldLeft[bi] = [osq, null]; next.set(sq, m);
-        if (instant) m.position.copy(pos(sq)); else anims.push({ kind: 'move', m, from: m.position.clone(), to: pos(sq), t0: t, dur: 0.3 + Math.min(0.3, bd * 0.06), hop: m.userData.type === 'N' ? 0.95 : 0.3 + bd * 0.04 });
+        if (instant) m.position.copy(pos(sq));
+        else {
+          // ô đích đang có quân địch → chạy tới, chém, hạ gục
+          const vi = oldLeft.findIndex(([vsq, vm]) => vm && vsq === sq);
+          const A = { kind: 'move', m, from: m.position.clone(), to: pos(sq), t0: t, dur: 0.3 + Math.min(0.3, bd * 0.06), hop: m.userData.type === 'N' ? 0.25 : 0.05 };
+          if (vi >= 0) { const vm = oldLeft[vi][1]; oldLeft[vi] = [sq, null]; A.victim = vm; A.vsq = sq; A.vcolor = vm.userData.w ? 0x6fe3ff : 0xff6a3d; }
+          anims.push(A);
+        }
       } else leftNew.push(sq);
     });
     // 3. còn lại: tốt phong cấp (tốt cũ chạy tới rồi đổi thân) hoặc quân mới
@@ -217,7 +283,7 @@ export function create(host, { onPick }) {
       if (pi >= 0 && !instant) {
         const [osq, pm] = oldLeft[pi]; oldLeft[pi] = [osq, null];
         nm.visible = false; piecesG.add(nm);
-        anims.push({ kind: 'move', m: pm, from: pm.position.clone(), to: pos(sq), t0: t, dur: 0.5, hop: 0.4, done: () => { piecesG.remove(pm); nm.visible = true; nm.scale.setScalar(0.1); anims.push({ kind: 'move', m: nm, from: pos(sq), to: pos(sq), t0: performance.now() / 1000, dur: 0.35, hop: 0.25 }); spawnParts(sq, 0xffe27a); } });
+        anims.push({ kind: 'move', m: pm, from: pm.position.clone(), to: pos(sq), t0: t, dur: 0.5, hop: 0.4, done: () => { piecesG.remove(pm); nm.visible = true; spawnParts(sq, 0xffe27a); spawnParts(sq, 0xffffff); } });
       } else { piecesG.add(nm); }
     });
     // 4. quân bị ăn: biến mất sau khi quân kia tới
