@@ -22,7 +22,7 @@ const dispOf = (i) => { const k = (4 - mine()) % 4; const [x, y] = rot(k, i % N,
 const voidCell = (x, y) => (x < 3 || x > 10) && (y < 3 || y > 10);
 
 function build(board, ctx) {
-  board.innerHTML = `<div class="c4-wrap"><div class="c4-grid"></div><div class="c4-players"></div><div class="c4-fx"></div></div><div class="c4-foot"><span class="c4-info"></span></div><div class="c4-caps"></div>`;
+  board.innerHTML = `<div class="c4-wrap"><div class="c4-files">${[...'abcdefghijklmn'].map((x) => `<i>${x}</i>`).join('')}</div><div class="c4-ranks">${Array.from({ length: 14 }, (_, i) => `<i>${14 - i}</i>`).join('')}</div><div class="c4-grid"></div><div class="c4-players"></div><div class="c4-fx"></div></div><div class="c4-foot"><span class="c4-info"></span></div><div class="c4-caps"></div>`;
   const grid = board.querySelector('.c4-grid'), cells = [];
   for (let k = 0; k < N * N; k++) {
     const x = k % N, y = (k / N) | 0;

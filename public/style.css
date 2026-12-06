@@ -2095,3 +2095,11 @@ body[data-scene="caro"] #board.chess4 { position: absolute; left: 50%; top: calc
 .c4-cap .ic { min-height: 17px; }
 .c4-pl .tm { font-weight: 900; }
 .c4-pl.mate .tm { color: #1f9d63; }
+
+/* Toạ độ a–n / 1–14 trên viền gỗ (tính theo góc nhìn của bạn) */
+.c4-wrap { padding: 4.4%; }
+.c4-players { inset: 4.4%; }
+.c4-files, .c4-ranks { position: absolute; display: grid; color: #f6dcaa; font-weight: 800; font-size: clamp(8px, 2.5vw, 12px); text-shadow: 0 1px 0 rgba(0,0,0,.5); pointer-events: none; z-index: 2; }
+.c4-files { left: 4.4%; right: 4.4%; bottom: 0; height: 4.4%; grid-template-columns: repeat(14, 1fr); }
+.c4-ranks { top: 4.4%; bottom: 4.4%; left: 0; width: 4.4%; grid-template-rows: repeat(14, 1fr); }
+.c4-files i, .c4-ranks i { font-style: normal; display: grid; place-items: center; }
