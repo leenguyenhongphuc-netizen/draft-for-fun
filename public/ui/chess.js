@@ -2,6 +2,7 @@
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
+import { create as create3d } from './chess3d.js';
 import { burst, shake, banner, ping, pillar, floaty, vignette, trail, setClock, skinOf } from './boardfx.js';
 // Quân cờ vẽ bằng SVG (kiểu Staunton): trắng = ngà, đen = mun. Gradient dùng chung khai báo 1 lần trong bàn.
 export const PATHS = {
@@ -18,18 +19,21 @@ const SPRITE = '<svg class="ch-defs" width="0" height="0" aria-hidden="true"><de
 const FILES = 'abcdefgh';
 const THEMES = [['', 'Gỗ óc chó'], ['mahogany', 'Gỗ gụ khảm vàng'], ['garden', 'Vườn đá'], ['forest', 'Rừng thần tiên'], ['temple', 'Đền biển'], ['coral', 'Phòng sách (quân san hô)']];
 let ui = null, cur = null, sel = -1, promo = null, curCtx = null, animId = 0;
+let ctl3 = null, ctlFail = false;
+const want3d = () => { try { return localStorage.getItem('tlc:chess3d') !== '0'; } catch { return true; } };
 const white = (p) => p === p.toUpperCase();
 
-export function reset() { ui = null; sel = -1; promo = null; }
+export function reset() { if (ctl3) { ctl3.dispose(); ctl3 = null; } ui = null; sel = -1; promo = null; }
 
 function build(board, ctx) {
-  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-theme" type="button">🎨 Bàn</button><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
+  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch3-host"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-3d" type="button">🎮 3D</button><button class="ch-theme" type="button">🎨 Bàn</button><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
   const grid = board.querySelector('.ch-grid'), cells = [];
   for (let k = 0; k < 64; k++) { const c = document.createElement('button'); c.className = 'ch-sq'; c.dataset.k = k; grid.appendChild(c); cells.push(c); }
   grid.addEventListener('click', (e) => {
     const c = e.target.closest('.ch-sq'); if (!c || !cur || !cur.ch) return;
     onTap(ctx, +c.dataset.k);
   });
+  board.querySelector('.ch-3d').onclick = () => { const on = !want3d(); try { localStorage.setItem('tlc:chess3d', on ? '1' : '0'); } catch {} ctx.sfx.select(); if (cur) draw(ctx); };
   board.querySelector('.ch-resign').onclick = () => { if (cur && cur.state === 'playing' && cur.mySeat >= 0 && confirm('Đầu hàng ván này nha?')) ctx.socket.emit('act', { a: 'resign' }); };
   return { board, cells, grid, files: board.querySelector('.ch-files'), ranks: board.querySelector('.ch-ranks'), anim: null, players: board.querySelector('.ch-players'), promo: board.querySelector('.ch-promo'), info: board.querySelector('.ch-info') };
 }
@@ -49,6 +53,20 @@ function onTap(ctx, k) {
   sel = ch.moves[sq] ? (sel === sq ? -1 : sq) : -1;
   if (sel >= 0) ctx.sfx.select();
   draw(ctx);
+}
+
+function sync3d(ctx) {
+  const s = cur, ch = s.ch, wrap = ui.board.querySelector('.ch-wrap'), host = ui.board.querySelector('.ch3-host');
+  const on = want3d() && !ctlFail;
+  wrap.classList.toggle('m3d', on);
+  const btn = ui.board.querySelector('.ch-3d'); if (btn) btn.textContent = want3d() ? '🎮 3D: bật' : '♟️ 2D';
+  if (!on) { if (ctl3) { ctl3.dispose(); ctl3 = null; } return; }
+  if (ctl3 && !host.contains(ctl3.canvas)) { ctl3.dispose(); ctl3 = null; }
+  if (!ctl3) {
+    try { ctl3 = create3d(host, { onPick: (sq) => { if (cur && cur.ch) onTap(ctx, flipped() ? 63 - sq : sq); } }); }
+    catch (e) { ctlFail = true; wrap.classList.remove('m3d'); ctx.toast('Máy không chạy được 3D, dùng bàn 2D nha'); return; }
+  }
+  ctl3.setBoard(ch.b, { flip: flipped(), sel, moves: sel >= 0 ? ch.moves[sel] || [] : [], last: ch.last, check: ch.check });
 }
 
 function draw(ctx) {
@@ -90,6 +108,7 @@ function draw(ctx) {
   const fs = (fl ? [...FILES].reverse() : [...FILES]).map((x) => `<i>${x}</i>`).join('');
   const rs = (fl ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1]).map((x) => `<i>${x}</i>`).join('');
   if (ui.files.dataset.f !== String(fl)) { ui.files.dataset.f = String(fl); ui.files.innerHTML = fs; ui.ranks.innerHTML = rs; }
+  sync3d(ctx);
   if (promo) {
     const w = white(ch.b[promo.from]);
     ui.promo.classList.remove('hidden');
@@ -152,7 +171,9 @@ export function render(s, prev, ctx) {
 export function onEvent(ev, ctx) {
   if (ev.kind !== 'ch') return;
   if (ev.what === 'move' && ui && cur && cur.ch) {
-    const k = flipped() ? 63 - ev.to : ev.to, x = ((k & 7) + 0.5) / 8 * 100, y = ((k >> 3) + 0.5) / 8 * 100;
+    const k = flipped() ? 63 - ev.to : ev.to;
+    let x = ((k & 7) + 0.5) / 8 * 100, y = ((k >> 3) + 0.5) / 8 * 100;
+    const P3 = ctl3 ? ctl3.project(ev.to) : null; if (P3) { x = P3.x; y = P3.y; }
     const mw = cur.ch.white === ev.seat;
     const fk = flipped() ? 63 - ev.from : ev.from;
     const d = Math.hypot((fk & 7) - (k & 7), (fk >> 3) - (k >> 3));
@@ -188,9 +209,10 @@ export function onEvent(ev, ctx) {
       else if (ev.check) {
         setTimeout(sf.checkAlarm, 220); shake(W, true); vignette(W);
         const ks = ev.ksq >= 0 ? (flipped() ? 63 - ev.ksq : ev.ksq) : k;
-        ping(L, ((ks & 7) + 0.5) / 8 * 100, ((ks >> 3) + 0.5) / 8 * 100);
+        const KP = ctl3 && ev.ksq >= 0 ? ctl3.project(ev.ksq) : { x: ((ks & 7) + 0.5) / 8 * 100, y: ((ks >> 3) + 0.5) / 8 * 100 };
+        ping(L, KP.x, KP.y);
         if (!ev.promo && ev.big !== 'Q') banner(W, 'CHIẾU!');
-        else floaty(L, ((ks & 7) + 0.5) / 8 * 100, ((ks >> 3) + 0.5) / 8 * 100 - 10, '⚠️ CHIẾU!', 'red');
+        else floaty(L, KP.x, KP.y - 10, '⚠️ CHIẾU!', 'red');
       }
     }, land);
     if (ev.promo) { ctx.toast(mine ? '👑 Tốt của bạn thành Hậu!' : '👑 Đối thủ phong Hậu!'); }
