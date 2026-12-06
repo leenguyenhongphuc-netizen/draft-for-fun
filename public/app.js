@@ -702,7 +702,8 @@ scene3d.onFrame = () => {
   const seats = $('#seats').children;
   for (const el of seats) {
     const p = scene3d.seatScreen(+el.dataset.pos);
-    place(el, Math.max(60, Math.min(window.innerWidth - 60, p.x)), Math.max(window.innerWidth < 560 ? 136 : 84, Math.min(window.innerHeight - 220, p.y)));
+    const hw = Math.min(window.innerWidth / 2 - 4, (el.offsetWidth || 120) / 2 + 6);
+    place(el, Math.max(hw, Math.min(window.innerWidth - hw, p.x)), Math.max(window.innerWidth < 560 ? 136 : 84, Math.min(window.innerHeight - 220, p.y)));
   }
   const c = scene3d.tableScreen();
   place($('#centerPile'), c.x, c.y);
@@ -1624,7 +1625,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261206-1106';
+const APP_VERSION = '20261206-1153';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

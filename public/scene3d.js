@@ -1125,7 +1125,8 @@ export function createScene(canvas) {
       camPos.set(mouseX * 0.35, height - mouseY * 0.2, dist);
       // Điện thoại dọc: tay bài chiếm nửa dưới màn hình -> đẩy bàn lên cao hơn
       camTarget.set(0, portrait ? -0.1 - (1 - aspect) * 0.9 : 0.7, portrait ? 0.8 : 0.2);
-      camera.fov = portrait ? 52 : 45;
+      // Màn dọc hẹp: nới góc nhìn để 2 ghế bên trái/phải không bị cắt ngoài mép
+      camera.fov = portrait ? Math.min(68, Math.max(52, 2 * Math.atan(0.31 / aspect) * 180 / Math.PI)) : 45;
     }
     camera.position.lerp(camPos, mode === 'lobby' ? 1 : 0.06);
     camera.lookAt(camTarget);
