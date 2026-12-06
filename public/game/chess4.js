@@ -216,6 +216,9 @@ export class Chess4Room extends BaseRoom {
       g.board = g.board.map((c) => (c && c.o === dead ? null : c));
       ev.out = dead;
     }
+    // ai VỪA bị chiếu (Vua đang bị đe doạ mà trước nước đi này chưa bị)
+    const wasChk = g.checks || [];
+    ev.check = [0, 1, 2, 3].filter((x) => g.alive[x] && !wasChk[x] && (() => { const k = kingSq(g.board, x); return k >= 0 && attacked(g.board, k, x, g.team); })());
     this.hooks.emitEvent(this, ev);
     const left = [0, 1, 2, 3].filter((x) => g.alive[x]);
     if (g.team ? new Set(left.map((x) => x % 2)).size <= 1 : left.length <= 1) return this.finishGame(left[0] ?? s);

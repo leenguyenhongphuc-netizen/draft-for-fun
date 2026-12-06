@@ -2,7 +2,7 @@
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
-import { burst, shake, banner, setClock, skinOf } from './boardfx.js';
+import { burst, shake, banner, ping, pillar, floaty, vignette, trail, setClock, skinOf } from './boardfx.js';
 // Quân cờ vẽ bằng SVG (kiểu Staunton): trắng = ngà, đen = mun. Gradient dùng chung khai báo 1 lần trong bàn.
 export const PATHS = {
   P: '<circle cx="50" cy="29" r="12"/><ellipse cx="50" cy="45" rx="15" ry="4.5"/><path d="M37 80C38 64 42 54 44 48H56C58 54 62 64 63 80Z"/>',
@@ -159,13 +159,41 @@ export function onEvent(ev, ctx) {
     ui.anim = { id: ++animId, t: performance.now(), from: ev.from, to: ev.to, cap: ev.cap, big: ev.big, white: mw };
     const wrap = ui.board.querySelector('.ch-wrap'), layer = ui.board.querySelector('.ch-fx');
     const land = (0.3 + Math.min(0.22, d * 0.05)) * 1000 - 30;   // lúc quân chạm bàn
+    const me = ctx.mySeat(), mine = me === ev.seat, watcher = me < 0;
     setTimeout(() => {
-      if (ev.mate) { ctx.sfx.knockCap(1.2); setTimeout(() => ctx.sfx.slam(1.3), 120); setTimeout(ctx.sfx.gong, 260); burst(layer, x, y, 'mate', 1); shake(wrap, true); banner(wrap, 'CHIẾU HẾT!', true); }
-      else if (ev.check) { ev.cap ? ctx.sfx.knockCap(1) : ctx.sfx.knock(1); setTimeout(ctx.sfx.checkAlarm, 220); if (ev.cap) burst(layer, x, y, 'capture', 1); shake(wrap, true); banner(wrap, 'CHIẾU!'); }
-      else if (ev.cap) { ctx.sfx.knockCap(ev.big === 'Q' ? 1.3 : ev.big === 'P' ? 0.8 : 1); if (ev.big === 'Q' || ev.big === 'R') ctx.sfx.slam(0.5); burst(layer, x, y, 'capture', ev.big === 'Q' ? 1.5 : 1); shake(wrap, ev.big === 'Q' || ev.big === 'R'); }
-      else ctx.sfx.knock(ev.castle ? 1.1 : 1);
+      const sf = ctx.sfx, L = layer, W = wrap;
+      // --- nền: tiếng quân chạm bàn / ăn quân
+      if (ev.cap) {
+        sf.knockCap(ev.big === 'Q' ? 1.3 : ev.big === 'P' ? 0.8 : 1);
+        if (ev.big === 'Q' || ev.big === 'R') sf.slam(ev.big === 'Q' ? 0.8 : 0.5);
+        burst(L, x, y, ev.big === 'Q' ? 'queen' : 'capture', ev.big === 'Q' ? 1.6 : ev.big === 'P' ? 0.7 : 1);
+        if (ev.big === 'Q' || ev.big === 'R') shake(W, true); else if (ev.big !== 'P') shake(W, false);
+      } else if (ev.castle) {
+        sf.castle(); burst(L, x, y, 'castle', 1); floaty(L, x, y - 8, 'NHẬP THÀNH 🏰');
+      } else {
+        sf.knock(1);
+        if (ev.pc === 'N' && d > 2) { burst(L, x, y, 'dust', 0.7); }      // Mã nhảy xa: bụi bay
+        else if (d > 3.5) { sf.whoosh(); const fx = ((fk & 7) + 0.5) / 8 * 100, fy = ((fk >> 3) + 0.5) / 8 * 100; trail(L, fx, fy, x, y); }
+      }
+      // --- chồng thêm: máu đầu, mất Hậu, phong cấp, chiếu
+      if (ev.first && !ev.mate) floaty(L, x, y - 8, '🩸 MÁU ĐẦU!', 'red');
+      if (ev.big === 'Q') {
+        const txt = watcher ? 'HẬU BỊ ĂN! 👑' : mine ? 'ĂN HẬU! 👑' : 'MẤT HẬU! 💔';
+        setTimeout(() => { if (!watcher && !mine) sf.sadDrop(); else sf.coin(); banner(W, txt, 'purple'); vignette(W, 'purple'); if (!watcher && !mine) { floaty(L, x, y, '😭'); W.classList.remove('fx-gray'); void W.offsetWidth; W.classList.add('fx-gray'); setTimeout(() => W.classList.remove('fx-gray'), 1300); } }, 140);
+      }
+      if (ev.promo) {
+        setTimeout(() => { sf.fanfare(); burst(L, x, y, 'promo', 1.3); pillar(L, x, y); floaty(L, x, y - 6, '♛ HẬU MỚI!', 'gold'); if (!ev.mate && !ev.check) { banner(W, 'PHONG HẬU!', 'gold'); vignette(W, 'gold'); } ctx.confetti && mine && ctx.confetti(); }, ev.big === 'Q' ? 1000 : 160);
+      }
+      if (ev.mate) { sf.knockCap(1.2); setTimeout(() => sf.slam(1.3), 120); setTimeout(sf.gong, 260); burst(L, x, y, 'mate', 1); shake(W, true); vignette(W); banner(W, 'CHIẾU HẾT!', true); }
+      else if (ev.check) {
+        setTimeout(sf.checkAlarm, 220); shake(W, true); vignette(W);
+        const ks = ev.ksq >= 0 ? (flipped() ? 63 - ev.ksq : ev.ksq) : k;
+        ping(L, ((ks & 7) + 0.5) / 8 * 100, ((ks >> 3) + 0.5) / 8 * 100);
+        if (!ev.promo && ev.big !== 'Q') banner(W, 'CHIẾU!');
+        else floaty(L, ((ks & 7) + 0.5) / 8 * 100, ((ks >> 3) + 0.5) / 8 * 100 - 10, '⚠️ CHIẾU!', 'red');
+      }
     }, land);
-    if (ev.promo) { ctx.toast('👑 Phong cấp!'); setTimeout(ctx.sfx.coin, 600); }
+    if (ev.promo) { ctx.toast(mine ? '👑 Tốt của bạn thành Hậu!' : '👑 Đối thủ phong Hậu!'); }
     draw(ctx);
   }
   if (ev.what === 'start') ctx.toast(`${ctx.nameOf(ev.white)} cầm quân trắng, đi trước ⚪`);

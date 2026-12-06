@@ -560,6 +560,21 @@ export const sfx = {
     tone(sfxBus, 98, t, 1.4, { vol: 0.5, release: 1.2 }); tone(sfxBus, 147, t, 1.2, { vol: 0.3, release: 1 }); tone(sfxBus, 55, t, 1.5, { vol: 0.5, glide: 0.8, release: 1.3 });
     noise(sfxBus, t, 0.5, { vol: 0.35, freq: 700, type: 'lowpass' });
   },
+  // Mất Hậu: 3 nốt buồn trượt xuống
+  sadDrop() {
+    if (!ok()) return; const t = now();
+    [76, 72, 67, 60].forEach((m, i) => tone(sfxBus, midi(m), t + i * 0.13, 0.28, { type: 'triangle', vol: 0.16, release: 0.3, glide: i === 3 ? 0.7 : 1 }));
+  },
+  // Tốt về đích / phong cấp: arpeggio lên + lấp lánh
+  fanfare() {
+    if (!ok()) return; const t = now();
+    [72, 76, 79, 84, 88].forEach((m, i) => tone(sfxBus, midi(m), t + i * 0.08, 0.22, { type: 'square', vol: 0.05, cutoff: 4500, release: 0.25 }));
+    [96, 100, 103].forEach((m, i) => tone(sfxBus, midi(m), t + 0.45 + i * 0.07, 0.14, { vol: 0.05, release: 0.2 }));
+  },
+  // Nhập thành: hai tiếng cộc nối nhau
+  castle() { if (!ok()) return; sfx.knock(1.1); setTimeout(() => sfx.knock(0.9, 1.2), 140); },
+  // Tiếng "vút" khi quân đi xa
+  whoosh() { if (!ok()) return; const t = now(); noise(sfxBus, t, 0.22, { vol: 0.12, freq: 1800, type: 'bandpass', q: 0.9 }); },
   // Tiếng "bẹt bẹt" kiểu đánh rắm: sóng răng cưa trầm trượt xuống + rung nhanh (flutter) + chút hơi
   fart(vol = 1, pitch = 1) {
     if (!ok()) return;

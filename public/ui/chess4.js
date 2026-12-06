@@ -2,7 +2,7 @@
 // Chạm quân của mình để thấy ô đi được (chấm xanh / vòng đỏ khi ăn), chạm ô đích để đi.
 import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
-import { burst, shake, banner } from './boardfx.js';
+import { burst, shake, banner, ping, pillar, floaty, vignette, trail } from './boardfx.js';
 import { PATHS, BASE } from './chess.js';
 
 const N = 14;
@@ -147,13 +147,54 @@ export function onEvent(ev, ctx) {
   if (ev.kind !== 'c4') return;
   if (ev.what === 'move' && ui && cur && cur.c4) {
     const dk = dispOf(ev.to), x = ((dk % N) + 0.5) / N * 100, y = (((dk / N) | 0) + 0.5) / N * 100;
+    const me = ctx.mySeat(), team = !!cur.c4.team;
+    const ally = (o) => me >= 0 && o !== me && team && o % 2 === me % 2;       // đồng đội (chỉ khi 2 chọi 2)
+    const pos = (i) => { const d = dispOf(i); return [((d % N) + 0.5) / N * 100, (((d / N) | 0) + 0.5) / N * 100]; };
+    const kingAt = (o) => (o === ev.seat && ev.k === 'K' ? ev.to : (cur.c4.cells || []).findIndex((c) => c === o + 'K'));
+    const fd = dispOf(ev.from), dist = Math.hypot((fd % N) - (dk % N), ((fd / N) | 0) - ((dk / N) | 0));
     setTimeout(() => {
-      if (ev.cap === 'K') { ctx.sfx.knockCap(1.3); setTimeout(() => ctx.sfx.slam(1.2), 120); burst(ui.fx, x, y, 'mate', 1); shake(ui.wrap, true); banner(ui.wrap, 'ĂN VUA!', true); }
-      else if (ev.cap) { ctx.sfx.knockCap(ev.cap === 'Q' ? 1.3 : 1); burst(ui.fx, x, y, 'capture', ev.cap === 'Q' ? 1.5 : 1); shake(ui.wrap, ev.cap === 'Q' || ev.cap === 'R'); }
-      else ctx.sfx.knock(1);
+      const sf = ctx.sfx, L = ui.fx, W = ui.wrap;
+      if (ev.cap === 'K') { sf.knockCap(1.3); setTimeout(() => sf.slam(1.2), 120); setTimeout(sf.gong, 260); burst(L, x, y, 'king', 1.2); shake(W, true); vignette(W, 'gold'); banner(W, 'ĂN VUA!', true); }
+      else if (ev.cap) {
+        sf.knockCap(ev.cap === 'Q' ? 1.3 : ev.cap === 'P' ? 0.8 : 1);
+        if (ev.cap === 'Q' || ev.cap === 'R') sf.slam(ev.cap === 'Q' ? 0.8 : 0.5);
+        burst(L, x, y, ev.cap === 'Q' ? 'queen' : 'capture', ev.cap === 'Q' ? 1.6 : ev.cap === 'P' ? 0.7 : 1);
+        if (ev.cap === 'Q' || ev.cap === 'R') shake(W, true); else if (ev.cap !== 'P') shake(W, false);
+      } else {
+        sf.knock(1);
+        if (ev.k === 'N' && dist > 2) burst(L, x, y, 'dust', 0.7);
+        else if (dist > 4.5) { sf.whoosh(); const [fx, fy] = pos(ev.from); trail(L, fx, fy, x, y); }
+      }
+      // mất Hậu / ăn Hậu
+      if (ev.cap === 'Q') {
+        const vic = ev.capOwner, mineV = vic === me, allyV = ally(vic), capMe = ev.seat === me, capAlly = ally(ev.seat);
+        const txt = mineV ? 'MẤT HẬU! 💔' : allyV ? 'ĐỒNG ĐỘI MẤT HẬU! 💔' : capMe ? 'ĂN HẬU! 👑' : capAlly ? 'ĐỒNG ĐỘI ĂN HẬU! 👑' : null;
+        setTimeout(() => {
+          if (txt) { (mineV || allyV ? sf.sadDrop : sf.coin)(); banner(W, txt, 'purple'); vignette(W, 'purple'); if (mineV) { floaty(L, x, y, '😭'); W.classList.remove('fx-gray'); void W.offsetWidth; W.classList.add('fx-gray'); setTimeout(() => W.classList.remove('fx-gray'), 1300); } }
+          else floaty(L, x, y - 6, `${ctx.nameOf(vic)} mất Hậu 💔`, 'red');
+        }, 140);
+      }
+      // máu đầu
+      if (ev.cap && cur.c4.caps && cur.c4.caps.flat().length <= 1 && ev.cap !== 'K') floaty(L, x, y - 8, '🩸 MÁU ĐẦU!', 'red');
+      // tốt về đích → phong Hậu
+      if (ev.promo) {
+        const mineP = ev.seat === me, allyP = ally(ev.seat);
+        setTimeout(() => { sf.fanfare(); burst(L, x, y, 'promo', 1.3); pillar(L, x, y); floaty(L, x, y - 6, '♛ HẬU MỚI!', 'gold'); if (mineP || allyP) { banner(W, mineP ? 'PHONG HẬU!' : 'ĐỒNG ĐỘI PHONG HẬU!', 'gold'); vignette(W, 'gold'); } if (mineP) ctx.confetti(); }, ev.cap === 'Q' ? 1000 : 160);
+      }
+      // chiếu Vua
+      (ev.check || []).forEach((o, n) => {
+        const kq = kingAt(o); if (kq < 0) return;
+        const [kx, ky] = pos(kq);
+        setTimeout(() => {
+          ping(L, kx, ky);
+          if (o === me) { sf.checkAlarm(); shake(W, true); vignette(W); banner(W, 'BỊ CHIẾU!'); }
+          else if (ally(o)) { sf.checkAlarm(); vignette(W); floaty(L, kx, ky - 9, '⚠️ ĐỒNG ĐỘI BỊ CHIẾU', 'red'); }
+          else { sf.knock(0.6); floaty(L, kx, ky - 9, `⚠️ CHIẾU ${ctx.nameOf(o)}`, 'red'); }
+        }, 200 + n * 260);
+      });
     }, 60);
-    if (ev.promo) { ctx.toast('👑 Phong Hậu!'); setTimeout(ctx.sfx.coin, 500); }
-    if (ev.out != null) ctx.bigText(`${ctx.nameOf(ev.out)} bị loại! 💥`, true);
+    if (ev.promo) ctx.toast(ev.seat === me ? '👑 Tốt của bạn thành Hậu!' : `👑 ${ctx.nameOf(ev.seat)} phong Hậu!`);
+    if (ev.out != null) { ctx.bigText(`${ctx.nameOf(ev.out)} bị loại! 💥`, true); if (ev.out === me) setTimeout(ctx.sfx.sadDrop, 500); }
   }
   if (ev.what === 'start') ctx.toast(ev.team ? `${ctx.nameOf(ev.seat)} đi trước. 2 chọi 2: Đỏ + Vàng đấu Xanh + Lục 🤝` : `${ctx.nameOf(ev.seat)} đi trước. Mỗi người một màu, ăn Vua ai thì người đó bị loại 👑`);
   if (ev.what === 'end') {

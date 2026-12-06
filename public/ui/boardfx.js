@@ -1,5 +1,6 @@
 // Hiệu ứng dùng chung cho Cờ Vua / Cờ Tướng: nổ khi ăn quân, rung bàn, chữ CHIẾU! hiện giữa bàn.
-const GLYPHS = { capture: ['💥', '✨', '⭐', '💢'], mate: ['💥', '🔥', '⭐', '✨', '🎆'], check: ['⚡', '❗', '✨'] };
+const GLYPHS = { capture: ['💥', '✨', '⭐', '💢'], mate: ['💥', '🔥', '⭐', '✨', '🎆'], check: ['⚡', '❗', '✨'],
+  queen: ['💔', '😭', '💧', '👑'], promo: ['✨', '🌟', '👑', '⭐', '🎉'], king: ['👑', '💥', '🔥', '⭐'], dust: ['💨', '✨'], castle: ['🏰', '✨'] };
 
 /** Nổ tung tại (x%, y%) của layer: một vòng sóng + các hạt bay ra */
 export function burst(layer, x, y, kind = 'capture', power = 1) {
@@ -8,7 +9,7 @@ export function burst(layer, x, y, kind = 'capture', power = 1) {
   wrap.className = 'fx-burst ' + kind;
   wrap.style.left = x + '%'; wrap.style.top = y + '%';
   const ring = document.createElement('i'); ring.className = 'fx-ring'; wrap.appendChild(ring);
-  const n = Math.round((kind === 'mate' ? 14 : 8) * power);
+  const n = Math.round((kind === 'mate' || kind === 'promo' || kind === 'king' ? 14 : 8) * power);
   const set = GLYPHS[kind] || GLYPHS.capture;
   for (let k = 0; k < n; k++) {
     const p = document.createElement('i'); p.className = 'fx-p';
@@ -33,10 +34,55 @@ export function shake(el, strong = false) {
 /** Chữ lớn giữa bàn + đỏ loé toàn bàn */
 export function banner(host, text, mate = false) {
   if (!host) return;
-  const f = document.createElement('div'); f.className = 'fx-flash' + (mate ? ' mate' : '');
-  const b = document.createElement('div'); b.className = 'fx-banner' + (mate ? ' mate' : ''); b.textContent = text;
+  const v = mate === true ? 'mate' : (mate || '');       // 'mate' | 'gold' | 'purple' | 'blue' | ''
+  const long = v === 'mate' || v === 'gold' || v === 'purple';
+  const f = document.createElement('div'); f.className = 'fx-flash ' + v;
+  const b = document.createElement('div'); b.className = 'fx-banner ' + v; b.textContent = text;
+  b.style.setProperty('--bd', String(Math.max(v === 'mate' ? 5.5 : v === 'blue' ? 8 : v ? 6.5 : 7, text.length * 0.78)));
   host.appendChild(f); host.appendChild(b);
-  setTimeout(() => { f.remove(); b.remove(); }, mate ? 1700 : 1200);
+  setTimeout(() => { f.remove(); b.remove(); }, long ? 1700 : 1200);
+}
+
+/** Vòng nhấp nháy quanh một ô (vd. Vua đang bị chiếu) */
+export function ping(layer, x, y, color = 'red', ms = 1600) {
+  if (!layer) return;
+  const el = document.createElement('i'); el.className = 'fx-ping ' + color;
+  el.style.left = x + '%'; el.style.top = y + '%';
+  layer.appendChild(el); setTimeout(() => el.remove(), ms);
+}
+
+/** Cột sáng bắn lên từ một ô (phong cấp) */
+export function pillar(layer, x, y, color = 'gold') {
+  if (!layer) return;
+  const el = document.createElement('i'); el.className = 'fx-pillar ' + color;
+  el.style.left = x + '%'; el.style.top = y + '%';
+  layer.appendChild(el); setTimeout(() => el.remove(), 1200);
+}
+
+/** Chữ/emoji bay lên rồi mờ dần */
+export function floaty(layer, x, y, text, color = '') {
+  if (!layer) return;
+  const el = document.createElement('i'); el.className = 'fx-float ' + color; el.textContent = text;
+  el.style.left = Math.max(22, Math.min(78, x)) + '%'; el.style.top = Math.max(10, Math.min(92, y)) + '%';
+  el.style.setProperty('--fd', String(Math.max(14, text.length * 1.1)));
+  layer.appendChild(el); setTimeout(() => el.remove(), 1300);
+}
+
+/** Viền đỏ/vàng chớp quanh cả bàn */
+export function vignette(host, color = 'red') {
+  if (!host) return;
+  const el = document.createElement('div'); el.className = 'fx-vig ' + color;
+  host.appendChild(el); setTimeout(() => el.remove(), 1300);
+}
+
+/** Vệt từ ô đi tới ô đến (quân đi xa) */
+export function trail(layer, x1, y1, x2, y2) {
+  if (!layer) return;
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+  const el = document.createElement('i'); el.className = 'fx-trail';
+  el.style.left = x1 + '%'; el.style.top = y1 + '%'; el.style.width = len + '%';
+  el.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+  layer.appendChild(el); setTimeout(() => el.remove(), 600);
 }
 
 // ---------- Đồng hồ cờ ----------

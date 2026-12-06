@@ -247,12 +247,13 @@ export class ChessRoom extends BaseRoom {
     const g = this.g;
     this.clearTimer('bot');
     clockMoved(this, s);
+    const mover = g.st.b[m.f];
     const n = apply(g.st, m);
     if (n.cap) g.cap[s].push(n.cap);
     g.st = n; g.last = [m.f, m.t]; g.hist.push(posKey(n));
     g.san.push(sqName(m.f) + sqName(m.t) + (m.p || ''));
     const stt = status(n, g.hist);
-    this.hooks.emitEvent(this, { kind: 'ch', what: 'move', seat: s, from: m.f, to: m.t, cap: !!n.cap, big: n.cap ? n.cap.toUpperCase() : '', check: inCheck(n), mate: stt === 'mate', castle: !!m.cs, promo: !!m.p });
+    this.hooks.emitEvent(this, { kind: 'ch', what: 'move', seat: s, from: m.f, to: m.t, cap: !!n.cap, big: n.cap ? n.cap.toUpperCase() : '', check: inCheck(n), ksq: inCheck(n) ? kingSq(n.b, n.t === 'w') : -1, pc: (mover || '').toUpperCase(), first: !!n.cap && g.cap[0].length + g.cap[1].length === 1, mate: stt === 'mate', castle: !!m.cs, promo: !!m.p });
     if (stt === 'mate') return this.end(s, WHY.mate, 'Bị chiếu hết');
     if (stt) return this.end(null, WHY[stt]);
     this.beginTurn();
