@@ -143,7 +143,25 @@ socket.on('state', (s) => {
   clockOffset = s.now - Date.now();
   if (!prev) showGame();
   onState(prev, s);
+  updateSpec(s);
 });
+
+// 👀 Người xem: thanh nhỏ báo đang xem + nút xin vào chơi
+function updateSpec(s) {
+  let bar = document.getElementById('specBar');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'specBar'; bar.className = 'spec-bar hidden';
+    bar.innerHTML = '<span class="sp-txt"></span><button class="btn pink sp-sit">🪑 Vào chơi</button>';
+    bar.querySelector('.sp-sit').onclick = () => { socket.emit('sit'); sfx.pop(); };
+    document.body.appendChild(bar);
+  }
+  const n = (s.watchers || []).length;
+  document.body.classList.toggle('spectating', !!s.spectator);
+  bar.classList.toggle('hidden', !s.spectator && !n);
+  bar.classList.toggle('is-spec', !!s.spectator);
+  bar.querySelector('.sp-txt').textContent = s.spectator ? `👀 Bạn đang xem · ${n} người xem` : `👀 ${n} người đang xem`;
+  bar.title = (s.watchers || []).map((w) => w.avatar + ' ' + w.name).join(', ');
+}
 socket.on("event", onEvent);
 window.__tlcEvent = (ev) => onEvent(ev); // dùng để thử hiệu ứng
 
@@ -431,9 +449,9 @@ function renderRooms(list) {
   mine.forEach((r) => {
     const b = document.createElement('button');
     b.className = 'room-item';
-    b.innerHTML = `<span class="ri-theme">${GAMES[pickedGame].icon}</span><span class="ri-name"></span><span class="ri-meta">${r.players} người<br>${r.state === 'playing' ? 'đang chơi' : 'đang chờ'}</span>`;
+    b.innerHTML = `<span class="ri-theme">${GAMES[pickedGame].icon}</span><span class="ri-name"></span><span class="ri-meta">${r.players} người<br>${r.state === 'playing' ? 'đang chơi' : 'đang chờ'}</span><span class="ri-watch" role="button">👀 Xem</span>`;
     b.querySelector('.ri-name').textContent = r.name;
-    b.onclick = () => { syncProfile(); socket.emit('joinRoom', { code: r.code }); };
+    b.onclick = (e) => { syncProfile(); socket.emit('joinRoom', { code: r.code, watch: !!e.target.closest('.ri-watch') }); };
     el.appendChild(b);
   });
 }
@@ -1161,7 +1179,8 @@ function onEvent(ev) {
       $('#chatLog').scrollTop = 1e9;
       line.classList.toggle('bot-line', !!ev.bot);
       // Cảnh không có ghế (Bầu Cua, Lô Tô…): hiện câu nói như thông báo nhỏ
-      if (!bubble(ev.seat, ev.text) && ev.seat !== state.mySeat) toast(`${nameOf(ev.seat)}: ${ev.text}`);
+      if (ev.seat < 0) toast(`${ev.name}: ${ev.text}`);
+      else if (!bubble(ev.seat, ev.text) && ev.seat !== state.mySeat) toast(`${nameOf(ev.seat)}: ${ev.text}`);
       sfx.pop();
       break;
     }
@@ -1599,7 +1618,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261205-1917';
+const APP_VERSION = '20261206-0608';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

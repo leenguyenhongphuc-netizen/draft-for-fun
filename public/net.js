@@ -185,6 +185,10 @@ export function createNet(playerId) {
       if (!host || host.room !== room) return;
       const views = {};
       room.humans().forEach((p) => { views[p.id] = room.viewFor(p.id); });
+      // 👀 Người xem: nhận cùng bàn nhưng không có ghế/bài tay
+      const watchers = [...host.watchers].map(([id, w]) => ({ id, name: w.name, avatar: w.avatar }));
+      host.watchers.forEach((w, id) => { views[id] = { ...room.viewFor(id), spectator: true }; });
+      Object.keys(views).forEach((id) => { views[id].watchers = watchers; });
       if (views[playerId]) fire('state', views[playerId]);
       roomCh && roomCh.send({ t: 'state', views });
       store.set('host', { code: room.code, at: Date.now(), room: room.serialize(), members: [...host.members] });
@@ -226,15 +230,36 @@ export function createNet(playerId) {
     switch (type) {
       case 'join': {
         clearTimeout(host.dropTimers.get(from));
+        const prof = { id: from, name: clean(p.name, 16) || 'Bạn Nhỏ', avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], acc: ACCS.includes(p.acc) ? p.acc : '', cos: cleanCos(p.cos) };
         host.members.set(from, { coins: Number.isFinite(Number(p.coins)) ? Number(p.coins) : 1000 });
-        const s = room.join({ id: from, name: clean(p.name, 16) || 'Bạn Nhỏ', avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], acc: ACCS.includes(p.acc) ? p.acc : '', cos: cleanCos(p.cos) });
-        if (s < 0) { roomCh.send({ t: 'full', to: from }); return; }
+        const seated = room.seatOf(from) >= 0;
+        let s = -1;
+        if (seated || !p.watch) s = room.join(prof);
+        if (s < 0) { // 👀 muốn xem, hoặc phòng đầy/đang chơi: vào xem luôn
+          if (host.watchers.size >= 40 && !host.watchers.has(from)) { roomCh.send({ t: 'full', to: from }); return; }
+          host.watchers.set(from, { name: prof.name, avatar: prof.avatar, goneAt: 0 });
+          if (!p.watch) roomCh.send({ t: 'toast', to: from, msg: 'Phòng đang đầy / đang chơi nên bạn vào xem trước nha 👀' });
+          hostHooks.emitState(room);
+          return;
+        }
+        host.watchers.delete(from);
+        if (room.state === 'playing' && room.seats[s] && !room.seats[s].isBot) room.scheduleAuto();
+        hostHooks.emitState(room);
+        return;
+      }
+      case 'sit': { // 🪑 người xem xin vào chơi
+        if (!host.watchers.has(from)) return;
+        const w = host.watchers.get(from);
+        const s = room.join({ id: from, name: w.name, avatar: w.avatar, acc: '', cos: {} });
+        if (s < 0) return reply('Vẫn chưa có ghế trống 🥲');
+        host.watchers.delete(from);
         if (room.state === 'playing' && room.seats[s] && !room.seats[s].isBot) room.scheduleAuto();
         hostHooks.emitState(room);
         return;
       }
       case 'leave':
         room.leave(from);
+        host.watchers.delete(from);
         host.members.delete(from);
         hostHooks.emitState(room);
         return;
@@ -290,6 +315,7 @@ export function createNet(playerId) {
       case 'chat': {
         const t = clean(p.text, 120);
         if (t && seat >= 0) hostHooks.emitEvent(room, { kind: 'chat', seat, name: room.seats[seat].name, text: t });
+        else if (t && host.watchers.has(from)) hostHooks.emitEvent(room, { kind: 'chat', seat: -1, name: '👀 ' + host.watchers.get(from).name, text: t, watcher: true });
         return;
       }
       case 'emote': {
@@ -330,6 +356,13 @@ export function createNet(playerId) {
         }, 45000));
       }
     });
+    host.watchers.forEach((w, id) => {
+      if (here.has(id)) { w.goneAt = 0; return; }
+      if (!w.goneAt) w.goneAt = Date.now();
+      if (Date.now() - w.goneAt > 30000) { host.watchers.delete(id); changed = true; }
+    });
+    clearTimeout(host.watchTimer);
+    if (host.watchers.size) host.watchTimer = setTimeout(() => { if (host && host.room === room) hostPresence(); }, 15000);
     if (changed) hostHooks.emitState(room);
   }
 
@@ -345,7 +378,7 @@ export function createNet(playerId) {
   }
 
   function becomeHost(room, members = []) {
-    host = { room, members: new Map(members), dropTimers: new Map() };
+    host = { room, members: new Map(members), dropTimers: new Map(), watchers: new Map() };
     host.members.set(playerId, { coins });
     room.hooks = hostHooks;
     store.set('lastRoom', room.code);
@@ -386,7 +419,7 @@ export function createNet(playerId) {
     }
   }
 
-  async function joinRoom(code) {
+  async function joinRoom(code, watch = false) {
     code = clean(code, 6).toUpperCase();
     if (!code) return toast('Nhập mã phòng nha');
     const snap = store.get('host', null);
@@ -394,7 +427,7 @@ export function createNet(playerId) {
     toast('Đang vào phòng… ⏳');
     try { await openRoomChannel(code); } catch (e) { return toast(`Không kết nối được máy chủ 🥲 (${(e && e.message) || e})`); }
     lastHostSeen = Date.now();
-    const ask = () => roomCh && roomCh.send({ t: 'act', from: playerId, type: 'join', p: { ...profile, coins } });
+    const ask = () => roomCh && roomCh.send({ t: 'act', from: playerId, type: 'join', p: { ...profile, coins, watch } });
     ask();
     // Hỏi lại vài lần phòng khi kênh chưa sẵn sàng
     let tries = 0;
@@ -467,7 +500,7 @@ export function createNet(playerId) {
       const ch = roomCh;
       setTimeout(() => ch.close(), 300);
     }
-    if (host) { host.room.destroy(); host.dropTimers.forEach(clearTimeout); }
+    if (host) { host.room.destroy(); host.dropTimers.forEach(clearTimeout); clearTimeout(host.watchTimer); }
     roomCh = null; roomCode = null; host = null; lastView = null;
     updateLobbyPresence();
   }
@@ -518,7 +551,7 @@ export function createNet(playerId) {
       case 'refund': { const amt = Math.floor(Number(p.amount)); if (amt > 0) { coins += amt; store.set('coins', coins); fire('welcome', { coins }); } return; }
       case 'myCoins': return coins;
       case 'createRoom': createRoom(p); return;
-      case 'joinRoom': joinRoom(p.code); return;
+      case 'joinRoom': joinRoom(p.code, !!p.watch); return;
       case 'leaveRoom': leave(); return;
       case 'profile':
         profile = { name: clean(p.name, 16) || profile.name, avatar: AVATARS.includes(p.avatar) ? p.avatar : profile.avatar, acc: ACCS.includes(p.acc) ? p.acc : profile.acc, cos: cleanCos(p.cos) };

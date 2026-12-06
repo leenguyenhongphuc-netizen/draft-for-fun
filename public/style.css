@@ -2024,3 +2024,15 @@ body[data-scene="caro"] #board.bida { position: absolute; left: 50%; top: calc(1
 #board.trieuphu .mt-foot .btn { flex: 1 1 40%; }
 #board.trieuphu .mt-host { flex: 1 1 100%; gap: 6px; } #board.trieuphu .mt-host .btn { padding: 5px 8px; font-size: 12px; }
 #board.trieuphu .mt-q { padding: 4px 14px; }
+
+/* 👀 Người xem */
+.room-item .ri-watch { background: var(--pink-l, #ffe3ef); color: var(--pink-d, #e5487f); border-radius: 12px; padding: 4px 8px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.spec-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; gap: 8px; background: rgba(60,40,80,.88); color: #fff; padding: 6px 10px 6px 14px; border-radius: 999px; font-weight: 800; font-size: 13px; max-width: 94vw; }
+.spec-bar:not(.is-spec) { padding: 5px 12px; opacity: .85; pointer-events: none; }
+.spec-bar:not(.is-spec) .sp-sit { display: none; }
+.spec-bar .sp-sit { padding: 5px 12px; font-size: 13px; }
+body.spectating #hand, body.spectating #actions, body.spectating #meTag, body.spectating #stageMine { display: none !important; }
+.spec-bar .sp-txt { white-space: nowrap; }
+.spec-bar { width: max-content; }
+body.spectating #game { padding-bottom: 58px; box-sizing: border-box; }
+body.spectating .me-row { display: none !important; }
