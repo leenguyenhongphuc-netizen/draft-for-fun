@@ -20,20 +20,19 @@ const FILES = 'abcdefgh';
 const THEMES = [['', 'Gỗ óc chó'], ['mahogany', 'Gỗ gụ khảm vàng'], ['garden', 'Vườn đá'], ['forest', 'Rừng thần tiên'], ['temple', 'Đền biển'], ['coral', 'Phòng sách (quân san hô)']];
 let ui = null, cur = null, sel = -1, promo = null, curCtx = null, animId = 0;
 let ctl3 = null, ctlFail = false;
-const want3d = () => { try { return localStorage.getItem('tlc:chess3d') !== '0'; } catch { return true; } };
+const want3d = () => !!(cur && cur.settings && cur.settings.ch3d === true);   // luật phòng do chủ phòng chọn lúc tạo
 const white = (p) => p === p.toUpperCase();
 
 export function reset() { if (ctl3) { ctl3.dispose(); ctl3 = null; } ui = null; sel = -1; promo = null; }
 
 function build(board, ctx) {
-  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch3-host"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-3d" type="button">🎮 3D</button><button class="ch-theme" type="button">🎨 Bàn</button><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
+  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch3-host"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-theme" type="button">🎨 Bàn</button><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
   const grid = board.querySelector('.ch-grid'), cells = [];
   for (let k = 0; k < 64; k++) { const c = document.createElement('button'); c.className = 'ch-sq'; c.dataset.k = k; grid.appendChild(c); cells.push(c); }
   grid.addEventListener('click', (e) => {
     const c = e.target.closest('.ch-sq'); if (!c || !cur || !cur.ch) return;
     onTap(ctx, +c.dataset.k);
   });
-  board.querySelector('.ch-3d').onclick = () => { const on = !want3d(); try { localStorage.setItem('tlc:chess3d', on ? '1' : '0'); } catch {} ctx.sfx.select(); if (cur) draw(ctx); };
   board.querySelector('.ch-resign').onclick = () => { if (cur && cur.state === 'playing' && cur.mySeat >= 0 && confirm('Đầu hàng ván này nha?')) ctx.socket.emit('act', { a: 'resign' }); };
   return { board, cells, grid, files: board.querySelector('.ch-files'), ranks: board.querySelector('.ch-ranks'), anim: null, players: board.querySelector('.ch-players'), promo: board.querySelector('.ch-promo'), info: board.querySelector('.ch-info') };
 }
@@ -59,7 +58,6 @@ function sync3d(ctx) {
   const s = cur, ch = s.ch, wrap = ui.board.querySelector('.ch-wrap'), host = ui.board.querySelector('.ch3-host');
   const on = want3d() && !ctlFail;
   wrap.classList.toggle('m3d', on);
-  const btn = ui.board.querySelector('.ch-3d'); if (btn) btn.textContent = want3d() ? '🎮 3D: bật' : '♟️ 2D';
   if (!on) { if (ctl3) { ctl3.dispose(); ctl3 = null; } return; }
   if (ctl3 && !host.contains(ctl3.canvas)) { ctl3.dispose(); ctl3 = null; }
   if (!ctl3) {

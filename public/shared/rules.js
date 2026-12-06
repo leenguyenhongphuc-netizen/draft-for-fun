@@ -216,6 +216,7 @@ export const DEFAULT_SETTINGS = {
   botTalk: true,
   ntStrict: false,    // Nối Từ: luật chặt — từ ngoài từ điển bị loại luôn (tắt = cả phòng bỏ phiếu duyệt)
   ntLen: 2,           // Nối Từ: số chữ mỗi từ (2/3/4, 0 = tự do 2–4)
+  ch3d: false,        // Cờ Vua: bàn 3D (đảo thần tiên) — tắt = bàn 2D
   c4Team: false,      // Cờ Vua 4 người: 2 chọi 2 (Đỏ+Vàng đấu Xanh+Lục)
   kcMode: 'mix',      // Kéo Co: mix = toán + câu hỏi · math = chỉ toán · quiz = chỉ câu hỏi
   hippoMap: 0,        // Phao heo: hành trình đang chơi (0–7)
