@@ -2134,3 +2134,27 @@ body[data-scene="caro"] #board.chess4 { --bw: min(98vw, calc(100dvh - 290px), 72
   #board.chess4 .c4-cap .ic { min-height: 15px; }
   #board.chess4 .c4-pl .tm { display: none; }
 }
+
+/* Cân đối: trừ vùng an toàn (iPad/iPhone), cột phải cao bằng bàn và chia đều 4 ô */
+@media (min-aspect-ratio: 6/5) {
+  body[data-scene="caro"] #board.chess4 {
+    --bw: min(calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 64vw, 800px);
+    height: var(--bw); grid-template-rows: auto 1fr; align-items: stretch;
+  }
+  #board.chess4 .c4-wrap { align-self: start; height: var(--bw); }
+  #board.chess4 .c4-foot { align-self: start; }
+  #board.chess4 .c4-caps { grid-template-rows: repeat(4, 1fr); align-content: stretch; height: 100%; margin-top: 10px; gap: 10px; }
+  #board.chess4 .c4-cap { display: flex; flex-direction: column; justify-content: center; border-left: 8px solid var(--pc); border-radius: 16px; }
+  #board.chess4 .c4-cap .dt { display: none; }
+  #board.chess4 .c4-cap .who, #board.chess4 .c4-cap .pt { font-size: clamp(14px, 1.9vw, 18px); }
+  #board.chess4 .c4-cap .c4-mini { width: clamp(20px, 2.6vw, 28px); height: clamp(20px, 2.6vw, 28px); }
+  #board.chess4 .c4-cap .ic { min-height: clamp(20px, 2.6vw, 28px); margin-top: 4px; }
+  #board.chess4 .c4-foot .c4-info { font-size: clamp(14px, 1.7vw, 17px); }
+}
+@media (min-aspect-ratio: 6/5) and (max-height: 520px) {
+  body[data-scene="caro"] #board.chess4 { --bw: calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  #board.chess4 .c4-caps { gap: 4px; margin-top: 4px; }
+  #board.chess4 .c4-cap { border-left-width: 5px; }
+  #board.chess4 .c4-cap .who, #board.chess4 .c4-cap .pt { font-size: 12px; }
+  #board.chess4 .c4-cap .c4-mini { width: 15px; height: 15px; } #board.chess4 .c4-cap .ic { min-height: 15px; margin-top: 0; }
+}
