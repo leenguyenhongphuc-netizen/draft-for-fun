@@ -93,6 +93,7 @@ export function legal(st) {
   return pseudo(st).filter((m) => { const n = apply(st, m); return !inCheck(n, red); });
 }
 /** null = đang chơi · 'mate' = bên đang đi hết nước (thua) · 'draw' = hoà */
+const posKey = (st) => st.b.join('') + st.t;
 export function status(st) {
   if (!legal(st).length) return 'mate';
   if (st.hm >= 120) return 'draw';
@@ -161,7 +162,7 @@ export class XiangqiRoom extends BaseRoom {
   begin() {
     const first = this.meta.first == null ? 0 : 1 - this.meta.first;      // đổi bên Đỏ mỗi ván
     this.meta.first = first;
-    this.g = { inGame: this.seats.map((p) => !!p), st: startState(), red: first, last: null, deadline: 0, n: 0, cap: [[], []] };
+    this.g = { inGame: this.seats.map((p) => !!p), st: startState(), red: first, last: null, deadline: 0, n: 0, cap: [[], []], hist: [{ k: posKey(startState()), by: -1, chk: false }] };
     clockInit(this);
     this.hooks.emitEvent(this, { kind: 'xq', what: 'start', red: first });
     this.beginTurn();
@@ -191,7 +192,14 @@ export class XiangqiRoom extends BaseRoom {
   }
   autoMove(s) {
     if (this.state !== 'playing' || this.turnSeat() !== s) return;
-    const m = botMove(this.g.st, this.seats[s] && this.seats[s].isBot ? 400 : 150);
+    let m = botMove(this.g.st, this.seats[s] && this.seats[s].isBot ? 400 : 150);
+    // Bot không "nhây": tránh nước đi lặp lại thế cờ lần thứ 3 (nhất là chiếu liên tục)
+    const g = this.g; g.hist = g.hist || [];
+    const times = (mv) => { const k = posKey(apply(g.st, mv)); return g.hist.filter((h) => h.k === k).length; };
+    if (m && times(m) >= 2) {
+      const alt = legal(g.st).filter((x) => times(x) < 2);
+      if (alt.length) m = alt[Math.floor(Math.random() * alt.length)];
+    }
     if (m) this.play(s, m);
   }
 
@@ -215,9 +223,22 @@ export class XiangqiRoom extends BaseRoom {
     g.st = n; g.last = [m.f, m.t]; g.n++;
     const check = inCheck(n);
     const stt = status(n);
+    const key = posKey(n);
+    g.hist = g.hist || [];
+    g.hist.push({ k: key, by: s, chk: check });
     this.hooks.emitEvent(this, { kind: 'xq', what: 'move', seat: s, to: m.t, cap: !!n.cap, big: n.cap ? n.cap.toUpperCase() : '', check, mate: stt === 'mate' });
     if (stt === 'mate') return this.end(s, check ? 'Chiếu bí! 🎉' : 'Đối thủ hết nước đi! 🎉', check ? 'Bị chiếu bí' : 'Hết nước đi');
     if (stt === 'draw') return this.end(null, 'Hoà: 60 nước không ăn quân 🤝');
+    // Lặp lại thế cờ 3 lần: chiếu liên tục thì bên chiếu bị xử thua, còn lại hoà
+    const idx = g.hist.map((h, i) => (h.k === key ? i : -1)).filter((i) => i >= 0);
+    if (idx.length >= 3) {
+      const span = g.hist.slice(idx[idx.length - 3] + 1);
+      const perp = (who) => { const mine = span.filter((h) => h.by === who); return mine.length > 0 && mine.every((h) => h.chk); };
+      const other = 1 - s;
+      if (perp(s) && !perp(other)) return this.end(other, 'Đối thủ chiếu liên tục nên bị xử thua 🎉', 'Chiếu liên tục — bị xử thua');
+      if (perp(other) && !perp(s)) return this.end(s, 'Đối thủ chiếu liên tục nên bị xử thua 🎉', 'Chiếu liên tục — bị xử thua');
+      return this.end(null, 'Hoà: lặp lại thế cờ 3 lần 🤝');
+    }
     this.beginTurn();
   }
 

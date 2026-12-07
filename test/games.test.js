@@ -473,6 +473,25 @@ test('cờ tướng: bot và phòng chơi chạy được', () => {
   assert.equal(r.action(r.turnSeat(), { a: 'move', from: mv.f, to: mv.t }), null);
   r.destroy();
 });
+test('cờ tướng: lặp lại thế cờ 3 lần thì hoà (không chiếu), không chơi mãi', () => {
+  const r = new XQ.XiangqiRoom({ code: 'X', name: 'x', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.addBot();
+  assert.equal(r.start(), null); r.destroy();
+  const st = r.g.st;
+  const redMv = XQ.legal(st).find((m) => m.f === 9 * 9 + 1);            // Mã đỏ ra
+  assert.equal(r.action(r.turnSeat(), { a: 'move', from: redMv.f, to: redMv.t }), null); r.destroy();
+  const blkMv = XQ.legal(r.g.st).find((m) => m.f === 1);               // Mã đen ra
+  assert.equal(r.action(r.turnSeat(), { a: 'move', from: blkMv.f, to: blkMv.t }), null); r.destroy();
+  for (let i = 0; i < 2 && r.state === 'playing'; i++) {
+    for (const [f, t] of [[redMv.t, redMv.f], [blkMv.t, blkMv.f], [redMv.f, redMv.t], [blkMv.f, blkMv.t]]) {
+      if (r.state !== 'playing') break;
+      assert.equal(r.action(r.turnSeat(), { a: 'move', from: f, to: t }), null); r.destroy();
+    }
+  }
+  assert.notEqual(r.state, 'playing', 'ván phải kết thúc khi lặp 3 lần');
+  assert.ok(r.results.every((x) => x.rank === 1 || x.rank === 2) && /lặp lại/.test(JSON.stringify(r.results)));
+  r.destroy();
+});
 test('rắn: ăn mồi thì dài ra, đụng tường thì chết, bot chơi hết ván', () => {
   const r = new SnakeRoom({ code: 'S', name: 's', theme: 'candy', isPublic: false, hooks: hooks() });
   r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.addBot();
