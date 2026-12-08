@@ -1312,6 +1312,7 @@ function renderRuleChips() {
   if ((state.game || 'tienlen') === 'tienlen') RULES.forEach((r) => { if (st[r.key]) chips.push([r.name, false]); });
   if (st.scoring === 'cards' && (state.game || 'tienlen') === 'tienlen') chips.push(['🃏 Đếm lá', true]);
   if (state.game === 'hippo') { const m = HIPPO_MAPS[st.hippoMap || 0]; chips.push([`${m.icon} ${m.name}`, true]); }
+  if (state.game === 'casau') chips.push([st.cs3d !== false ? '🎮 Cá sấu 3D' : '🐊 Bàn 2D', true]);
   if (state.game === 'chess') chips.push([st.ch3d ? '🎮 Bàn 3D' : '♟️ Bàn 2D', true]);
   if (state.game === 'chess4') chips.push([st.c4Team ? '🤝 2 chọi 2' : '⚔️ Mỗi người một mình', true]);
   if (state.game === 'keoco') chips.push([{ mix: '🧮 Toán + kiến thức', math: '🧮 Chỉ toán', quiz: '🧠 Chỉ kiến thức' }[st.kcMode || 'mix'], true]);
@@ -1361,6 +1362,7 @@ function renderRules() {
   else row(`${GAMES[state.game].icon} Luật ${GAMES[state.game].name}`, GAME_RULE_TEXT[state.game], document.createElement('span'));
   if (state.game === 'keoco') row('🧮 Loại câu hỏi', 'Toán nhanh (cộng, trừ, nhân, chia tăng dần độ khó), câu hỏi kiến thức, hoặc trộn cả hai.', seg(['mix', 'math', 'quiz'], st.kcMode || 'mix', (v) => ({ mix: 'Trộn', math: 'Toán', quiz: 'Kiến thức' }[v]), (v) => setRule({ kcMode: v })));
   if (state.game === 'noitu') row('🔤 Số chữ mỗi từ', 'Chọn trước khi bắt đầu: từ 2 chữ (dễ), 3 chữ, 4 chữ (khó) hoặc tự do 2–4 chữ. Từng chữ phải đúng chính tả.', seg([2, 3, 4, 0], st.ntLen ?? 2, (v) => (v ? v + ' chữ' : 'Tự do'), (v) => setRule({ ntLen: v })));
+  if (state.game === 'casau') row('🎮 Miệng cá sấu 3D', 'Bật: cá sấu 3D trong đầm lầy, bàn tay thò vào bấm phím, hàm sập xuống khi trúng bẫy. Tắt: bàn 2D gọn nhẹ cho máy yếu. Chọn lúc tạo phòng, cả phòng cùng thấy.', sw('cs3d', st.cs3d !== false));
   if (state.game === 'chess') row('🎮 Bàn 3D (đảo thần tiên)', 'Bật: bàn cờ 3D với quân Thiên thần và Quỷ dung nham, kéo để xoay. Tắt: bàn 2D gọn nhẹ. Chọn lúc tạo phòng, cả phòng cùng thấy.', sw('ch3d', st.ch3d === true));
   if (state.game === 'chess4') row('🤝 Chơi đội 2 chọi 2', 'Bật: Đỏ + Vàng (ngồi đối diện) đấu Xanh + Lục. Không ăn quân đồng đội; Vua một người bị ăn thì người đó bị loại, đồng đội vẫn chơi tiếp. Mất cả hai Vua là đội thua. Tắt: mỗi người một mình.', sw('c4Team', st.c4Team === true));
   if (state.game === 'noitu') row('📖 Luật chặt', 'Tắt (mặc định): từ không có trong từ điển thì cả phòng bỏ phiếu duyệt (đúng/sai chính tả). Bật: từ ngoài từ điển bị loại luôn.', sw('ntStrict', st.ntStrict === true));
@@ -1632,7 +1634,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261208-1626';
+const APP_VERSION = '20261208-1637';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

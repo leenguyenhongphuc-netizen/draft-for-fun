@@ -2312,3 +2312,13 @@ body[data-scene="dicebet"] #board.dicebet.casau { left: 0; right: 0; transform: 
   .cs-card { min-width: 0; width: calc(33% - 4px); padding: 2px; } .cs-card b { font-size: 18px; } .cs-card span { font-size: 10px; } .cs-card small { display: none; }
   .cs-p { font-size: 11px; max-width: 100%; } .cs-eye { width: 22px; height: 22px; top: -8px; } .cs-eye::after { left: 8px; top: 6px; width: 8px; height: 10px; }
 }
+
+/* Cá Sấu 3D */
+.cs3-host { display: none; }
+.cs-croc.m3d .cs3-host { display: block; width: 100%; aspect-ratio: 1.3 / 1; max-height: 56vh; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 10px 26px rgba(0,0,0,.4); background: #2e7d6b; }
+.cs-croc.m3d .cs-jaw, .cs-croc.m3d .cs-mouth { display: none; }
+.cs-croc.m3d { padding: 0; }
+.cs3-cv { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+@media (max-height: 740px) and (orientation: portrait) { .cs-croc.m3d .cs3-host { aspect-ratio: 1.6 / 1; } }
+@media (min-width: 700px) and (min-height: 700px) { .cs-croc.m3d .cs3-host { aspect-ratio: 1.5 / 1; } }
+@media (max-height: 460px) and (orientation: landscape) { .cs-croc.m3d .cs3-host { aspect-ratio: auto; height: calc(100vh - 120px); max-height: none; } }

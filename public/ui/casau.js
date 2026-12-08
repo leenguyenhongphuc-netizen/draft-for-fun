@@ -2,10 +2,38 @@
 import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
 import { CARDS } from '../game/casau.js';
+import { create as create3d } from './casau3d.js';
 
-let ui = null, cur = null, targeting = false, flash = null, flashTimer = 0, armed = -1;
+let ui = null, cur = null, targeting = false, flash = null, flashTimer = 0, armed = -1, ctl3 = null, ctlFail = false;
 
-export function reset() { ui = null; cur = null; targeting = false; flash = null; clearTimeout(flashTimer); }
+export function reset() { if (ctl3) { ctl3.dispose(); ctl3 = null; } ui = null; cur = null; targeting = false; flash = null; clearTimeout(flashTimer); }
+
+function pressKey(ctx, i) {
+  const s = cur, cs = s.cs;
+  if (s.state !== 'playing' || s.turn !== s.mySeat) { ctx.toast(s.mySeat >= 0 && cs.alive[s.mySeat] ? 'Chưa tới lượt bạn nha ⏳' : 'Bạn đang xem thôi nha 👀'); return; }
+  if (cs.pause) { ctx.toast('Đợi cá sấu há miệng lại đã 🐊'); return; }
+  if (cs.pressed[i]) return;
+  if (cs.peek.includes(i) && armed !== i) { armed = i; ctx.sfx.error(); ctx.toast('Nút này là BẪY bạn đã soi thấy! Chạm lần nữa nếu vẫn muốn bấm 😱'); return; }
+  armed = -1;
+  ctx.sfx.select();
+  ctx.socket.emit('act', { a: 'press', i });
+}
+
+const want3d = () => !!(cur && cur.settings && cur.settings.cs3d !== false);   // luật phòng do chủ phòng chọn
+
+function sync3d(ctx) {
+  const s = cur, cs = s.cs, host = ui.board.querySelector('.cs3-host');
+  const on = want3d() && !ctlFail;
+  ui.croc.classList.toggle('m3d', on);
+  if (!on) { if (ctl3) { ctl3.dispose(); ctl3 = null; } return; }
+  if (ctl3 && !host.contains(ctl3.canvas)) { ctl3.dispose(); ctl3 = null; }
+  if (!ctl3) {
+    try { ctl3 = create3d(host, { onPick: (i) => { if (cur && cur.cs) pressKey(ctx, i); } }); }
+    catch (e) { ctlFail = true; ui.croc.classList.remove('m3d'); ctx.toast('Máy không chạy được 3D, dùng bàn 2D nha'); return; }
+  }
+  const myTurn = s.state === 'playing' && s.turn === s.mySeat && !cs.pause;
+  ctl3.setState({ pressed: cs.pressed, peek: cs.peek, flash, glow: myTurn, scared: cs.scared });
+}
 
 function build(board, ctx) {
   board.innerHTML = `
@@ -13,7 +41,9 @@ function build(board, ctx) {
     <div class="cs-players"></div>
     <div class="cs-croc">
       <div class="cs-jaw up"><i class="cs-eye l"></i><i class="cs-eye r"></i></div>
-      <div class="cs-mouth"><div class="cs-grid"></div><div class="cs-pop"></div></div>
+      <div class="cs3-host"></div>
+      <div class="cs-mouth"><div class="cs-grid"></div></div>
+      <div class="cs-pop"></div>
       <div class="cs-jaw down"></div>
     </div>
     <div class="cs-meter"><div class="cs-bar"><i></i></div><span class="cs-mtxt"></span></div>
@@ -29,15 +59,9 @@ function build(board, ctx) {
   grid.addEventListener('click', (e) => {
     const b = e.target.closest('.cs-b');
     if (!b || !cur) return;
-    const s = cur, cs = s.cs, i = +b.dataset.i;
-    if (s.state !== 'playing' || s.turn !== s.mySeat) { ctx.toast(s.mySeat >= 0 && cs.alive[s.mySeat] ? 'Chưa tới lượt bạn nha ⏳' : 'Bạn đang xem thôi nha 👀'); return; }
-    if (cs.pause) { ctx.toast('Đợi cá sấu há miệng lại đã 🐊'); return; }
-    if (cs.pressed[i]) return;
-    if (cs.peek.includes(i) && armed !== i) { armed = i; ctx.sfx.error(); ctx.toast('Nút này là BẪY bạn đã soi thấy! Chạm lần nữa nếu vẫn muốn bấm 😱'); return; }
-    armed = -1;
-    ctx.sfx.select();
-    b.classList.add('pending');
-    ctx.socket.emit('act', { a: 'press', i });
+    if (cur.settings && cur.settings.cs3d !== false && ctl3) return;
+    pressKey(ctx, +b.dataset.i);
+    if (cur.state === 'playing' && cur.turn === cur.mySeat && !cur.cs.pause) b.classList.add('pending');
   });
   return {
     board, btns, grid, croc: board.querySelector('.cs-croc'), round: board.querySelector('.cs-round'), time: board.querySelector('.cs-time'),
@@ -91,6 +115,8 @@ export function render(s, prev, ctx) {
     const txt = flash && flash.has(i) ? '🪤' : known.has(i) && !v ? '🪤' : v ? '✓' : String(i + 1);
     if (b.textContent !== txt) b.textContent = txt;
   });
+
+  sync3d(ctx);
 
   // Thang nguy hiểm: số bẫy / số nút còn lại
   const danger = cs.unpressed ? Math.min(1, cs.traps / cs.unpressed) : 1;
@@ -148,17 +174,24 @@ export function onEvent(ev, ctx) {
   if (ev.kind !== 'cs') return;
   const me = ctx.mySeat();
   if (ev.what === 'start') ctx.toast(`${ctx.nameOf(ev.first)} bấm đầu tiên 🐊`);
-  else if (ev.what === 'press' && !ev.trap) { if (ev.seat !== me) ctx.sfx.select(); popText('Hú hồn! An toàn 😮‍💨'); }
+  else if (ev.what === 'press') {
+    if (ctl3) ctl3.hand(ev.i, ev.seat, ev.trap);
+    if (!ev.trap) { if (ev.seat !== me) ctx.sfx.select(); popText('Hú hồn! An toàn 😮‍💨'); }
+  }
   else if (ev.what === 'bite') {
-    ctx.sfx.slam(1.3); setTimeout(() => ctx.sfx.sadDrop(), 250);
-    ctx.shake();
-    if (ui) { ui.croc.classList.remove('chomp'); void ui.croc.offsetWidth; ui.croc.classList.add('chomp'); }
-    flash = new Set(ev.traps);
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { flash = null; ctx.rerender(); }, 2200);
-    popText(ev.out ? 'CẮN CẢ 2 TAY! 👻' : 'GẸT! 🩹');
-    const who = ctx.nameOf(ev.seat);
-    ctx.bigText(ev.seat === me ? (ev.out ? 'Bạn mất cả 2 tay! 👻' : 'Bạn bị cắn mất 1 tay! 🩹') : ev.out ? `${who} thành hồn ma! 👻` : `${who} bị cắn 1 tay! 🐊`, false);
+    const lag = ctl3 ? 700 : 0;   // 3D: đợi tay thò vào và hàm sập xuống rồi mới báo
+    setTimeout(() => {
+      ctx.sfx.slam(1.3); setTimeout(() => ctx.sfx.sadDrop(), 250);
+      ctx.shake();
+      if (ui) { ui.croc.classList.remove('chomp'); void ui.croc.offsetWidth; ui.croc.classList.add('chomp'); }
+      flash = new Set(ev.traps);
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => { flash = null; ctx.rerender(); }, 2200);
+      ctx.rerender();
+      popText(ev.out ? 'CẮN CẢ 2 TAY! 👻' : 'GẸT! 🩹');
+      const who = ctx.nameOf(ev.seat);
+      ctx.bigText(ev.seat === me ? (ev.out ? 'Bạn mất cả 2 tay! 👻' : 'Bạn bị cắn mất 1 tay! 🩹') : ev.out ? `${who} thành hồn ma! 👻` : `${who} bị cắn 1 tay! 🐊`, false);
+    }, lag);
   } else if (ev.what === 'card') {
     const def = CARDS[ev.c];
     if (!def) return;
