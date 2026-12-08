@@ -22,9 +22,10 @@ import { DominoRoom } from '../public/game/domino.js';
 import { TrieuPhuRoom } from '../public/game/trieuphu.js';
 import { BidaRoom } from '../public/game/bida.js';
 import { KeoCoRoom } from '../public/game/keoco.js';
+import { CaSauRoom } from '../public/game/casau.js';
 
 const hooks = { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins() {} };
-const ALL = { Room, XiDachRoom, BaiCaoRoom, CaNguaRoom, TyPhuRoom, LoToRoom, PokerRoom, CaroRoom, ChessRoom, XiangqiRoom, SnakeRoom, BauCuaRoom, TaiXiuRoom, SpinRoom, DuoiHinhRoom, DuaThuRoom, NoiTuRoom, HippoRoom, OanQuanRoom, DominoRoom, TrieuPhuRoom, BidaRoom, KeoCoRoom };
+const ALL = { Room, XiDachRoom, BaiCaoRoom, CaNguaRoom, TyPhuRoom, LoToRoom, PokerRoom, CaroRoom, ChessRoom, XiangqiRoom, SnakeRoom, BauCuaRoom, TaiXiuRoom, SpinRoom, DuoiHinhRoom, DuaThuRoom, NoiTuRoom, HippoRoom, OanQuanRoom, DominoRoom, TrieuPhuRoom, BidaRoom, KeoCoRoom, CaSauRoom };
 
 test('người xem (không có ghế) lấy được góc nhìn ở mọi game, trước và sau khi bắt đầu', () => {
   for (const [name, C] of Object.entries(ALL)) {

@@ -24,12 +24,13 @@ import { DominoRoom } from './game/domino.js';
 import { TrieuPhuRoom } from './game/trieuphu.js';
 import { BidaRoom } from './game/bida.js';
 import { KeoCoRoom } from './game/keoco.js';
+import { CaSauRoom } from './game/casau.js';
 import { NoiTuRoom } from './game/noitu.js';
 import { HippoRoom } from './game/hippo.js';
 import { DuaThuRoom } from './game/duathu.js';
 import { banterFor } from './game/banter.js';
 
-const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom };
+const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom };
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const THEMES = ['candy', 'garden', 'night', 'tet', 'ocean', 'winter', 'sakura', 'cafe', 'rainbow', 'space', 'icecream', 'jungle', 'autumn', 'midautumn', 'bakery', 'disco', 'farm', 'castle', 'milktea', 'halloween', 'christmas', 'pirate', 'circus', 'cinema', 'gaming', 'school', 'hotpot', 'dino', 'library'];

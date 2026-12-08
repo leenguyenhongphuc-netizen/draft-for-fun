@@ -890,3 +890,84 @@ test('Cờ Vua 4 người: không được đi nước để Vua mình bị chi�
   assert.ok(mv.length > 0);
   assert.ok(legalAll(b, 0).length > 0);
 });
+
+// ---------- Cá Sấu Cắn Tay ----------
+import { CaSauRoom, trapsFor, BUTTONS } from '../public/game/casau.js';
+const csRoom = (n) => {
+  const r = new CaSauRoom({ code: 'CS', name: 'cs', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' });
+  for (let i = 1; i < n; i++) r.addBot();
+  return r;
+};
+test('Cá Sấu: bot tự chơi trọn ván 2–5 người, xếp hạng đủ và tổng điểm = 0', () => {
+  for (const n of [2, 3, 4, 5]) {
+    const r = csRoom(n);
+    r.seats[0].isBot = true;
+    assert.equal(r.start(), null);
+    let steps = 0;
+    while (r.state === 'playing' && steps++ < 3000) {
+      if (r.timers.pause) { r.clearTimer('pause'); r.beginTurn(); continue; }
+      r.botInterrupt(); r.botTurn(r.g.turn);
+    }
+    assert.equal(r.state, 'ended', 'ván ' + n + ' người phải kết thúc');
+    assert.deepEqual(r.results.map((x) => x.rank).sort(), Array.from({ length: n }, (_, k) => k + 1));
+    assert.equal(Math.round(r.results.reduce((a, x) => a + x.parts, 0)), 0);
+    assert.equal(r.results.find((x) => x.rank === 1).seat, r.aliveSeats()[0]);
+    r.destroy();
+  }
+});
+test('Cá Sấu: bấm nút an toàn nhường lượt, trúng bẫy mất 1 tay và miệng xếp lại thêm bẫy', () => {
+  const r = csRoom(3); r.start();
+  const g = r.g, s0 = g.turn;
+  const safe = g.pressed.findIndex((v, i) => !v && !g.traps.includes(i));
+  assert.equal(r.action(s0, { a: 'press', i: safe }), null);
+  assert.equal(g.pressed[safe], 1);
+  assert.notEqual(g.turn, s0);
+  assert.match(r.action(s0, { a: 'press', i: 0 }), /lượt/);          // không phải lượt mình
+  const s1 = g.turn, bad = g.traps[0];
+  const before = g.traps.length;
+  assert.equal(r.action(s1, { a: 'press', i: bad }), null);
+  assert.equal(g.hands[s1], 1);
+  assert.equal(g.traps.length, trapsFor(1));
+  assert.ok(g.traps.length > before - 1 && g.pressed.every((v) => !v), 'miệng xếp lại');
+  assert.match(r.action(g.turn, { a: 'press', i: 3 }), /Đợi/);        // đang hoạt cảnh cắn
+  r.destroy();
+});
+test('Cá Sấu: bài kỹ năng đúng lượt, soi bẫy chỉ chủ bài thấy, hồn ma vẫn hù được', () => {
+  const r = csRoom(3); r.start();
+  const g = r.g, me = g.turn, other = r.nextAlive(me);
+  g.cards[me] = ['peek', 'defuse', 'trap']; g.cards[other] = ['trap', 'scare', 'point'];
+  assert.match(r.action(me, { a: 'card', c: 'trap' }), /người khác/);  // bài phá không dùng ở lượt mình
+  assert.match(r.action(other, { a: 'card', c: 'peek' }), /không có|lượt/);
+  assert.equal(r.action(me, { a: 'card', c: 'peek' }), null);
+  assert.equal(g.peek[me].length, 1);
+  const mine = r.viewFor('a'), spec = r.viewFor('stranger');
+  assert.equal(mine.cs.peek.length, 1, 'chủ bài thấy bẫy đã soi');
+  assert.equal(spec.cs.peek.length, 0, 'người xem không thấy bẫy đã soi');
+  assert.equal(spec.cs.cards.length, 0, 'người xem không thấy bài');
+  assert.ok(!('traps' in spec.cs) || typeof spec.cs.traps === 'number', 'không lộ vị trí bẫy');
+  const t0 = g.traps.length;
+  assert.equal(r.action(other, { a: 'card', c: 'trap' }), null);
+  assert.equal(g.traps.length, t0 + 1);
+  assert.equal(r.action(other, { a: 'card', c: 'scare' }), null);
+  assert.ok(g.deadline - Date.now() <= 6100);
+  assert.match(r.action(other, { a: 'card', c: 'scare' }), /không có|đang bị doạ/);
+  // chỉ định
+  r.clearTimer('bot');
+  const t = r.aliveSeats().find((x) => x !== me);
+  g.cards[me].push('point');
+  assert.equal(r.action(me, { a: 'card', c: 'point', to: t }), null);
+  assert.equal(g.turn, t);
+  r.destroy();
+});
+test('Cá Sấu: bị cắn hết 2 tay thành hồn ma, còn một người thì ván kết thúc', () => {
+  const r = csRoom(2); r.start();
+  const g = r.g, a = g.turn, b = r.nextAlive(a);
+  g.hands[a] = 1;
+  r.action(a, { a: 'press', i: g.traps[0] });
+  assert.equal(r.state, 'ended');
+  assert.equal(r.results.find((x) => x.seat === b).rank, 1);
+  assert.equal(r.results.find((x) => x.seat === a).rank, 2);
+  assert.equal(BUTTONS, 24);
+  r.destroy();
+});

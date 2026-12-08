@@ -32,6 +32,7 @@ import * as uiDomino from './ui/domino.js';
 import * as uiTrieuPhu from './ui/trieuphu.js';
 import * as uiBida from './ui/bida.js';
 import * as uiKeoCo from './ui/keoco.js';
+import * as uiCaSau from './ui/casau.js';
 import { MAPS as HIPPO_MAPS, mapStars as hippoStars } from './game/hippo.js';
 
 const GAMES = {
@@ -58,6 +59,7 @@ const GAMES = {
   trieuphu: { icon: '💰', name: 'Ai Là Triệu Phú', desc: 'Ghế nóng 15 câu · cả nhà làm khán giả', ui: uiTrieuPhu },
   bida: { icon: '🎱', name: 'Bi-a Lỗ', desc: 'Đấu đơn hoặc đấu đội · 2–4 người', ui: uiBida },
   keoco: { icon: '🪢', name: 'Kéo Co Trí Tuệ', desc: 'Giải toán nhanh để kéo mạnh · 2–8 người', ui: uiKeoCo },
+  casau: { icon: '🐊', name: 'Cá Sấu Cắn Tay', desc: 'Bấm nút né bẫy · bài kỹ năng · 2–5 người', ui: uiCaSau },
   hippo: { icon: '🐷', name: 'Phao Heo', desc: 'Cùng xì hơi đẩy phao · 8 hành trình dài · 2–4 người', ui: uiHippo },
 };
 
@@ -198,6 +200,7 @@ const HOWTO = {
   oanquan: ['2 người, mỗi người 5 ô dân ở phía mình, 2 ô quan ở hai đầu (1 quan = 10 dân).', 'Chạm 1 ô dân của mình rồi chọn rải trái hoặc phải: bốc hết dân rải từng viên. Rải xong gặp ô dân thì bốc rải tiếp, gặp ô quan thì dừng, gặp ô trống rồi ô có dân thì ĂN.', 'Hết dân thì vay 5 dân đã ăn. Hết 2 quan là xong ván, ai nhiều điểm hơn thắng.'],
   domino: ['Mỗi người được chia quân, ai có đôi lớn nhất đánh trước.', 'Nối quân vào đầu trái hoặc phải sao cho số chấm khớp. Không có quân nối được thì bốc từ kho, kho hết thì bỏ lượt.', 'Hết quân trước là thắng. Bàn bí thì ai còn ít chấm nhất thắng.'],
   bida: ['Bi-a lỗ 8 bi: chơi đơn (1 đấu 1) hoặc đội (2 đấu 2, thiếu người thì thêm bot). Bi 1–7 là trơn, 9–15 là sọc, bi 8 là bi đen.', 'Kéo ngón trên bàn để ngắm (đường trắng là hướng bi cái, đường vàng là hướng bi bị đánh), chỉnh thanh lực rồi bấm Bắn. Cú đầu tiên bỏ được bi nào thì nhóm đó là của bạn.', 'Bỏ được bi nhóm mình thì đánh tiếp. Phạm lỗi (bi cái xuống lỗ, không chạm bi, chạm sai nhóm) thì đối thủ được cầm bi cái đặt chỗ nào cũng được. Hết bi nhóm mình thì bỏ bi 8 để thắng, bỏ bi 8 sớm là thua.'],
+  casau: ['Mỗi người có 2 bàn tay. Lần lượt đưa tay vào miệng cá sấu và bấm 1 trong 24 nút. Có vài nút BẪY ẩn: bấm trúng là bị cắn mất 1 tay (hết 2 tay thì thành hồn ma 👻).', 'Nút an toàn bấm xong bị lấy đi nên bẫy ngày càng dễ trúng (xem thanh Nguy hiểm). Sau mỗi cú cắn, miệng cá sấu xếp lại và có thêm bẫy.', 'Bài kỹ năng: 🔍 Soi bẫy · 🧯 Gỡ bẫy · 🎯 Chỉ định người bấm thay (dùng ở lượt mình); 🪤 Thêm bẫy · 😱 Hù doạ (dùng lúc người khác đang bấm, hồn ma cũng dùng được). Người sống sót cuối cùng thắng.'],
   keoco: ['Hai đội Đỏ – Xanh kéo co bằng trí tuệ: mỗi vòng cả phòng cùng một câu hỏi (toán nhanh hoặc câu hỏi kiến thức).', 'Trả lời đúng càng nhanh thì kéo càng mạnh, sai hoặc không kịp thì không kéo được. Sức kéo của đội tính trung bình mỗi người nên đội ít người vẫn công bằng.', 'Dây kéo tới vạch của đội nào thì đội đó thắng, hết 12 vòng thì đội đang lợi thế thắng.'],
   trieuphu: ['Từng người lần lượt ngồi ghế nóng trả lời 15 câu hỏi từ dễ đến khó, cả phòng là khán giả.', 'Thang tiền 200.000đ → 150.000.000đ, có 2 mốc an toàn ở câu 5 (2 triệu) và câu 10 (22 triệu). Trả lời sai thì rớt về mốc gần nhất, hoặc bấm “Dừng cuộc chơi” để giữ số tiền đang có.', '4 quyền trợ giúp, mỗi quyền dùng 1 lần: 50:50 · Gọi người thân (một bạn trong phòng) · Hỏi khán giả (cả phòng bình chọn) · Tư vấn tại chỗ. Tiền thưởng đổi ra xu thật: 20.000đ = 1 xu (câu 5 = 100 xu, câu 10 = 1.100 xu, câu 15 = 7.500 xu). Không ai bị trừ xu.'],
   hippo: ['Cả đội heo ngồi chung MỘT chiếc phao. Bấm 💨 XÌ HƠI: heo thổi ra ngoài, phao bị đẩy về phía ngược lại và còn QUAY TRÒN vì xì lệch.', 'Phao quay thì hướng đẩy của từng heo đổi theo: mũi tên trên nút XÌ cho biết phao sẽ trôi hướng nào. Cả đội phải canh nhau mới lái được!', 'Mỗi hành trình ghép nhiều vùng (sông, rừng tre, hồ sen, biển, sa mạc, xứ kẹo, núi tuyết, núi lửa, đầm lầy, thác) thành MỘT chặng dài, vùng sau khó hơn. Thắng thì mở hành trình kế tiếp. Chủ phòng chọn trong ⚙️ Luật.'],
@@ -208,7 +211,7 @@ const HOWTO = {
 
 // ---------- Cảnh riêng từng game ----------
 // Game bài dùng phòng 3D (tự đổi phòng ngẫu nhiên mỗi ván); Cá Ngựa, Tỷ Phú, Lô Tô có cảnh riêng.
-const SCENE_OF = { tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', chess: 'caro', chess4: 'caro', xiangqi: 'caro', oanquan: 'caro', domino: 'caro', bida: 'caro', keoco: 'dicebet', trieuphu: 'dicebet', snake: 'dicebet', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet', hippo: 'dicebet' };
+const SCENE_OF = { tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', chess: 'caro', chess4: 'caro', xiangqi: 'caro', oanquan: 'caro', domino: 'caro', bida: 'caro', keoco: 'dicebet', casau: 'dicebet', trieuphu: 'dicebet', snake: 'dicebet', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet', hippo: 'dicebet' };
 let curScene = null, curGame = null;
 const d = (e, l, t, size = 38, cls = 'float', delay = 0) => `<span class="decor ${cls}" style="left:${l};top:${t};font-size:${size}px;animation-delay:${delay}s">${e}</span>`;
 const lights = (n, colors) => `<div class="lights">${Array.from({ length: n }, (_, i) => `<i style="--c:${colors[i % colors.length]};--d:${(i % 3) * 0.4}s"></i>`).join('')}</div>`;
@@ -398,7 +401,7 @@ function initLobby() {
     ['♟️ Cờ', ['chess', 'chess4', 'xiangqi', 'caro']],
     ['🏠 Bàn chơi gia đình', ['cangua', 'typhu', 'loto', 'oanquan', 'domino', 'spin']],
     ['🎱 Thể thao & dân gian', ['bida', 'keoco']],
-    ['🎲 May rủi', ['poker', 'baucua', 'taixiu']],
+    ['🎲 May rủi', ['poker', 'baucua', 'taixiu', 'casau']],
     ['🧠 Đố vui', ['duoihinh', 'noitu', 'trieuphu']],
     ['🎮 Hành động', ['hippo', 'snake', 'duathu']],
   ];
@@ -922,7 +925,7 @@ function renderControls() {
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#addBotBtn').classList.toggle('hidden', !isHost || count >= max);
     $('#startBtn').disabled = count < solo;
-    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'trieuphu' ? 'Vào ghế nóng 💰' : s.game === 'bida' ? 'Xếp bi 🎱' : s.game === 'keoco' ? 'Vào sân kéo co 🪢' : s.game === 'oanquan' ? 'Bắt đầu 🥣' : s.game === 'domino' ? 'Chia quân 🁣' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'snake' ? 'Thả rắn! 🐍' : s.game === 'hippo' ? 'Xuất phát! 🐷' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : s.game === 'chess' ? 'Bắt đầu ♟️' : s.game === 'chess4' ? 'Vào bàn 4 người ♟️' : s.game === 'xiangqi' ? 'Bắt đầu 🀄' : s.game === 'caro' ? 'Bắt đầu ⭕' : 'Bắt đầu 🃏';
+    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'trieuphu' ? 'Vào ghế nóng 💰' : s.game === 'bida' ? 'Xếp bi 🎱' : s.game === 'keoco' ? 'Vào sân kéo co 🪢' : s.game === 'casau' ? 'Đưa tay vào miệng cá sấu 🐊' : s.game === 'oanquan' ? 'Bắt đầu 🥣' : s.game === 'domino' ? 'Chia quân 🁣' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'snake' ? 'Thả rắn! 🐍' : s.game === 'hippo' ? 'Xuất phát! 🐷' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : s.game === 'chess' ? 'Bắt đầu ♟️' : s.game === 'chess4' ? 'Vào bàn 4 người ♟️' : s.game === 'xiangqi' ? 'Bắt đầu 🀄' : s.game === 'caro' ? 'Bắt đầu ⭕' : 'Bắt đầu 🃏';
   }
 }
 
@@ -1277,6 +1280,7 @@ const GAME_RULE_TEXT = {
   oanquan: 'Ô Ăn Quan: rải dân, ăn quan, ai nhiều điểm hơn thắng +1 phần, thua −1 phần, hoà 0. Hết giờ nghĩ thì máy tự đi.',
   domino: 'Domino: nối quân cùng chấm, hết quân trước thắng; bàn bí thì ai còn ít chấm nhất thắng. Xếp hạng chia phần như Tiến Lên.',
   bida: 'Bi-a lỗ 8 bi: đấu đơn hoặc đội, thắng +1 phần, thua −1 phần. Hết giờ ngắm thì máy tự đánh thay.',
+  casau: 'Cá Sấu Cắn Tay: bấm nút né bẫy, bị cắn mất tay, người sống sót cuối cùng thắng. Xếp hạng chia điểm như Rắn Săn Mồi (nhất nhiều phần, bét mất nhiều).',
   keoco: 'Kéo Co Trí Tuệ: hai đội, trả lời đúng + nhanh thì kéo mạnh, thắng +1 phần, thua −1 phần.',
   trieuphu: 'Ai Là Triệu Phú: ngồi ghế nóng trả lời 15 câu, mốc an toàn câu 5 và câu 10, được dừng cuộc chơi, 4 quyền trợ giúp. Tiền thưởng đổi ra xu thật: 20.000đ = 1 xu (câu 5 = 100 xu, câu 10 = 1.100 xu, câu 15 = 7.500 xu). Không ai bị trừ xu.',
   hippo: 'Cả đội heo cùng xì hơi đưa phao đi hết các hành trình dài, thắng hoặc thua chung. Chỉ để vui, không tính xu.',
@@ -1628,7 +1632,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261207-1014';
+const APP_VERSION = '20261208-1626';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
