@@ -32,7 +32,8 @@ function sync3d(ctx) {
     catch (e) { ctlFail = true; ui.croc.classList.remove('m3d'); ctx.toast('Máy không chạy được 3D, dùng bàn 2D nha'); return; }
   }
   const myTurn = s.state === 'playing' && s.turn === s.mySeat && !cs.pause;
-  ctl3.setState({ pressed: cs.pressed, peek: cs.peek, flash, glow: myTurn, scared: cs.scared });
+  const players = s.seats.map((p, k) => p && p.inGame ? { seat: k, name: p.name, avatar: p.avatar, hands: cs.hands[k], alive: cs.alive[k], me: k === s.mySeat } : null).filter(Boolean);
+  ctl3.setState({ pressed: cs.pressed, peek: cs.peek, flash, glow: myTurn, scared: cs.scared, players, active: s.state === 'playing' ? s.turn : -1 });
 }
 
 function build(board, ctx) {

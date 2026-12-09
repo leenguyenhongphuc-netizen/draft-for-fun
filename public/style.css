@@ -2315,7 +2315,7 @@ body[data-scene="dicebet"] #board.dicebet.casau { left: 0; right: 0; transform: 
 
 /* Cá Sấu 3D */
 .cs3-host { display: none; }
-.cs-croc.m3d .cs3-host { display: block; width: 100%; aspect-ratio: 1.3 / 1; max-height: 56vh; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 10px 26px rgba(0,0,0,.4); background: #2e7d6b; }
+.cs-croc.m3d .cs3-host { display: block; width: 100%; aspect-ratio: 1.3 / 1; max-height: 56vh; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 10px 26px rgba(0,0,0,.4); background: #120b08; }
 .cs-croc.m3d .cs-jaw, .cs-croc.m3d .cs-mouth { display: none; }
 .cs-croc.m3d { padding: 0; }
 .cs3-cv { display: block; width: 100%; height: 100%; touch-action: manipulation; }
