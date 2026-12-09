@@ -190,7 +190,7 @@ const HOWTO = {
   poker: ['Mỗi ván mỗi người cầm 100 chip, mù 1/2. Nhận 2 lá tẩy + 5 lá chung.', 'Bỏ bài, Xem, Theo, Tố hoặc All-in. Ai còn bài mạnh nhất (5 lá tốt nhất) ăn pot.', 'Mạnh dần: mậu thầu < đôi < thú < sám < sảnh < thùng < cù lũ < tứ quý < thùng phá sảnh. 10 chip = 1 phần.'],
   baucua: ['Nhà cái xoay vòng mỗi ván. Chọn chip 1/2/5 rồi chạm con muốn đặt (cược tối đa bằng số xu đang có; 1 phần = 10 xu).', 'Nhà cái lắc 3 hột rồi mở bát. Mỗi hột ra đúng con mình đặt thì ăn 1 lần tiền cược, không ra thì mất.'],
   taixiu: ['Nhà cái xoay vòng mỗi ván. Đặt TÀI (tổng 11–17) hoặc XỈU (tổng 4–10), ăn 1:1.', 'Ra bộ ba (3 hột giống nhau) thì nhà cái ăn hết.'],
-  chess: ['2 người, quân trắng đi trước (đổi bên mỗi ván). Chạm quân để thấy các ô đi được rồi chạm ô đích.', 'Có đủ luật: nhập thành, bắt tốt qua đường, tốt đi tới cuối thì phong cấp (chọn Hậu/Xe/Tượng/Mã).', 'Chiếu hết là thắng. Hoà khi hết nước đi, lặp thế 3 lần, 50 nước không ăn quân hoặc không đủ quân. Có nút đầu hàng.'],
+  chess: ['2 người, quân trắng đi trước (đổi bên mỗi ván). Chạm quân để thấy các ô đi được rồi chạm ô đích.', 'Có đủ luật: nhập thành, bắt tốt qua đường, tốt đi tới cuối thì phong cấp (chọn Hậu/Xe/Tượng/Mã).', 'Chiếu hết là thắng. Cứ đi qua đi lại: lặp thế 3 lần hoặc 50 nước không ăn quân thì bên nhiều quân hơn trên bàn thắng (bằng quân mới hoà). Hoà khi hết nước đi hoặc không đủ quân. Có nút đầu hàng.'],
   chess4: ['Bàn chữ thập 14×14, tối đa 4 người, mỗi người một màu (Đỏ · Xanh · Vàng · Lục). Chơi 1–3 người thì tự thêm bot cho đủ 4.', 'Quân đi như cờ vua thường; tốt tiến về phía đối diện, tới hàng thứ 11 thì phong Hậu. Không nhập thành, không bắt tốt qua đường.', 'Ăn được Vua của ai thì người đó bị loại (quân biến mất). Còn một người là thắng. Quá 80 nước không ai ăn quân thì tính theo quân còn lại. Nhớ giữ Vua an toàn, không có luật chiếu bắt buộc!', 'Chủ phòng bật “2 chọi 2” trong ⚙️ Luật: Đỏ + Vàng (đối diện) đấu Xanh + Lục, không ăn quân đồng đội, mất cả hai Vua là đội thua (+1 / −1 phần mỗi người).'],
   xiangqi: ['2 người, Đỏ đi trước (đổi bên mỗi ván). Chạm quân để thấy các điểm đi được rồi chạm điểm đến.', 'Tướng và Sĩ ở trong cung · Tượng không qua sông, bị cản mắt tượng · Mã bị cản chân mã · Pháo ăn quân phải nhảy qua đúng 1 quân · Tốt qua sông mới đi ngang.', 'Hai Tướng không được đối mặt nhau. Chiếu bí hoặc hết nước đi là thua. Có nút đầu hàng.'],
   snake: ['Mọi người cùng một sân, rắn tự chạy. Vuốt màn hình hoặc bấm mũi tên (phím mũi tên / WASD trên máy tính) để đổi hướng.', 'Ăn trái cây 🍎 (+10) và đồng xu 🪙 (+30) để dài ra. Đụng tường hoặc đụng thân rắn là chết. Rắn chết thì thân biến thành xu rải ra sân!', 'Còn một con sống hoặc hết 150 giây thì xong ván, ai nhiều điểm nhất thắng.'],
@@ -1634,7 +1634,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261209-0227';
+const APP_VERSION = '20261209-1725';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

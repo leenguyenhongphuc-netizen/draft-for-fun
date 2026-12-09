@@ -971,3 +971,58 @@ test('Cá Sấu: bị cắn hết 2 tay thành hồn ma, còn một người th�
   assert.equal(BUTTONS, 24);
   r.destroy();
 });
+
+// ---------- Cờ Vua: lặp thế không hoà khi hơn quân ----------
+const chessRep = (b) => {
+  const r = new CH.ChessRoom({ code: 'R', name: 'r', theme: 'candy', isPublic: false, hooks: hooks() });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.addBot();
+  assert.equal(r.start(), null);
+  const board = new Array(64).fill('');
+  Object.entries(b).forEach(([sq, p]) => { board[sq] = p; });
+  r.g.st = { ...r.g.st, b: board, t: 'w', c: '', ep: -1, hm: 0 };
+  r.g.hist = [];
+  r.clearTimer('bot'); r.clearTimer('turn');
+  return r;
+};
+const shuffleOut = (r, w1, w2, k1, k2) => {
+  for (let i = 0; i < 3 && r.state === 'playing'; i++) {
+    for (const [f, t] of [[w1[0], w1[1]], [k1[0], k1[1]], [w1[1], w1[0]], [k1[1], k1[0]]]) {
+      if (r.state !== 'playing') break;
+      r.clearTimer('bot'); r.clearTimer('turn');
+      assert.equal(r.action(r.turnSeat(), { a: 'move', from: f, to: t }), null);
+    }
+  }
+};
+test('cờ vua: lặp thế 3 lần mà một bên hơn quân thì bên hơn thắng, không hoà', () => {
+  // Trắng: Vua e2 + Xe h3, Đen: Vua d5. Xe đi h3-h2-h3, Vua đen d5-d6-d5.
+  const r = chessRep({ 52: 'K', 47: 'R', 27: 'k' });
+  const whiteSeat = r.g.white;
+  shuffleOut(r, [47, 55], null, [27, 19]);
+  assert.equal(r.state, 'ended', 'ván phải kết thúc');
+  assert.equal(r.results.find((x) => x.rank === 1).seat, whiteSeat, 'bên hơn Xe thắng');
+  assert.match(JSON.stringify(r.results), /nhiều quân hơn/);
+  r.destroy();
+});
+test('cờ vua: lặp thế mà hai bên bằng quân thì vẫn hoà', () => {
+  const r = chessRep({ 52: 'K', 47: 'R', 27: 'k', 3: 'r' });
+  shuffleOut(r, [47, 55], null, [27, 19]);
+  assert.equal(r.state, 'ended');
+  assert.ok(r.results.every((x) => x.rank === 1 && x.parts === 0), 'bằng quân → hoà');
+  r.destroy();
+});
+test('cờ vua: bot đang kém quân tự đổi nước, không đi lặp để thua vì lặp thế', () => {
+  const r = chessRep({ 52: 'K', 47: 'R', 27: 'k' });
+  const ws = r.g.white, bs = 1 - ws;
+  r.seats[bs].isBot = true;
+  let cyc = 0;
+  while (r.state === 'playing' && cyc++ < 40) {
+    for (const [f, t] of [[47, 55], [55, 47]]) {
+      if (r.state !== 'playing') break;
+      r.clearTimer('bot'); r.clearTimer('turn');
+      if (r.turnSeat() === ws) assert.equal(r.action(ws, { a: 'move', from: f, to: t }), null);
+      if (r.state === 'playing' && r.turnSeat() === bs) { r.clearTimer('bot'); r.autoMove(bs); }
+    }
+  }
+  assert.ok(!(r.state === 'ended' && /lặp thế/.test(JSON.stringify(r.results))), 'bot kém quân không được tự thua vì lặp: ' + JSON.stringify(r.results));
+  r.destroy();
+});

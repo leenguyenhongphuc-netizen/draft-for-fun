@@ -1,5 +1,5 @@
 // ♟️ CỜ VUA (2 người) — luật đầy đủ: nhập thành, bắt tốt qua đường, phong cấp, chiếu hết, hết nước đi (hoà),
-// hoà do 50 nước không ăn/đi tốt, lặp thế 3 lần, không đủ quân chiếu hết. Thắng +1 phần, thua −1, hoà 0.
+// hoà do 50 nước không ăn/đi tốt hoặc lặp thế 3 lần chỉ khi hai bên bằng quân (hơn quân thì thắng), không đủ quân chiếu hết. Thắng +1 phần, thua −1, hoà 0.
 // Bàn cờ: mảng 64 ô, ô 0 = a8 (góc trên trái, phía quân đen). Quân HOA = trắng, thường = đen: P N B R Q K.
 import { BaseRoom } from './base.js';
 import { clockInit, clockTurn, clockMoved, clockView } from './clock.js';
@@ -117,6 +117,13 @@ function insufficient(b) {
   if (rest.length === 1 && 'BNbn'.includes(rest[0])) return true;
   return false;
 }
+const PTS = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
+/** Bên nhiều quân hơn trên bàn: 'w' | 'b' | null (bằng nhau). Dùng khi lặp thế / 50 nước không tiến triển: không cho hoà nếu một bên hơn quân. */
+export function materialLead(b) {
+  let d = 0;
+  b.forEach((p) => { if (!p) return; const v = PTS[p.toUpperCase()] || 0; d += p === p.toUpperCase() ? v : -v; });
+  return d > 0 ? 'w' : d < 0 ? 'b' : null;
+}
 /** Trạng thái sau nước đi: null (đang chơi) | 'mate' | 'stale' | 'draw50' | 'rep' | 'material' */
 export function status(st, hist = []) {
   const moves = legal(st);
@@ -163,8 +170,9 @@ function search(st, depth, alpha, beta, ctx) {
   return best === -1e9 ? 0 : best;
 }
 /** Chọn nước đi cho bot: tìm sâu dần trong ~350ms, nhiều nước ngang nhau thì chọn ngẫu nhiên cho đỡ cứng nhắc */
-export function botMove(st, ms = 350) {
-  const moves = legal(st);
+export function botMove(st, ms = 350, avoid = null) {
+  let moves = legal(st);
+  if (avoid) { const ok = moves.filter((m) => !avoid(m)); if (ok.length) moves = ok; }
   if (!moves.length) return null;
   if (moves.length === 1) return moves[0];
   const ctx = { n: 0, stop: false, t1: Date.now() + ms };
@@ -185,7 +193,7 @@ export function botMove(st, ms = 350) {
 
 // ---------- Phòng chơi ----------
 const WHY = {
-  mate: 'Chiếu hết! 🎉', stale: 'Hết nước đi (hoà) 🤝', draw50: 'Hoà: 50 nước không ăn quân 🤝', rep: 'Hoà: lặp thế cờ 3 lần 🤝', material: 'Hoà: không đủ quân để chiếu hết 🤝',
+  mate: 'Chiếu hết! 🎉', stale: 'Hết nước đi (hoà) 🤝', draw50: 'Hoà: 50 nước không ăn quân 🤝', rep: 'Hoà: lặp thế cờ 3 lần, hai bên bằng quân 🤝', material: 'Hoà: không đủ quân để chiếu hết 🤝',
 };
 export class ChessRoom extends BaseRoom {
   static GAME = 'chess';
@@ -226,7 +234,13 @@ export class ChessRoom extends BaseRoom {
   }
   autoMove(s) {
     if (this.state !== 'playing' || this.turnSeat() !== s) return;
-    const m = botMove(this.g.st, this.seats[s] && this.seats[s].isBot ? 350 : 120);
+    const g = this.g;
+    // Đang kém quân thì không đi lặp để khỏi bị xử thua vì lặp thế
+    const myW = (g.white === s);
+    const lead = materialLead(g.st.b);
+    const behind = lead != null && (lead === 'w') !== myW;
+    const avoid = behind ? (m) => g.hist.filter((x) => x === posKey(apply(g.st, m))).length >= 2 : null;
+    const m = botMove(g.st, this.seats[s] && this.seats[s].isBot ? 350 : 120, avoid);
     if (m) this.play(s, m);
   }
 
@@ -255,6 +269,15 @@ export class ChessRoom extends BaseRoom {
     const stt = status(n, g.hist);
     this.hooks.emitEvent(this, { kind: 'ch', what: 'move', seat: s, from: m.f, to: m.t, cap: !!n.cap, big: n.cap ? n.cap.toUpperCase() : '', check: inCheck(n), ksq: inCheck(n) ? kingSq(n.b, n.t === 'w') : -1, pc: (mover || '').toUpperCase(), first: !!n.cap && g.cap[0].length + g.cap[1].length === 1, mate: stt === 'mate', castle: !!m.cs, promo: !!m.p });
     if (stt === 'mate') return this.end(s, WHY.mate, 'Bị chiếu hết');
+    if (stt === 'rep' || stt === 'draw50') {
+      // Cứ đi qua đi lại không hoà: bên nhiều quân hơn trên bàn thắng, bằng quân mới hoà
+      const lead = materialLead(n.b);
+      if (lead) {
+        const win = lead === 'w' ? g.white : 1 - g.white;
+        const why = stt === 'rep' ? 'Lặp thế cờ 3 lần: bên nhiều quân hơn thắng 🎉' : '50 nước không ăn quân: bên nhiều quân hơn thắng 🎉';
+        return this.end(win, why, stt === 'rep' ? 'Lặp thế cờ khi ít quân hơn' : 'Hết 50 nước khi ít quân hơn');
+      }
+    }
     if (stt) return this.end(null, WHY[stt]);
     this.beginTurn();
   }
