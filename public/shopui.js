@@ -3,6 +3,7 @@ import { CATS, ITEMS, ITEM, BOX_PRICE, SKIN_SLOTS, roomItems, titleHTML } from '
 import * as Q from './quests.js';
 import { avaHTML } from './ava.js';
 import { fmtN } from './fmt.js';
+import { PATHS, BASE } from './ui/chess.js';
 
 let ctx = null;
 let tab = 'daily';
@@ -48,6 +49,35 @@ function buy(x, after) {
   });
 }
 
+// Xem trước skin Cờ Vua bằng quân và bàn thật (màu khớp với style.css)
+const PIECE_COL = {
+  '': [['#fffdf7', '#efdcb8', '#c5a064'], ['#7a6666', '#3b2e2e', '#140d0d']],
+  'cp-gold': [['#fff6c9', '#f3c84a', '#a87408'], ['#e3e7ee', '#98a0ad', '#4a515c']],
+  'cp-sakura': [['#fff5f9', '#ffc4d8', '#e07a9f'], ['#9a7bd0', '#5d3f93', '#2b1757']],
+  'cp-jade': [['#f2fff8', '#9fe3bf', '#3fa57a'], ['#6f7a85', '#2d343c', '#0c1014']],
+};
+const BOARD_COL = {
+  '': ['#e9cfa0', '#8b5e3c', '#4a2f1d'],
+  'cb-marble': ['#f7f7fa', '#7b8496', '#3a4152'],
+  'cb-candy': ['#fff4f8', '#ff9fbc', '#f58bb0'],
+  'cb-jade': ['#f2fbef', '#5fae8a', '#2f6e55'],
+  'cb-neon': ['#2a2f63', '#14173a', '#1b1e4a'],
+};
+function skinPreview(x) {
+  if (x.slot === 'chesspieces') {
+    const [w, b] = PIECE_COL[x.key] || PIECE_COL[''], id = 'sp' + x.key.replace(/\W/g, '');
+    const grad = (n, c) => `<linearGradient id="${id}${n}" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`;
+    const pc = (t, n, st, dx) => `<g transform="translate(${dx} 0)" fill="url(#${id}${n})" stroke="${st}" stroke-width="2.4" stroke-linejoin="round">${PATHS[t]}${BASE}</g>`;
+    return `<span class="si-ic sk-prev"><svg viewBox="0 0 200 100" width="104" height="52" aria-hidden="true"><defs>${grad('w', w)}${grad('b', b)}</defs>${pc('K', 'w', '#6a4722', 0)}${pc('N', 'b', '#000', 100)}</svg></span>`;
+  }
+  if (x.slot === 'chessboard') {
+    const [lt, dk, fr] = BOARD_COL[x.key] || BOARD_COL[''];
+    const sq = Array.from({ length: 8 }, (_, i) => `<rect x="${(i % 4) * 14}" y="${(i >> 2) * 14}" width="14" height="14" fill="${(i + (i >> 2)) % 2 ? dk : lt}"/>`).join('');
+    return `<span class="si-ic sk-prev"><svg viewBox="0 0 64 36" width="96" height="54" aria-hidden="true"><rect width="64" height="36" rx="5" fill="${fr}"/><g transform="translate(4 4)">${sq}</g></svg></span>`;
+  }
+  return null;
+}
+
 function backPreview(key) { return `<div class="card back shop-back" data-preview data-back="${key}"></div>`; }
 
 function card(x) {
@@ -55,7 +85,7 @@ function card(x) {
   const using = has && isUsing(x);
   const d = document.createElement('div');
   d.className = 'shop-item' + (has ? ' has' : '') + (using && x.cat !== 'emote' ? ' using' : '') + (x.rare ? ' rare' : '');
-  const icon = x.cat === 'back' ? backPreview(x.key) : x.cat === 'acc' ? `<span class="si-ic">${avaHTML(ctx.getAvatar(), x.key)}</span>` : `<span class="si-ic">${x.icon}</span>`;
+  const icon = x.cat === 'back' ? backPreview(x.key) : (x.cat === 'skin' && skinPreview(x)) ? skinPreview(x) : x.cat === 'acc' ? `<span class="si-ic">${avaHTML(ctx.getAvatar(), x.key)}</span>` : `<span class="si-ic">${x.icon}</span>`;
   d.innerHTML = `${x.rare ? '<span class="si-rare">✨ Hiếm</span>' : ''}${icon}<b class="si-name"></b><button class="btn si-btn"></button>`;
   if (x.cat === 'title') { d.querySelector('.si-ic').remove(); d.querySelector('.si-name').innerHTML = titleHTML(x.key); d.querySelector('.si-name').classList.add('si-title'); }
   else d.querySelector('.si-name').textContent = x.name;
