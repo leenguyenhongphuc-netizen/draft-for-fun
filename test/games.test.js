@@ -916,6 +916,17 @@ test('Cá Sấu: bot tự chơi trọn ván 2–5 người, xếp hạng đủ v
     r.destroy();
   }
 });
+test('Cá Sấu: gỡ hết bẫy rồi bấm hết nút thì miệng xếp lại, ván không kẹt', () => {
+  const r = csRoom(2); r.start();
+  const g = r.g;
+  g.traps = [];
+  for (let k = 0; k < BUTTONS; k++) {
+    assert.equal(r.action(g.turn, { a: 'press', i: g.pressed.findIndex((v) => !v) }), null);
+  }
+  assert.ok(g.pressed.some((v) => !v), 'miệng mới còn nút để bấm');
+  assert.ok(g.traps.length > 0 && g.hands.slice(0, 2).every((h) => h === 2));
+  r.destroy();
+});
 test('Cá Sấu: bấm nút an toàn nhường lượt, trúng bẫy mất 1 tay và miệng xếp lại thêm bẫy', () => {
   const r = csRoom(3); r.start();
   const g = r.g, s0 = g.turn;

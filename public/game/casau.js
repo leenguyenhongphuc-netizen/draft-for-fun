@@ -171,6 +171,8 @@ export class CaSauRoom extends BaseRoom {
       g.pressed[i] = 1;
       g.last = { seat: s, i, trap: false };
       g.turn = this.nextAlive(s);
+      // Hết nút để bấm (bẫy đã bị gỡ hết): xếp lại miệng mới, không ai bị cắn
+      if (this.unpressed() === 0) { g.round++; this.resetMouth(); }
       this.beginTurn();
       return null;
     }
