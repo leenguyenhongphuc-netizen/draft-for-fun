@@ -149,9 +149,13 @@ const pos = (sq) => new THREE.Vector3((sq & 7) - 3.5, 0.06, (sq >> 3) - 3.5);
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 export function create(host, { onPick }) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1.6 : 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: !MOBILE, alpha: false, powerPreference: MOBILE ? 'low-power' : 'high-performance' });
+  // Số điểm ảnh phải vẽ có trần (điện thoại ~0,8 triệu) và tự hạ thêm khi máy vẽ không kịp
+  let quality = 1, slowN = 0;
+  const BUDGET = MOBILE ? 0.8e6 : 2e6;
+  const pixelRatio = () => Math.max(0.55, Math.min(window.devicePixelRatio || 1, MOBILE ? 1.4 : 2, Math.sqrt(BUDGET / Math.max(1, w * h))) * quality);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1.2 : 2));   // resize() đặt lại đúng theo kích thước
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const cv = renderer.domElement;
   cv.className = 'ch3-cv';
@@ -215,7 +219,7 @@ export function create(host, { onPick }) {
   }
   function resize() {
     const r = host.getBoundingClientRect(); w = Math.max(60, Math.round(r.width)); h = Math.max(60, Math.round(r.height));
-    renderer.setSize(w, h, false); place(); dirty = true; kick();
+    renderer.setPixelRatio(pixelRatio()); renderer.setSize(w, h, false); place(); dirty = true; kick();
   }
   const ro = new ResizeObserver(resize); ro.observe(host);
   const onTex = () => { dirty = true; kick(); }; window.addEventListener('ch3d-tex', onTex);
@@ -268,7 +272,10 @@ export function create(host, { onPick }) {
       m.position.addScaledVector(u.v, 0.016); m.rotation.x += 0.2; m.scale.setScalar(Math.max(0.01, u.life));
       if (u.life <= 0) { scene.remove(m); parts.splice(i, 1); }
     }
+    const r0 = performance.now();
     renderer.render(scene, camera); dirty = false;
+    // Vẽ chậm liên tục (>28ms/khung) thì hạ độ nét một nấc cho máy yếu đỡ giật
+    if (performance.now() - r0 > 28 && quality > 0.6 && ++slowN >= 4) { slowN = 0; quality = Math.max(0.6, quality - 0.15); resize(); } else if (performance.now() - r0 <= 28) slowN = 0;
     if (anims.length || parts.length) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }

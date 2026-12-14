@@ -240,7 +240,7 @@ export class ChessRoom extends BaseRoom {
     const lead = materialLead(g.st.b);
     const behind = lead != null && (lead === 'w') !== myW;
     const avoid = behind ? (m) => g.hist.filter((x) => x === posKey(apply(g.st, m))).length >= 2 : null;
-    const m = botMove(g.st, this.seats[s] && this.seats[s].isBot ? 350 : 120, avoid);
+    const m = botMove(g.st, this.seats[s] && this.seats[s].isBot ? 220 : 90, avoid);
     if (m) this.play(s, m);
   }
 
