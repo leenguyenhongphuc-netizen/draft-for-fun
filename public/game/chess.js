@@ -3,6 +3,7 @@
 // Bàn cờ: mảng 64 ô, ô 0 = a8 (góc trên trái, phía quân đen). Quân HOA = trắng, thường = đen: P N B R Q K.
 import { BaseRoom } from './base.js';
 import { clockInit, clockTurn, clockMoved, clockView } from './clock.js';
+import { bookNext } from './chessbook.js';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 export const isWhite = (p) => !!p && p === p.toUpperCase();
@@ -240,7 +241,13 @@ export class ChessRoom extends BaseRoom {
     const lead = materialLead(g.st.b);
     const behind = lead != null && (lead === 'w') !== myW;
     const avoid = behind ? (m) => g.hist.filter((x) => x === posKey(apply(g.st, m))).length >= 2 : null;
-    const m = botMove(g.st, this.seats[s] && this.seats[s].isBot ? 220 : 90, avoid);
+    // Khai cuộc: bot đi theo sách của các kiện tướng (dàn trận giống họ); ra khỏi sách mới tự tính
+    let m = null;
+    if (this.seats[s] && this.seats[s].isBot && g.san.length < 14) {
+      const bk = bookNext(g.san);
+      if (bk) m = legal(g.st).find((x) => sqName(x.f) + sqName(x.t) + (x.p || '') === bk) || null;
+    }
+    if (!m) m = botMove(g.st, this.seats[s] && this.seats[s].isBot ? 220 : 90, avoid);
     if (m) this.play(s, m);
   }
 

@@ -4,10 +4,10 @@ import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
 import { burst, shake, banner, setClock } from './boardfx.js';
 const CH = { K: '帥', A: '仕', E: '相', R: '俥', C: '炮', H: '傌', P: '兵', k: '將', a: '士', e: '象', r: '車', c: '砲', h: '馬', p: '卒' };
-let ui = null, cur = null, sel = -1;
+let ui = null, cur = null, sel = -1, opt = null;   // opt: nước vừa bấm, hiện ngay trước khi chủ phòng xác nhận
 const red = (p) => p === p.toUpperCase();
 
-export function reset() { ui = null; sel = -1; }
+export function reset() { ui = null; sel = -1; opt = null; }
 
 function lines() {
   const L = [];
@@ -30,7 +30,8 @@ function build(board, ctx) {
     b.style.left = (((k % 9) + .5) / 9 * 100) + '%'; b.style.top = ((((k / 9) | 0) + .5) / 10 * 100) + '%';
     layer.appendChild(b); pts.push(b);
   }
-  layer.addEventListener('click', (e) => { const b = e.target.closest('.xq-pt'); if (b && cur && cur.xq) onTap(ctx, +b.dataset.k); });
+  // pointerdown: phản hồi ngay khi chạm, không đợi iOS xác nhận 'click'
+  layer.addEventListener('pointerdown', (e) => { const b = e.target.closest('.xq-pt'); if (b && cur && cur.xq) { e.preventDefault(); onTap(ctx, +b.dataset.k); } });
   board.querySelector('.ch-resign').onclick = () => { if (cur && cur.state === 'playing' && cur.mySeat >= 0 && confirm('Đầu hàng ván này nha?')) ctx.socket.emit('act', { a: 'resign' }); };
   return { board, pts, layer, players: board.querySelector('.xq-players'), info: board.querySelector('.ch-info') };
 }
@@ -41,7 +42,13 @@ const sqOf = (k) => (flipped() ? 89 - k : k);
 function onTap(ctx, k) {
   const s = cur, xq = s.xq, sq = sqOf(k);
   if (s.state !== 'playing' || s.turn !== s.mySeat) { if (s.state === 'playing') ctx.toast('Chưa tới lượt bạn nha ⏳'); return; }
-  if (sel >= 0 && (xq.moves[sel] || []).includes(sq)) { ctx.socket.emit('act', { a: 'move', from: sel, to: sq }); sel = -1; draw(); return; }
+  if (sel >= 0 && (xq.moves[sel] || []).includes(sq)) {
+    ctx.socket.emit('act', { a: 'move', from: sel, to: sq });
+    // Hiện nước đi ngay (không chờ mạng); nếu bị từ chối thì sau 1,5s bàn tự trở lại như cũ
+    opt = { from: sel, to: sq, n: xq.n }; ctx.sfx.tock && ctx.sfx.tock();
+    const o = opt; setTimeout(() => { if (opt === o) { opt = null; if (ui && cur) draw(); } }, 1500);
+    sel = -1; draw(); return;
+  }
   sel = xq.moves[sq] ? (sel === sq ? -1 : sq) : -1;
   if (sel >= 0) ctx.sfx.select();
   draw();
@@ -49,12 +56,14 @@ function onTap(ctx, k) {
 
 function draw() {
   const xq = cur.xq;
+  let bd = xq.b, last = xq.last;
+  if (opt && opt.n === xq.n) { bd = xq.b.slice(); bd[opt.to] = bd[opt.from]; bd[opt.from] = ''; last = [opt.from, opt.to]; }
   ui.pts.forEach((b, k) => {
-    const sq = sqOf(k), p = xq.b[sq];
+    const sq = sqOf(k), p = bd[sq];
     let cls = 'xq-pt';
     if (p) cls += red(p) ? ' r' : ' b';
     if (sq === sel) cls += ' sel';
-    if (xq.last && (sq === xq.last[0] || sq === xq.last[1])) cls += ' last';
+    if (last && (sq === last[0] || sq === last[1])) cls += ' last';
     if (sq === xq.check) cls += ' chk';
     if (ui.land && ui.land.sq === sq && performance.now() - ui.land.t < 600) cls += ' land' + (ui.land.cap ? ' hit' : '');
     if (sel >= 0 && (xq.moves[sel] || []).includes(sq)) cls += p ? ' cap' : ' dot';
@@ -72,6 +81,7 @@ export function render(s, prev, ctx) {
   board.className = 'xiangqi';
   if (!ui || !board.contains(ui.layer)) ui = build(board, ctx);
   if (!prev || !prev.xq || prev.xq.n !== xq.n || s.state !== 'playing') sel = -1;
+  if (opt && opt.n !== xq.n) opt = null;
   draw();
   ui.players.innerHTML = '';
   [1, 0].forEach((side) => {

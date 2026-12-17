@@ -27,13 +27,15 @@ const white = (p) => p === p.toUpperCase();
 export function reset() { if (ctl3) { ctl3.dispose(); ctl3 = null; } ui = null; sel = -1; promo = null; }
 
 function build(board, ctx) {
-  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch3-host"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-theme" type="button">🎨 Bàn</button><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
+  board.innerHTML = `${SPRITE}<div class="ch-players"></div><div class="ch-stage"><div class="ch-wrap"><div class="ch-files"></div><div class="ch-ranks"></div><div class="ch-grid"></div><div class="ch3-host"></div><div class="ch-fx"></div><div class="ch-promo hidden"></div></div></div><div class="ch-foot"><span class="ch-info"></span><button class="ch-theme" type="button">🎨 Bàn</button><button class="ch-learn" type="button">📚 Học</button><button class="ch-resign">🏳️ Đầu hàng</button></div>`;
   const grid = board.querySelector('.ch-grid'), cells = [];
   for (let k = 0; k < 64; k++) { const c = document.createElement('button'); c.className = 'ch-sq'; c.dataset.k = k; grid.appendChild(c); cells.push(c); }
-  grid.addEventListener('click', (e) => {
+  grid.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.ch-sq'); if (!c || !cur || !cur.ch) return;
+    e.preventDefault();
     onTap(ctx, +c.dataset.k);
   });
+  board.querySelector('.ch-learn').onclick = () => import('../learn.js').then((m) => m.openLearn({ sfx: ctx.sfx }));
   board.querySelector('.ch-resign').onclick = () => { if (cur && cur.state === 'playing' && cur.mySeat >= 0 && confirm('Đầu hàng ván này nha?')) ctx.socket.emit('act', { a: 'resign' }); };
   return { board, cells, grid, files: board.querySelector('.ch-files'), ranks: board.querySelector('.ch-ranks'), anim: null, players: board.querySelector('.ch-players'), promo: board.querySelector('.ch-promo'), info: board.querySelector('.ch-info') };
 }

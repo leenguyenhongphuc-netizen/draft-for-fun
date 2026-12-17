@@ -274,8 +274,10 @@ function renderGameHero() {
   $('#createBtn').textContent = pickedGame === 'loto' ? 'Mở sân khấu Lô Tô 🎪' : `Tạo phòng ${g.name} 🎉`;
   $('#botsLabel').textContent = pickedGame === 'loto' ? 'Mời sẵn vài bot làm khán giả' : 'Thêm sẵn 3 bot để chơi ngay';
   $('#howtoBody').innerHTML = '<ul>' + HOWTO[pickedGame].map((t) => `<li>${t.replace(/</g, '&lt;')}</li>`).join('') + '</ul>';
+  $('#learnBtn').classList.toggle('hidden', pickedGame !== 'chess');
   renderRooms(lastRooms);
 }
+setTimeout(() => { const b = document.getElementById('learnBtn'); if (b) b.onclick = () => import('./learn.js').then((m) => m.openLearn({ sfx })); }, 0);
 
 let lastRooms = [];
 // Chọn nhân vật / phụ kiện: đồ thường + đồ hiếm (chưa mua thì có ổ khoá, chạm để mở cửa hàng)
@@ -1634,7 +1636,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261214-1338';
+const APP_VERSION = '20261217-2219';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

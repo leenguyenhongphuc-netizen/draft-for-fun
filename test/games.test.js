@@ -1037,3 +1037,28 @@ test('cờ vua: bot đang kém quân tự đổi nước, không đi lặp để
   assert.ok(!(r.state === 'ended' && /lặp thế/.test(JSON.stringify(r.results))), 'bot kém quân không được tự thua vì lặp: ' + JSON.stringify(r.results));
   r.destroy();
 });
+
+// ---------- Học cờ vua ----------
+import { GAMES as CB_GAMES, OPENINGS as CB_OPEN, TRAPS as CB_TRAPS, replay as cbReplay, labelOf as cbLabel, bookNext } from '../public/game/chessbook.js';
+import { status as chStatus } from '../public/game/chess.js';
+test('Học cờ: mọi ván/khai cuộc/bẫy đều đi đúng luật, ván chiếu hết kết thúc bằng chiếu hết, lời bình khớp nước đi', () => {
+  const mates = ['opera', 'immortal', 'evergreen', 'century', 'fool', 'scholar', 'legal'];
+  for (const g of [...CB_GAMES, ...CB_OPEN, ...CB_TRAPS]) {
+    const r = cbReplay(g.san);
+    assert.ok(r.moves.length >= 4, g.id);
+    const labels = new Set(r.moves.map((m, i) => cbLabel(i, m.san)));
+    for (const k of Object.keys(g.notes || {})) assert.ok(labels.has(k), `${g.id}: lời bình "${k}" không khớp nước nào`);
+    if (mates.includes(g.id)) assert.equal(chStatus(r.positions[r.positions.length - 1]), 'mate', g.id);
+  }
+});
+test('Học cờ: sách khai cuộc cho bot luôn trả về nước hợp lệ ở thế tương ứng', () => {
+  for (let k = 0; k < 40; k++) {
+    let st = CH.startState(); const hist = [];
+    for (let i = 0; i < 14; i++) {
+      const bk = bookNext(hist); if (!bk) break;
+      const m = CH.legal(st).find((x) => 'abcdefgh'[x.f & 7] + (8 - (x.f >> 3)) + 'abcdefgh'[x.t & 7] + (8 - (x.t >> 3)) + (x.p || '') === bk);
+      assert.ok(m, 'nước sách không hợp lệ: ' + bk + ' sau ' + hist.join(' '));
+      hist.push(bk); st = CH.apply(st, m);
+    }
+  }
+});

@@ -1481,7 +1481,7 @@ body[data-scene="dicebet"] #board.dicebet.snake { left: 0; right: 0; transform: 
 @keyframes pcSlam { 0% { transform: translateY(-60%) scale(1.8); filter: brightness(1.6); } 55% { transform: translateY(0) scale(.8, 1.2); } 100% { transform: none; filter: none; } }
 @keyframes xqLand { 0% { transform: translate(-50%, -85%) scale(1.3); } 60% { transform: translate(-50%, -50%) scale(.92, 1.08); } 100% { transform: translate(-50%, -50%); } }
 @keyframes xqSlam { 0% { transform: translate(-50%, -110%) scale(1.7); filter: brightness(1.6); } 55% { transform: translate(-50%, -50%) scale(.8, 1.2); } 100% { transform: translate(-50%, -50%); filter: none; } }
-.ch-sq.chk .pc, .xq-pt.chk { animation: chkPulse .6s ease-in-out infinite alternate; }
+.ch-sq.chk .pc, .xq-pt.chk { animation: chkPulse .6s ease-in-out 6 alternate; }   /* hữu hạn: animation filter lặp mãi làm iPhone nóng, giật */
 @keyframes chkPulse { to { filter: drop-shadow(0 0 10px #ff2a2a) brightness(1.15); } }
 
 /* ---------- Sảnh: nhóm game ---------- */
@@ -2324,3 +2324,44 @@ body[data-scene="dicebet"] #board.dicebet.casau { left: 0; right: 0; transform: 
 @media (max-height: 460px) and (orientation: landscape) { .cs-croc.m3d .cs3-host { aspect-ratio: auto; height: calc(100vh - 120px); max-height: none; } }
 
 .sk-prev svg { display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+
+/* ---------- 📚 Học cờ ---------- */
+.lr-root { position: fixed; inset: 0; z-index: 60; background: rgba(60, 30, 70, .55); display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
+.lr-card { width: min(560px, 100%); max-height: 100%; background: var(--cream, #fff8ee); border-radius: 26px; border: 4px solid #fff; box-shadow: 0 20px 60px rgba(120, 40, 100, .4); display: flex; flex-direction: column; overflow: hidden; }
+.lr-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; }
+.lr-title { flex: 1; font-weight: 900; font-size: 19px; color: var(--pink, #e0508a); line-height: 1.2; }
+.lr-x { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #fff; font-size: 18px; font-weight: 900; box-shadow: 0 2px 0 #e7cfd9; cursor: pointer; }
+.lr-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 14px 18px; font-weight: 700; color: #5a3a50; }
+.lr-body h3 { margin: 16px 0 8px; font-size: 16px; color: var(--pink, #e0508a); }
+.lr-body h4 { margin: 14px 0 6px; font-size: 15px; }
+.lr-lead, .lr-intro, .lr-foot { font-size: 14px; line-height: 1.5; margin: 6px 0; }
+.lr-foot { opacity: .75; margin-top: 14px; font-size: 13px; }
+.lr-body ul { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.55; }
+.lr-list { display: grid; gap: 8px; }
+.lr-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; text-align: left; padding: 10px 12px; border-radius: 16px; border: 2px solid #f1d6e4; background: #fff; cursor: pointer; font: inherit; color: inherit; }
+.lr-item b { font-size: 15px; } .lr-item span { grid-column: 1; font-size: 12.5px; opacity: .75; } .lr-item i { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 12px; align-self: center; white-space: nowrap; }
+.lr-item:active { transform: scale(.98); background: #fff1f7; }
+.lr-pr { display: grid; gap: 6px; } .lr-pr div { background: #fff; border-radius: 14px; padding: 8px 10px; font-size: 13.5px; line-height: 1.45; } .lr-pr b { display: block; }
+.lr-sub { font-size: 13px; opacity: .8; margin-bottom: 8px; }
+.lr-board { --bw: min(100%, calc(100dvh - 330px), 500px); width: var(--bw); aspect-ratio: 1; margin: 0 auto; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); border-radius: 10px; overflow: hidden; border: 3px solid #8a5a34; box-shadow: 0 4px 0 #6d4527; touch-action: manipulation; }
+.lr-board.shake { animation: lrShake .35s; }
+@keyframes lrShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.lr-sq { position: relative; display: grid; place-items: center; }
+.lr-sq.lt { background: #f1d9b0; } .lr-sq.dk { background: #b98350; }
+.lr-sq.last { background: #f7e27a; } .lr-sq.dk.last { background: #d9b83e; }
+.lr-sq.sel { box-shadow: inset 0 0 0 4px #ff6fa5; } .lr-sq.hint { box-shadow: inset 0 0 0 4px #37c58a; animation: lrHint .8s ease-in-out infinite alternate; }
+@keyframes lrHint { to { filter: brightness(1.25); } }
+.lr-pc { width: 92%; height: 92%; overflow: visible; filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); pointer-events: none; }
+.lr-say { margin: 10px 0 6px; min-height: 64px; background: #fff; border-radius: 16px; padding: 10px 12px; font-size: 14px; line-height: 1.5; border: 2px solid #f1d6e4; }
+.lr-mv { display: inline-block; background: var(--pink, #e0508a); color: #fff; border-radius: 10px; padding: 1px 8px; font-weight: 900; margin-right: 4px; }
+.lr-note { margin-top: 6px; color: #7a2f5e; } .lr-end { margin-top: 6px; font-weight: 900; }
+.lr-ctl, .lr-ctl2 { display: flex; gap: 8px; justify-content: center; margin: 6px 0; flex-wrap: wrap; }
+.lr-ctl.off { opacity: .35; pointer-events: none; }
+.lr-ctl button, .lr-ctl2 button { min-width: 48px; height: 46px; border-radius: 14px; border: 0; background: #fff; box-shadow: 0 3px 0 #e7cfd9; font: inherit; font-size: 18px; font-weight: 900; cursor: pointer; padding: 0 12px; }
+.lr-ctl .big { min-width: 72px; background: var(--pink, #e0508a); color: #fff; box-shadow: 0 3px 0 #b63468; }
+.lr-ctl2 button { font-size: 14px; }
+.lr-moves { position: relative; max-height: 132px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 13.5px; line-height: 1.7; }
+.lr-moves span { padding: 0 5px; border-radius: 8px; cursor: pointer; }
+.lr-moves span.has { text-decoration: underline dotted; } .lr-moves span.on { background: var(--pink, #e0508a); color: #fff; }
+.learn-btn { width: 100%; margin-top: 10px; }
+.ch-learn { border: 0; border-radius: 999px; padding: 4px 12px; font: inherit; font-weight: 800; font-size: 13px; background: #fff; color: #5b3d8a; box-shadow: var(--shadow); cursor: pointer; margin-right: 6px; }
