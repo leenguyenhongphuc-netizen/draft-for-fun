@@ -2380,14 +2380,14 @@ body[data-scene="dicebet"] #board.dicebet.casau { left: 0; right: 0; transform: 
 .fd-sheet { fill: #fffdf6; stroke: #c9b08a; stroke-width: .03; }
 .fd-grid line { stroke: #e3e9f4; stroke-width: .02; }
 .fd-blank { fill: none; stroke: #b9a48a; stroke-width: .035; stroke-dasharray: .12 .08; }
-.fd-target { fill: rgba(92, 124, 250, .22); stroke: #4263eb; stroke-width: .05; stroke-linejoin: round; }
+.fd-target { fill: rgba(92, 124, 250, .12); stroke: #1c4ed8; stroke-width: .09; stroke-linejoin: round; stroke-dasharray: .35 .18; }
 .fd-kept, .fd-flap { fill: #ff9bbd; stroke: #d6336c; stroke-width: .03; stroke-linejoin: round; opacity: .93; }
 .fd-flap { fill: #ffc4d9; }
 .fd-kept.ok, .fd-flap.ok { fill: #6fdc9f; stroke: #1d9a5c; }
 .fd-flap.ok { fill: #a6ecc8; }
 .fd-crease { stroke: #6b3fa0; stroke-width: .06; stroke-dasharray: .22 .13; stroke-linecap: round; }
 .fd-ans { stroke: #f59f00; stroke-width: .08; stroke-dasharray: .3 .12; stroke-linecap: round; }
-.fd-h { fill: #fff; stroke: #6b3fa0; stroke-width: .06; cursor: grab; }
+.fd-h { fill: #fff; stroke: #6b3fa0; stroke-width: .1; cursor: grab; filter: drop-shadow(0 .05px .08px rgba(0,0,0,.35)); }
 .fd-h:active { cursor: grabbing; }
 .fd-svg .off { display: none; }
 .fd-count { position: absolute; inset: 0; display: none; place-items: center; font-size: 96px; font-weight: 900; color: #fff; text-shadow: 0 6px 0 #6b3fa0, 0 0 22px rgba(107, 63, 160, .5); pointer-events: none; }
@@ -2405,3 +2405,9 @@ body[data-scene="dicebet"] #board.dicebet.casau { left: 0; right: 0; transform: 
 .fd-bar { height: 7px; border-radius: 99px; background: #efe6f7; overflow: hidden; display: block; }
 .fd-bar i { display: block; height: 100%; background: var(--c); border-radius: 99px; transition: width .35s ease; }
 .fd-pc { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+
+.fd-how { margin: 8px 0 0; background: #fff; border-radius: 16px; padding: 10px 12px; font-size: 13px; font-weight: 700; color: #3b2a4a; box-shadow: 0 3px 0 #eadbf2; position: relative; }
+.fd-how b { color: #6b3fa0; }
+.fd-how ol { margin: 4px 0 6px; padding-left: 20px; line-height: 1.45; }
+.fd-how-x { display: block; margin-left: auto; border: 0; border-radius: 99px; background: #6b3fa0; color: #fff; font: inherit; font-weight: 900; padding: 5px 14px; cursor: pointer; }
+.fd-how.hidden { display: none; }

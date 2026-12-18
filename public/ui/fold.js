@@ -3,6 +3,8 @@
 import { SIZE, makePuzzle, matchOf, isSolution, foldParts, snap, ROUND_MS } from '../game/fold.js';
 const COLORS = ['#ff5c8a', '#3f8cff', '#2fc47a', '#ffb02e', '#a56bff', '#18c7d6', '#ff7b3d', '#7bcf3c'];
 const TRY_MS = 160;
+const LIFT = 1.2;      // đơn vị: đầu nếp gấp nổi lên phía trên ngón tay để không bị che
+let touchLift = 0;
 let ui = null, live = null, puz = null, puzSeed = null, raf = 0, lastTry = 0, lastTryMatch = -1;
 let L = null, drag = -1, cur = 0;   // L: [x1,y1,x2,y2] nếp gấp hiện tại; drag: đầu đang kéo (0/1)
 
@@ -27,6 +29,7 @@ function build(board, ctx) {
       </svg>
       <div class="fd-count"></div>
     </div>
+    <div class="fd-how"><b>Cách chơi</b><ol><li>Chạm hoặc kéo <b>vòng tròn trắng</b> để đặt nếp gấp (đường nét đứt).</li><li>Phần giấy nhỏ hơn sẽ gấp sang phía bên kia.</li><li>Làm hình <b>hồng</b> trùng khít với <b>viền xanh</b> đích. Đủ 100% là xong vòng!</li></ol><button class="fd-how-x" type="button">Đã hiểu ✓</button></div>
     <div class="fd-tip"></div>
     <div class="fd-list"></div>`;
   const grid = board.querySelector('.fd-grid');
@@ -39,7 +42,7 @@ function build(board, ctx) {
     svg: board.querySelector('.fd-svg'), stage: board.querySelector('.fd-stage'), count: board.querySelector('.fd-count'), tip: board.querySelector('.fd-tip'),
     blank: board.querySelector('.fd-blank'), target: board.querySelector('.fd-target'), kept: board.querySelector('.fd-kept'), flap: board.querySelector('.fd-flap'), ans: board.querySelector('.fd-ans'),
     crease: board.querySelector('.fd-crease'), h: [board.querySelector('.fd-h0'), board.querySelector('.fd-h1')], list: board.querySelector('.fd-list'),
-    lastCd: -1, listKey: '',
+    lastCd: -1, listKey: '', how: board.querySelector('.fd-how'),
   };
   const toUnit = (e) => {
     const r = u.svg.getBoundingClientRect();
@@ -52,7 +55,9 @@ function build(board, ctx) {
     const [x, y] = toUnit(e);
     const d = [0, 1].map((k) => Math.hypot(L[2 * k] - x, L[2 * k + 1] - y));
     drag = d[0] <= d[1] ? 0 : 1;
-    if (Math.min(d[0], d[1]) > 1.6) setHandle(drag, x, y);       // chạm xa: đầu gần nhất nhảy tới đó
+    touchLift = e.pointerType === 'touch' ? LIFT : 0;
+    // chạm xa đầu: đầu gần nhất nhảy tới chỗ chạm, rồi kéo tiếp từ đó
+    setHandle(drag, x, y - touchLift);
     u.svg.setPointerCapture(e.pointerId);
     e.preventDefault();
     tryNow(false);
@@ -60,7 +65,7 @@ function build(board, ctx) {
   u.svg.addEventListener('pointermove', (e) => {
     if (drag < 0) return;
     const [x, y] = toUnit(e);
-    setHandle(drag, x, y);
+    setHandle(drag, x, y - touchLift);
     tryNow(false);
   });
   const up = () => { if (drag < 0) return; drag = -1; tryNow(true); };
@@ -69,6 +74,7 @@ function build(board, ctx) {
   return u;
 }
 
+const howSeen = { v: false };
 const canPlay = () => live && live.fold && live.fold.phase === 'play' && live.mine >= 0 && !(live.fold.solved || []).some((x) => x[0] === live.mine);
 function setHandle(k, x, y) {
   const sx = Math.min(SIZE, Math.max(0, snap(x))), sy = Math.min(SIZE, Math.max(0, snap(y)));
@@ -77,6 +83,7 @@ function setHandle(k, x, y) {
 }
 function tryNow(final) {
   if (!live || !puz) return;
+  howSeen.v = true;     // đã bắt đầu chơi thì gọn màn hình lại
   const now = performance.now();
   if (!final && now - lastTry < TRY_MS) return;
   if (!final && lastTryMatch >= 0 && lastTryMatch === Math.round(matchOf(puz, L) * 1000)) return;
@@ -126,7 +133,7 @@ function paintShapes() {
   ui.crease.classList.toggle('off', !play && !ok);
   ui.h[0].setAttribute('cx', L[0]); ui.h[0].setAttribute('cy', L[1]);
   ui.h[1].setAttribute('cx', L[2]); ui.h[1].setAttribute('cy', L[3]);
-  ui.h.forEach((h) => h.classList.toggle('off', !play));
+  ui.h.forEach((h) => { h.classList.toggle('off', !play); h.setAttribute('r', play ? 0.5 : 0.4); });
   // độ khớp
   const m = matchOf(puz, L);
   const sol = isSolution(puz, L);
@@ -164,6 +171,8 @@ function draw() {
   if (!f) return;
   if (f.phase === 'play' || f.phase === 'between' || f.phase === 'done') ensurePuzzle(f.pseed);
   ui.round.textContent = `Vòng ${f.round}/${f.rounds}`;
+  ui.how.classList.toggle('hidden', howSeen.v || f.phase === 'between' || f.phase === 'done');
+  ui.how.querySelector('.fd-how-x').onclick = () => { howSeen.v = true; ui.how.classList.add('hidden'); };
   // đồng hồ vòng
   if (f.phase === 'play') {
     const left = Math.max(0, (f.endAt - nowS()) / ROUND_MS);
