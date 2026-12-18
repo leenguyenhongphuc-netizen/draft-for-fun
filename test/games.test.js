@@ -1062,3 +1062,76 @@ test('Học cờ: sách khai cuộc cho bot luôn trả về nước hợp lệ 
     }
   }
 });
+
+// ---------- Gấp Hình Đua ----------
+import { makePuzzle as fdPuzzle, isSolution as fdSolution, sameLine as fdSame, matchOf as fdMatch, foldParts as fdParts, FoldRoom, SOLVE_IOU as FD_IOU } from '../public/game/fold.js';
+test('Gấp hình: nếp gấp đáp án luôn khớp 100%, lệch một bước lưới thì không được tính đúng', () => {
+  for (let s = 1; s <= 120; s++) {
+    const pz = fdPuzzle(s * 97 + 3);
+    assert.ok(pz.poly.length >= 4, 'hình có ít nhất 4 cạnh');
+    assert.equal(fdMatch(pz, pz.crease), 1, 'đáp án phải khớp 100%');
+    assert.ok(fdSolution(pz, pz.crease));
+    const off = pz.crease.slice(); off[0] += 0.25; off[1] += 0.25;   // đổi cả hai toạ độ đầu: không còn cùng đường
+    if (!fdSame(off, pz.crease)) assert.equal(fdSolution(pz, off), false, 'lệch đường thẳng thì không đúng, seed ' + s);
+    const swapped = [pz.crease[2], pz.crease[3], pz.crease[0], pz.crease[1]];
+    assert.ok(fdSolution(pz, swapped), 'đổi hai đầu vẫn là một đường thẳng');
+  }
+});
+test('Gấp hình: cùng hạt giống thì cùng một màn (mọi người chơi giống nhau)', () => {
+  const a = fdPuzzle(4242), b = fdPuzzle(4242);
+  assert.deepEqual(a.poly, b.poly); assert.deepEqual(a.crease, b.crease); assert.deepEqual(a.target, b.target);
+});
+test('Gấp hình: phần giấy nhỏ hơn được gấp, tổng diện tích không đổi', () => {
+  const poly = [[1, 1], [9, 1], [9, 9], [1, 9]];
+  const { kept, flap } = fdParts(poly, [0, 3, 10, 3]);   // gấp nửa dưới lên trên
+  const area = (p) => Math.abs(p.reduce((s, [x, y], i) => { const [x2, y2] = p[(i + 1) % p.length]; return s + x * y2 - x2 * y; }, 0)) / 2;
+  // hình vuông 8×8 cắt ở y=3: phần dưới (8×2=16) nhỏ hơn nên được gấp; phần trên (8×6=48) giữ nguyên
+  assert.ok(Math.abs(area(kept) - 48) < 1e-6, 'phần giữ nguyên 48');
+  assert.ok(Math.abs(area(flap) - 16) < 1e-6, 'phần gấp lên 16');
+});
+test('Gấp hình: đua 8 người, máy chủ chấm đúng, tính điểm theo thứ tự gấp xong', () => {
+  const hooks = { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins() {} };
+  const r = new FoldRoom({ code: 'F', name: 'f', theme: 'candy', isPublic: false, hooks });
+  r.join({ id: 'h', name: 'H', avatar: '🐱' });
+  for (let i = 1; i < 8; i++) r.addBot();
+  assert.equal(r.seats.filter(Boolean).length, 8);
+  r.pending = {};
+  r.setTimer = (n, ms, fn) => { r.pending[n] = { fn, at: fakeNow + ms }; };
+  r.clearTimer = (n) => { delete r.pending[n]; };
+  let fakeNow = 0;
+  const realNow = Date.now; Date.now = () => 1e12 + fakeNow;
+  try {
+    r.start();
+    let guard = 0;
+    while (r.state === 'playing' && guard++ < 5000) {
+      const keys = Object.keys(r.pending); if (!keys.length) break;
+      const k = keys.sort((a, b) => r.pending[a].at - r.pending[b].at)[0];
+      const t = r.pending[k]; delete r.pending[k]; fakeNow = Math.max(fakeNow, t.at); t.fn();
+    }
+    assert.equal(r.state, 'ended', 'ván 8 người phải kết thúc');
+    assert.deepEqual(r.results.map((x) => x.rank).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
+    const ptsSum = r.results.reduce((a, x) => a + x.parts, 0);
+    assert.equal(ptsSum, 0, 'tổng điểm ván = 0');
+  } finally { Date.now = realNow; }
+});
+test('Gấp hình: người chơi gửi nếp gấp sai thì không được tính, nếp đúng thì xong vòng và được điểm', () => {
+  const hooks = { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins() {} };
+  const r = new FoldRoom({ code: 'F', name: 'f', theme: 'candy', isPublic: false, hooks });
+  r.join({ id: 'a', name: 'A', avatar: '🐱' }); r.join({ id: 'b', name: 'B', avatar: '🐶' });
+  r.pending = {}; r.setTimer = (n, ms, fn) => { r.pending[n] = fn; }; r.clearTimer = (n) => { delete r.pending[n]; };
+  r.start();
+  r.pending.next(); // vòng 1
+  const pz = r.puzzle();
+  assert.match(r.action(0, { a: 'try', x1: 1, y1: 1, x2: 1, y2: 1 }), /khác nhau/);
+  const wrong = [0, 0, 10, 0];
+  assert.equal(r.action(0, { a: 'try', x1: wrong[0], y1: wrong[1], x2: wrong[2], y2: wrong[3] }), null);
+  assert.equal(r.g.solved[0], undefined, 'nếp sai không được tính');
+  assert.equal(r.action(0, { a: 'try', x1: pz.crease[0], y1: pz.crease[1], x2: pz.crease[2], y2: pz.crease[3] }), null);
+  assert.ok(r.g.solved[0] != null, 'nếp đúng được tính');
+  assert.equal(r.g.phase, 'play', 'còn người chưa gấp xong thì vòng chưa kết thúc');
+  r.action(1, { a: 'try', x1: pz.crease[2], y1: pz.crease[3], x2: pz.crease[0], y2: pz.crease[1] });
+  assert.equal(r.g.phase, 'between', 'ai cũng gấp xong thì kết thúc vòng');
+  assert.equal(r.g.pts[0], 10, 'người gấp xong trước được 10 điểm');
+  assert.equal(r.g.pts[1], 7);
+  r.destroy();
+});

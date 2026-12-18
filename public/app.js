@@ -27,6 +27,7 @@ import * as uiChess from './ui/chess.js';
 import * as uiXiangqi from './ui/xiangqi.js';
 import * as uiChess4 from './ui/chess4.js';
 import * as uiSnake from './ui/snake.js';
+import * as uiFold from './ui/fold.js';
 import * as uiOanQuan from './ui/oanquan.js';
 import * as uiDomino from './ui/domino.js';
 import * as uiTrieuPhu from './ui/trieuphu.js';
@@ -54,6 +55,7 @@ const GAMES = {
   chess4: { icon: '♟️', name: 'Cờ Vua 4 Người', desc: 'Bàn chữ thập · 4 màu · thiếu thì có bot', ui: uiChess4 },
   xiangqi: { icon: '🀄', name: 'Cờ Tướng', desc: 'Đỏ – Đen · sông Hán · 2 người', ui: uiXiangqi },
   snake: { icon: '🐍', name: 'Rắn Săn Mồi', desc: 'Ăn trái cây & xu dài ra · tới 6 người', ui: uiSnake },
+  fold: { icon: '📐', name: 'Gấp Hình Đua', desc: 'Gấp giấy khớp hình đích · đua tới 8 người', ui: uiFold },
   oanquan: { icon: '🥣', name: 'Ô Ăn Quan', desc: 'Trò dân gian · 2 người', ui: uiOanQuan },
   domino: { icon: '🁣', name: 'Domino', desc: 'Nối quân cùng chấm · 2–4 người', ui: uiDomino },
   trieuphu: { icon: '💰', name: 'Ai Là Triệu Phú', desc: 'Ghế nóng 15 câu · cả nhà làm khán giả', ui: uiTrieuPhu },
@@ -193,6 +195,7 @@ const HOWTO = {
   chess: ['2 người, quân trắng đi trước (đổi bên mỗi ván). Chạm quân để thấy các ô đi được rồi chạm ô đích.', 'Có đủ luật: nhập thành, bắt tốt qua đường, tốt đi tới cuối thì phong cấp (chọn Hậu/Xe/Tượng/Mã).', 'Chiếu hết là thắng. Cứ đi qua đi lại: lặp thế 3 lần hoặc 50 nước không ăn quân thì bên nhiều quân hơn trên bàn thắng (bằng quân mới hoà). Hoà khi hết nước đi hoặc không đủ quân. Có nút đầu hàng.'],
   chess4: ['Bàn chữ thập 14×14, tối đa 4 người, mỗi người một màu (Đỏ · Xanh · Vàng · Lục). Chơi 1–3 người thì tự thêm bot cho đủ 4.', 'Quân đi như cờ vua thường; tốt tiến về phía đối diện, tới hàng thứ 11 thì phong Hậu. Không nhập thành, không bắt tốt qua đường.', 'Ăn được Vua của ai thì người đó bị loại (quân biến mất). Còn một người là thắng. Quá 80 nước không ai ăn quân thì tính theo quân còn lại. Nhớ giữ Vua an toàn, không có luật chiếu bắt buộc!', 'Chủ phòng bật “2 chọi 2” trong ⚙️ Luật: Đỏ + Vàng (đối diện) đấu Xanh + Lục, không ăn quân đồng đội, mất cả hai Vua là đội thua (+1 / −1 phần mỗi người).'],
   xiangqi: ['2 người, Đỏ đi trước (đổi bên mỗi ván). Chạm quân để thấy các điểm đi được rồi chạm điểm đến.', 'Tướng và Sĩ ở trong cung · Tượng không qua sông, bị cản mắt tượng · Mã bị cản chân mã · Pháo ăn quân phải nhảy qua đúng 1 quân · Tốt qua sông mới đi ngang.', 'Hai Tướng không được đối mặt nhau. Chiếu bí hoặc hết nước đi là thua. Có nút đầu hàng.'],
+  fold: ['Mỗi vòng có một tờ giấy và một hình đích. Kéo hai đầu nếp gấp (đường nét đứt) để phần giấy được gấp sang khớp với hình đích.', 'Phần giấy nhỏ hơn bên nếp gấp sẽ lật qua. Thanh % cho biết độ khớp; 100% là xong vòng.', 'Ai khớp trước trong vòng được điểm cao hơn. 5 vòng, ai nhiều điểm nhất (rồi nhanh nhất) thắng. Tối đa 8 người cùng đua.'],
   snake: ['Mọi người cùng một sân, rắn tự chạy. Vuốt màn hình hoặc bấm mũi tên (phím mũi tên / WASD trên máy tính) để đổi hướng.', 'Ăn trái cây 🍎 (+10) và đồng xu 🪙 (+30) để dài ra. Đụng tường hoặc đụng thân rắn là chết. Rắn chết thì thân biến thành xu rải ra sân!', 'Còn một con sống hoặc hết 150 giây thì xong ván, ai nhiều điểm nhất thắng.'],
   caro: ['2 người, ✕ đi trước (đổi lượt mỗi ván).', 'Ai có 5 quân liên tiếp ngang, dọc hoặc chéo là thắng.', 'Luật Việt Nam: bị chặn cả 2 đầu thì không tính (chủ phòng tắt được trong ⚙️ Luật).'],
   spin: ['Lần lượt từng người bấm quay. Trúng ô nào làm thử thách ô đó: hát, nhảy, gây cười, bắt chước, chúc Tết, đố vui, nâng ly…', 'Làm xong được 1 ⭐, chịu thua thì bị phạt nhẹ cho vui. Ô 🍀 May mắn luôn được sao.', 'Thử thách vui vẻ cho cả nhà, không tính xu. Chủ phòng dừng lúc nào cũng được.'],
@@ -211,7 +214,7 @@ const HOWTO = {
 
 // ---------- Cảnh riêng từng game ----------
 // Game bài dùng phòng 3D (tự đổi phòng ngẫu nhiên mỗi ván); Cá Ngựa, Tỷ Phú, Lô Tô có cảnh riêng.
-const SCENE_OF = { tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', chess: 'caro', chess4: 'caro', xiangqi: 'caro', oanquan: 'caro', domino: 'caro', bida: 'caro', keoco: 'dicebet', casau: 'dicebet', trieuphu: 'dicebet', snake: 'dicebet', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet', hippo: 'dicebet' };
+const SCENE_OF = { tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', chess: 'caro', chess4: 'caro', xiangqi: 'caro', oanquan: 'caro', domino: 'caro', bida: 'caro', keoco: 'dicebet', casau: 'dicebet', trieuphu: 'dicebet', fold: 'dicebet', snake: 'dicebet', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet', hippo: 'dicebet' };
 let curScene = null, curGame = null;
 const d = (e, l, t, size = 38, cls = 'float', delay = 0) => `<span class="decor ${cls}" style="left:${l};top:${t};font-size:${size}px;animation-delay:${delay}s">${e}</span>`;
 const lights = (n, colors) => `<div class="lights">${Array.from({ length: n }, (_, i) => `<i style="--c:${colors[i % colors.length]};--d:${(i % 3) * 0.4}s"></i>`).join('')}</div>`;
@@ -405,7 +408,7 @@ function initLobby() {
     ['🎱 Thể thao & dân gian', ['bida', 'keoco']],
     ['🎲 May rủi', ['poker', 'baucua', 'taixiu', 'casau']],
     ['🧠 Đố vui', ['duoihinh', 'noitu', 'trieuphu']],
-    ['🎮 Hành động', ['hippo', 'snake', 'duathu']],
+    ['🎮 Hành động', ['hippo', 'snake', 'fold', 'duathu']],
   ];
   const placed = new Set(CATS.flatMap((c) => c[1]));
   const rest = Object.keys(GAMES).filter((k) => !placed.has(k));
@@ -927,7 +930,7 @@ function renderControls() {
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#addBotBtn').classList.toggle('hidden', !isHost || count >= max);
     $('#startBtn').disabled = count < solo;
-    $('#startBtn').textContent = isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'trieuphu' ? 'Vào ghế nóng 💰' : s.game === 'bida' ? 'Xếp bi 🎱' : s.game === 'keoco' ? 'Vào sân kéo co 🪢' : s.game === 'casau' ? 'Đưa tay vào miệng cá sấu 🐊' : s.game === 'oanquan' ? 'Bắt đầu 🥣' : s.game === 'domino' ? 'Chia quân 🁣' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'snake' ? 'Thả rắn! 🐍' : s.game === 'hippo' ? 'Xuất phát! 🐷' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : s.game === 'chess' ? 'Bắt đầu ♟️' : s.game === 'chess4' ? 'Vào bàn 4 người ♟️' : s.game === 'xiangqi' ? 'Bắt đầu 🀄' : s.game === 'caro' ? 'Bắt đầu ⭕' : 'Bắt đầu 🃏';
+    $('#startBtn').textContent = s.game === 'fold' ? 'Xuất phát gấp giấy 📐' : isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'trieuphu' ? 'Vào ghế nóng 💰' : s.game === 'bida' ? 'Xếp bi 🎱' : s.game === 'keoco' ? 'Vào sân kéo co 🪢' : s.game === 'casau' ? 'Đưa tay vào miệng cá sấu 🐊' : s.game === 'oanquan' ? 'Bắt đầu 🥣' : s.game === 'domino' ? 'Chia quân 🁣' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'snake' ? 'Thả rắn! 🐍' : s.game === 'hippo' ? 'Xuất phát! 🐷' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : s.game === 'chess' ? 'Bắt đầu ♟️' : s.game === 'chess4' ? 'Vào bàn 4 người ♟️' : s.game === 'xiangqi' ? 'Bắt đầu 🀄' : s.game === 'caro' ? 'Bắt đầu ⭕' : 'Bắt đầu 🃏';
   }
 }
 
@@ -1321,7 +1324,7 @@ function renderRuleChips() {
   if (state.game === 'noitu') chips.push([(st.ntLen ? st.ntLen + ' chữ' : '2–4 chữ'), true]);
   if ((st.stake || 1) > 1) chips.push(['💰 Cược ×' + st.stake, true]);
   if (['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off') chips.push(['⏱ Đồng hồ ' + st.clock, true]);
-  else if (!['snake', 'trieuphu', 'keoco', 'bida'].includes(state.game)) chips.push(['⏱ ' + st.turnSec * (['chess', 'xiangqi'].includes(state.game) ? 3 : ['oanquan', 'chess4'].includes(state.game) ? 2 : 1) + 's', false]);
+  else if (!['snake', 'fold', 'trieuphu', 'keoco', 'bida'].includes(state.game)) chips.push(['⏱ ' + st.turnSec * (['chess', 'xiangqi'].includes(state.game) ? 3 : ['oanquan', 'chess4'].includes(state.game) ? 2 : 1) + 's', false]);
   const el = $('#rulesChips');
   el.innerHTML = '';
   chips.forEach(([t, hot]) => { const sp = document.createElement('span'); sp.textContent = t; if (hot) sp.className = 'hot'; el.appendChild(sp); });
@@ -1398,7 +1401,7 @@ function renderRules() {
     }
   }
   if ((state.game || 'tienlen') === 'tienlen') row('🤖 Tốc độ bot ra bài', 'Chậm ~2–3 giây · Vừa ~1–2 giây · Nhanh ~1 giây. Sau khi chặt heo bot chờ thêm cho xem hết hiệu ứng.', seg(['slow', 'normal', 'fast'], st.botSpeed || 'normal', (v) => ({ slow: '🐢 Chậm', normal: '🚶 Vừa', fast: '🐇 Nhanh' }[v]), (v) => setRule({ botSpeed: v })));
-  if (state.game !== 'snake' && !(['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off')) row('⏱ Thời gian mỗi lượt', ['chess', 'xiangqi'].includes(state.game) ? 'Thời gian nghĩ mỗi nước = số này × 3. Hết giờ máy sẽ đi giúp.' : state.game === 'chess4' ? 'Thời gian nghĩ mỗi nước = số này × 2. Hết giờ máy sẽ đi giúp.' : 'Hết giờ sẽ tự bỏ lượt (hoặc đánh lá nhỏ nhất).', seg(TURN_CHOICES, st.turnSec, (v) => v + 's', (v) => setRule({ turnSec: v })));
+  if (!['snake', 'fold'].includes(state.game) && !(['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off')) row('⏱ Thời gian mỗi lượt', ['chess', 'xiangqi'].includes(state.game) ? 'Thời gian nghĩ mỗi nước = số này × 3. Hết giờ máy sẽ đi giúp.' : state.game === 'chess4' ? 'Thời gian nghĩ mỗi nước = số này × 2. Hết giờ máy sẽ đi giúp.' : 'Hết giờ sẽ tự bỏ lượt (hoặc đánh lá nhỏ nhất).', seg(TURN_CHOICES, st.turnSec, (v) => v + 's', (v) => setRule({ turnSec: v })));
 }
 
 function renderLedger() {
@@ -1636,7 +1639,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261217-2219';
+const APP_VERSION = '20261218-0011';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

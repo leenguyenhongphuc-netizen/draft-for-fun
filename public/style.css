@@ -2365,3 +2365,43 @@ body[data-scene="dicebet"] #board.dicebet.casau { left: 0; right: 0; transform: 
 .lr-moves span.has { text-decoration: underline dotted; } .lr-moves span.on { background: var(--pink, #e0508a); color: #fff; }
 .learn-btn { width: 100%; margin-top: 10px; }
 .ch-learn { border: 0; border-radius: 999px; padding: 4px 12px; font: inherit; font-weight: 800; font-size: 13px; background: #fff; color: #5b3d8a; box-shadow: var(--shadow); cursor: pointer; margin-right: 6px; }
+
+/* ---------- 📐 Gấp Hình Đua ---------- */
+#board.fold { width: min(96vw, 520px); margin: 0 auto; padding-bottom: 10px; max-height: none; overflow: visible; }
+.fd-top { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-weight: 900; margin: 4px 2px 6px; }
+.fd-round { font-size: 15px; color: #6b3fa0; white-space: nowrap; }
+.fd-time { height: 10px; border-radius: 99px; background: #e9dcf5; overflow: hidden; }
+.fd-time i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff7aa8, #ffb02e); transform-origin: left; transition: transform .25s linear; border-radius: 99px; }
+.fd-match { font-size: 20px; min-width: 64px; text-align: right; }
+.fd-match[data-lv="cold"] { color: #8a8a9a; } .fd-match[data-lv="warm"] { color: #d98d0f; }
+.fd-match[data-lv="hot"] { color: #e0508a; } .fd-match[data-lv="win"] { color: #1d9a5c; }
+.fd-stage { position: relative; flex: none; width: min(92vw, calc(100dvh - 400px), 440px); aspect-ratio: 1; margin: 0 auto; border-radius: 22px; background: #eaf4ff; box-shadow: inset 0 0 0 3px #fff, 0 6px 0 #c9d9ef; overflow: hidden; }
+.fd-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fd-sheet { fill: #fffdf6; stroke: #c9b08a; stroke-width: .03; }
+.fd-grid line { stroke: #e3e9f4; stroke-width: .02; }
+.fd-blank { fill: none; stroke: #b9a48a; stroke-width: .035; stroke-dasharray: .12 .08; }
+.fd-target { fill: rgba(92, 124, 250, .22); stroke: #4263eb; stroke-width: .05; stroke-linejoin: round; }
+.fd-kept, .fd-flap { fill: #ff9bbd; stroke: #d6336c; stroke-width: .03; stroke-linejoin: round; opacity: .93; }
+.fd-flap { fill: #ffc4d9; }
+.fd-kept.ok, .fd-flap.ok { fill: #6fdc9f; stroke: #1d9a5c; }
+.fd-flap.ok { fill: #a6ecc8; }
+.fd-crease { stroke: #6b3fa0; stroke-width: .06; stroke-dasharray: .22 .13; stroke-linecap: round; }
+.fd-ans { stroke: #f59f00; stroke-width: .08; stroke-dasharray: .3 .12; stroke-linecap: round; }
+.fd-h { fill: #fff; stroke: #6b3fa0; stroke-width: .06; cursor: grab; }
+.fd-h:active { cursor: grabbing; }
+.fd-svg .off { display: none; }
+.fd-count { position: absolute; inset: 0; display: none; place-items: center; font-size: 96px; font-weight: 900; color: #fff; text-shadow: 0 6px 0 #6b3fa0, 0 0 22px rgba(107, 63, 160, .5); pointer-events: none; }
+.fd-stage.counting .fd-count { display: grid; }
+.fd-count.pop { animation: fdPop .6s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes fdPop { from { transform: scale(1.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.fd-tip { text-align: center; font-size: 13px; font-weight: 800; color: #fff; margin: 6px 0 2px; min-height: 18px; text-shadow: 0 1px 0 rgba(0,0,0,.25); }
+.fd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fd-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; align-items: center; background: #fff; border-radius: 14px; padding: 5px 8px; font-size: 12.5px; font-weight: 800; box-shadow: 0 2px 0 #eadbf2; min-width: 0; }
+.fd-row.me { outline: 3px solid var(--c); }
+.fd-row.done .fd-bar i { background: #1d9a5c; }
+.fd-av { font-size: 18px; text-align: center; }
+.fd-mid { display: grid; gap: 3px; min-width: 0; }
+.fd-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-bar { height: 7px; border-radius: 99px; background: #efe6f7; overflow: hidden; display: block; }
+.fd-bar i { display: block; height: 100%; background: var(--c); border-radius: 99px; transition: width .35s ease; }
+.fd-pc { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
