@@ -10,7 +10,7 @@ let L = null, drag = -1, cur = 0;   // L: [x1,y1,x2,y2] nếp gấp hiện tại
 
 export function reset() { cancelAnimationFrame(raf); raf = 0; ui = null; live = null; puz = null; puzSeed = null; L = null; drag = -1; }
 
-const pts = (poly) => poly.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(3)} ${y.toFixed(3)}`).join('') + 'Z';
+const pts = (poly) => !poly.length ? '' : poly.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(3)} ${y.toFixed(3)}`).join('') + 'Z';
 
 function build(board, ctx) {
   board.innerHTML = `
