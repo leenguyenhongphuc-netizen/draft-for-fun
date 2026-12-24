@@ -1,6 +1,7 @@
 // Giao diện ♟️ Cờ Vua: bàn 8×8 màu kẹo, chạm quân để thấy các ô đi được, chạm ô đích để đi.
 // Bên dưới là bên của bạn (quân đen thì bàn tự lật).
 import { avaHTML } from '../ava.js';
+import { cutePiece } from '../art.js';
 import { ttlTag } from '../shop.js';
 import { create as create3d, setIcons } from './chess3d.js';
 import { burst, shake, banner, ping, pillar, floaty, vignette, trail, setClock, skinOf } from './boardfx.js';
@@ -15,10 +16,11 @@ export const PATHS = {
 };
 setIcons(PATHS);
 export const BASE = '<path d="M25 80H75A4 4 0 0 1 79 84V90H21V84A4 4 0 0 1 25 80Z"/>';
-const pieceSvg = (t, w) => `<svg viewBox="0 0 100 100" class="pcs ${w ? 'w' : 'b'}" aria-hidden="true"><g fill="url(#cp${w ? 'W' : 'B'})" stroke="${w ? '#6a4722' : '#000'}" stroke-width="2.4" stroke-linejoin="round">${PATHS[t]}${BASE}</g></svg>`;
+let cute = true;   // quân dễ thương / cổ điển (mỗi người tự chọn trong 🎨 Bàn)
+const pieceSvg = (t, w) => cute ? `<svg viewBox="0 0 100 100" class="pcs cute ${w ? 'w' : 'b'}" aria-hidden="true"><g fill="url(#cp${w ? 'W' : 'B'})" stroke="${w ? '#7a5470' : '#1d1238'}" stroke-width="2.600" stroke-linejoin="round">${cutePiece(t, !w)}</g></svg>` : `<svg viewBox="0 0 100 100" class="pcs ${w ? 'w' : 'b'}" aria-hidden="true"><g fill="url(#cp${w ? 'W' : 'B'})" stroke="${w ? '#6a4722' : '#000'}" stroke-width="2.4" stroke-linejoin="round">${PATHS[t]}${BASE}</g></svg>`;
 const SPRITE = '<svg class="ch-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="cpW" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pw0,#fffdf7)"/><stop offset=".5" style="stop-color:var(--pw1,#efdcb8)"/><stop offset="1" style="stop-color:var(--pw2,#c5a064)"/></linearGradient><linearGradient id="cpB" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" style="stop-color:var(--pb0,#7a6666)"/><stop offset=".45" style="stop-color:var(--pb1,#3b2e2e)"/><stop offset="1" style="stop-color:var(--pb2,#140d0d)"/></linearGradient></defs></svg>';
 const FILES = 'abcdefgh';
-const THEMES = [['', 'Gỗ óc chó'], ['mahogany', 'Gỗ gụ khảm vàng'], ['garden', 'Vườn đá'], ['forest', 'Rừng thần tiên'], ['temple', 'Đền biển'], ['coral', 'Phòng sách (quân san hô)']];
+const THEMES = [['pum', 'Nhà Pum'], ['mochi', 'Mochi tím mộng'], ['keo', 'Kẹo dâu bạc hà'], ['wood', 'Gỗ óc chó'], ['mahogany', 'Gỗ gụ khảm vàng'], ['garden', 'Vườn đá'], ['forest', 'Rừng thần tiên'], ['temple', 'Đền biển'], ['coral', 'Phòng sách (quân san hô)']];
 let ui = null, cur = null, sel = -1, promo = null, curCtx = null, animId = 0;
 let ctl3 = null, ctlFail = false;
 const want3d = () => !!(cur && cur.settings && cur.settings.ch3d === true);   // luật phòng do chủ phòng chọn lúc tạo
@@ -118,25 +120,42 @@ function draw(ctx) {
   } else ui.promo.classList.add('hidden');
 }
 
+// 🎨 Bảng chọn bàn cờ (chủ phòng, cả phòng cùng thấy) và kiểu quân (riêng máy mình)
+function openLook(ctx) {
+  document.querySelector('.look-sheet')?.remove();
+  const box = document.createElement('div'); box.className = 'sheet look-sheet';
+  const cos = ctx.hostCos() || {}, now = cos.chth || 'pum', host = ctx.isHost();
+  const mini = `<span class="lk-b">${Array.from({ length: 16 }, (_, i) => `<i class="ch-sq ${(i + (i >> 2)) % 2 ? 'dk' : 'lt'}"></i>`).join('')}</span>`;
+  box.innerHTML = `<div class="sheet-card"><div class="sheet-head"><b>🎨 Giao diện cờ vua</b><button class="mini x" type="button">✕</button></div>
+    <div class="lk-t">Kiểu quân (chỉ máy bạn)</div><div class="lk-pc"><button type="button" data-c="cute">🐷 Dễ thương</button><button type="button" data-c="classic">♞ Cổ điển</button></div>
+    <div class="lk-t">Bàn cờ ${host ? '(cả phòng cùng thấy)' : '(chủ phòng chọn)'}</div><div class="lk-grid">${THEMES.map((t) => `<button type="button" data-t="${t[0]}" class="${t[0] === now ? 'sel' : ''}" ${host ? '' : 'disabled'}><span class="lk-p" data-lk="${t[0]}">${mini}</span><b>${t[1]}</b></button>`).join('')}</div>
+    ${cos.chessboard ? '<div class="lk-note">Đang dùng bàn mua ở cửa hàng nên màu bàn mua được ưu tiên.</div>' : ''}</div>`;
+  const mark = () => box.querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('sel', b.dataset.c === ctx.store.get('chpc', 'cute')));
+  mark();
+  box.onclick = (e) => { if (e.target === box || e.target.closest('.x')) box.remove(); };
+  box.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { ctx.store.set('chpc', b.dataset.c); mark(); ctx.sfx.select(); ctx.rerender(); }; });
+  box.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => {
+    const d = ctx.store.get('shop', { owned: [], eq: {} }); d.eq = d.eq || {}; d.eq.chth = b.dataset.t; ctx.store.set('shop', d);
+    box.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('sel', x === b));
+    ui && (ui.board.dataset.th = b.dataset.t === 'wood' ? '' : b.dataset.t); ctx.sfx.select(); ctx.syncProfile();
+  }; });
+  document.body.appendChild(box);
+}
+
 export function render(s, prev, ctx) {
   const board = ctx.$('#board');
   const ch = s.ch;
   cur = s; curCtx = ctx;
   if (!ch) { board.className = 'hidden'; board.innerHTML = ''; ui = null; ctx.banner('', false); return; }
   board.className = 'chess';
-  board.dataset.th = (ctx.hostCos() || {}).chth || '';
+  const th = (ctx.hostCos() || {}).chth || 'pum';
+  board.dataset.th = th === 'wood' ? '' : th;
+  const wantCute = ctx.store.get('chpc', 'cute') !== 'classic';
+  if (wantCute !== cute) { cute = wantCute; ui = null; }
   board.dataset.cb = skinOf(ctx, 'chessboard'); board.dataset.cp = skinOf(ctx, 'chesspieces');
   if (!ui || !board.contains(ui.grid)) ui = build(board, ctx);
   const tb = board.querySelector('.ch-theme');
-  if (tb) tb.classList.toggle('hidden', !ctx.isHost());
-  if (tb && !tb.onclick) tb.onclick = () => {
-    const i = THEMES.findIndex((t) => t[0] === board.dataset.th);
-    const n = THEMES[(i + 1) % THEMES.length];
-    const d = ctx.store.get('shop', { eq: {} }); d.eq = d.eq || {}; d.eq.chth = n[0];
-    ctx.store.set('shop', d);
-    board.dataset.th = n[0]; ctx.sfx.select(); ctx.toast('🎨 ' + n[1] + ' (cả phòng cùng thấy)');
-    ctx.syncProfile();
-  };
+  if (tb && !tb.onclick) tb.onclick = () => openLook(ctx);
   if (!prev || !prev.ch || prev.ch.n !== ch.n || (prev.ch.n === 0 && ch.n === 0 && prev.state !== s.state)) { sel = -1; promo = null; }
   if (s.state !== 'playing') { sel = -1; promo = null; }
   draw(ctx);
@@ -150,7 +169,7 @@ export function render(s, prev, ctx) {
     const d = document.createElement('div');
     d.className = 'cr-p ch-p' + (s.turn === k ? ' active' : '') + (k === s.mySeat ? ' me' : '');
     const caps = (ch.cap[k] || []).map((x) => `<span class="cp">${pieceSvg(x.toUpperCase(), white(x))}</span>`).join('');
-    d.innerHTML = p ? `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="av">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="caps">${caps}</span>${s.clock ? `<span class="clk" data-k="${k}"></span>` : ''}` : `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="nm">Chờ người…</span>`;
+    d.innerHTML = p ? `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="av avr">${avaHTML(p.avatar, p.acc)}</span><span class="nm"></span><span class="caps">${caps}</span>${s.clock ? `<span class="clk" data-k="${k}"></span>` : ''}` : `<b class="mk">${isW ? '⚪' : '⚫'}</b><span class="nm">Chờ người…</span>`;
     if (p) d.querySelector('.nm').textContent = p.name + (k === s.mySeat ? ' (bạn)' : '');
     if (p) ttlTag(d.querySelector('.nm'), p);
     ui.players.appendChild(d);

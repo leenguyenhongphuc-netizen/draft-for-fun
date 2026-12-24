@@ -8,8 +8,10 @@ import * as audio from './audio.js';
 import * as fx from './fx.js';
 import { openShop, refreshShop, equipped } from './shopui.js';
 import * as Quests from './quests.js';
-import { BASE_AVATARS, BASE_ACCS, BASE_EMOTES, ITEMS, TITLE, TITLE_FX, titleHTML } from './shop.js';
+import { BASE_AVATARS, BASE_ACCS, BASE_EMOTES, ITEMS, SKIN_SLOTS, TITLE, TITLE_FX, titleHTML } from './shop.js';
 import { avaHTML } from './ava.js';
+import { cardArt, cutePiece } from './art.js';
+import { paintMap, clearMap, pickMap, isXmas, mapUrl, MAPS_OF } from './maps.js';
 import * as uiXiDach from './ui/xidach.js';
 import * as uiBaiCao from './ui/baicao.js';
 import * as uiCaNgua from './ui/cangua.js';
@@ -136,6 +138,29 @@ socket.on('welcome', ({ coins }) => {
   syncCoins(coins);
   if (urlRoom && !state) socket.emit('joinRoom', { code: urlRoom });
 });
+// 🎁 Quà Giáng Sinh: hộp quà mở ra xu (xu đã vào ví từ trước, đây chỉ là màn báo)
+let giftNow = null;
+socket.on('eventGift', (g) => { giftNow = g; setTimeout(showGift, 500); });
+function showGift() {
+  if (!giftNow || $('#game').classList.contains('hidden') === false) { if (giftNow) { toast(`🎅 Quà Noel: +🪙 ${fmtN(giftNow.amount)}!`); giftNow = null; } return; }
+  if (!$('#stepProfile').classList.contains('hidden')) return;   // chờ đặt tên xong mới mở
+  const g = giftNow; giftNow = null;
+  const m = document.createElement('div'); m.className = 'modal gift-pop';
+  m.innerHTML = `<div class="modal-card gp-card"><div class="gp-rays"></div><div class="gp-box">🎁</div><div class="gp-in hidden"><div class="gp-hat">🎅</div><div class="gp-t">Giáng Sinh vui vẻ!</div><div class="gp-n">0</div><div class="gp-s">xu đã vào ví của bạn. Cảm ơn bạn đã chơi cùng nhà Pum 💕</div><button class="btn big pink gp-shop">🛍️ Đi sắm đồ Noel</button><button class="btn soft gp-x">Để sau</button></div><div class="gp-hint">Chạm vào hộp quà để mở</div></div>`;
+  document.body.appendChild(m);
+  let opened = false;
+  const open = () => {
+    if (opened) return; opened = true;
+    m.querySelector('.gp-box').classList.add('open'); m.querySelector('.gp-hint').remove(); sfx.win(); confetti();
+    setTimeout(() => { m.querySelector('.gp-box').remove(); m.querySelector('.gp-in').classList.remove('hidden');
+      const n = m.querySelector('.gp-n'), t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 1100); n.textContent = '+' + fmtN(Math.round(g.amount * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); else sfx.coin(); }; requestAnimationFrame(step); }, 420);
+  };
+  m.querySelector('.gp-card').onclick = open;
+  m.querySelector('.gp-x').onclick = () => m.remove();
+  m.querySelector('.gp-shop').onclick = () => { m.remove(); openShopUI('home'); };
+  renderEvent();
+}
 socket.on('rooms', renderRooms);
 socket.on('toast', toast);
 socket.on('left', () => { document.body.dataset.back = equipped(store).back || ''; setTimeout(() => socket.emit('coins'), 300); state = null; curGame = null; resetStage(); showLobby(); history.replaceState(null, '', pageUrl()); });
@@ -219,29 +244,28 @@ let curScene = null, curGame = null;
 const d = (e, l, t, size = 38, cls = 'float', delay = 0) => `<span class="decor ${cls}" style="left:${l};top:${t};font-size:${size}px;animation-delay:${delay}s">${e}</span>`;
 const lights = (n, colors) => `<div class="lights">${Array.from({ length: n }, (_, i) => `<i style="--c:${colors[i % colors.length]};--d:${(i % 3) * 0.4}s"></i>`).join('')}</div>`;
 const SCENE_DECOR = {
-  // Bàn gỗ ngày Tết: ấm trà, mứt, lì xì, hoa mai
-  ludo: d('🍵', '3%', '78%', 44) + d('🍬', '86%', '80%', 40, 'float', 1) + d('🧧', '6%', '17%', 36, 'float', 2) + d('🌼', '88%', '16%', 40, 'float', .5)
-    + d('🍊', '82%', '64%', 34, 'bob', 1.2) + d('🥮', '10%', '62%', 34, 'bob', .3) + d('🌸', '48%', '93%', 30, 'float', 1.6),
-  // Biển xanh quanh bản đồ
-  typhu: d('☁️', '0', '9%', 56, 'drift') + d('☁️', '0', '24%', 40, 'drift', -12) + d('⛵', '4%', '82%', 40, 'bob') + d('🛳️', '80%', '86%', 46, 'bob', 1)
-    + d('🐋', '84%', '70%', 40, 'bob', .6) + d('🏝️', '2%', '66%', 42, 'float', 1.4) + d('🐬', '44%', '92%', 32, 'bob', .2),
-  // Hội chợ đêm: dây đèn, đèn lồng, đu quay
-  // Chiếu Tết: lì xì, mai, pháo
-  dicebet: d('🧧', '3%', '11%', 40, 'bob') + d('🌼', '86%', '10%', 42, 'float') + d('🏮', '90%', '45%', 38, 'bob', .7) + d('🧨', '2%', '48%', 36, 'float', 1.2) + d('🍊', '4%', '88%', 38, 'bob', .4) + d('💰', '86%', '88%', 38, 'float', .9),
-  // Bàn học: giấy ô li, bút chì, thước
-  caro: d('✏️', '4%', '86%', 46, 'float') + d('📏', '80%', '88%', 46, 'float', 1) + d('🧃', '4%', '10%', 36, 'bob') + d('🍬', '88%', '11%', 34, 'bob', .6) + d('⭐', '90%', '62%', 28, 'float', .3) + d('🖍️', '2%', '62%', 34, 'float', 1.4),
+  // Hội chợ đêm: dây đèn, đèn lồng, đu quay (Lô Tô có sân khấu riêng)
   loto: lights(18, ['#ffd54f', '#ff8a80', '#80d8ff', '#b9f6ca']) + d('🏮', '2%', '10%', 40, 'bob') + d('🏮', '89%', '10%', 40, 'bob', 1)
     + d('🎡', '-2%', '86%', 70, 'float') + d('🎠', '84%', '87%', 56, 'float', 1) + d('🎈', '92%', '50%', 34, 'float', .4) + d('🎈', '1%', '46%', 30, 'float', 1.3),
 };
+let curMap = null;
 function setScene(sc) {
   if (sc === curScene) return;
-  curScene = sc;
+  curScene = sc; curMap = null;
   document.body.dataset.scene = sc;
-  scene3d.setActive(sc === 'room' || sc === 'lobby');
+  scene3d.setActive(sc === 'room');
   const bg = $('#sceneBg');
+  clearMap(bg);
   bg.className = 'scene-' + sc;
   bg.innerHTML = SCENE_DECOR[sc] || '';
 }
+/** 🗺️ Bản đồ nền: mỗi trò một bộ, đổi theo ván (phòng 3D và Lô Tô giữ cảnh riêng) */
+function setMap(game, key, forced) {
+  if (curScene === 'room' || curScene === 'loto') return;
+  curMap = pickMap(game, key, forced);
+  paintMap($('#sceneBg'), curMap);
+}
+window.addEventListener('resize', () => { if (curMap) paintMap($('#sceneBg'), curMap); });
 function resetStage() {
   const b = $('#board'); b.innerHTML = ''; b.className = 'hidden';
   $('#stageMine').innerHTML = ''; $('#stageCenter').innerHTML = ''; $('#diceTray').innerHTML = '';
@@ -253,7 +277,7 @@ function resetStage() {
 function showStep(id) {
   ['stepProfile', 'stepHub', 'stepGame'].forEach((x) => $('#' + x).classList.toggle('hidden', x !== id));
   $('#lobby').scrollTop = 0;
-  if (id === 'stepHub') renderMeChip();
+  if (id === 'stepHub') { renderMeChip(); setTimeout(showGift, 350); }
   if (id === 'stepGame') { renderGameHero(); socket.emit('listRooms'); }
 }
 
@@ -269,9 +293,39 @@ function renderMeChip() {
   let tt = c.querySelector('.me-title');
   if (!tt) { tt = document.createElement('span'); tt.className = 'me-title'; c.querySelector('.who').appendChild(tt); }
   tt.innerHTML = titleHTML(equipped(store).title || '');
+  const L = Quests.levelOf(Quests.statsOf(store).xp);
+  $('#myLevel').innerHTML = `<b>Cấp ${L.lv}</b><i><u style="width:${Math.round(L.have / L.need * 100)}%"></u></i>`;
+  renderEvent(); renderRecent();
 }
+// 🎄 Dải sự kiện ở sảnh
+function renderEvent() {
+  const b = $('#eventBan'); if (!b) return;
+  const got = store.get('gift:' + Quests.EVENT_GIFT.id, false), on = Date.now() < Quests.EVENT_GIFT.to;
+  b.classList.toggle('hidden', !isXmas());
+  b.innerHTML = `<span class="ev-ic">🎅</span><span><b>Giáng Sinh nhà Pum</b><small>${got && on ? 'Bạn đã nhận 1.000.000 xu 🎁 Ghé xem đồ Noel nha' : 'Bộ sưu tập Noel đang có trong cửa hàng'}</small></span><i>›</i>`;
+  b.onclick = () => { sfx.pop(); openShopUI('home'); };
+}
+function renderRecent() {
+  const box = $('#hubRecent'), list = store.get('recent', []).filter((k) => GAMES[k]).slice(0, 5);
+  box.classList.toggle('hidden', list.length < 2);
+  box.innerHTML = '<span class="hr-t">Vừa chơi</span>';
+  list.forEach((k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<i>${GAMES[k].icon}</i>${GAMES[k].name}`; b.onclick = () => openGame(k); box.appendChild(b); });
+}
+function openGame(k) { pickedGame = k; store.set('game', k); sfx.pop(); showStep('stepGame'); }
+/** ⚡ Vào phòng đang chờ có người; không có thì mở phòng mới kèm bot */
+function quickPlay(k) {
+  syncProfile(); sfx.pop();
+  const r = lastRooms.find((x) => (!k || (x.game || 'tienlen') === k) && x.state !== 'playing');
+  if (r) { toast(`Vào phòng ${r.name} 🎉`); socket.emit('joinRoom', { code: r.code }); return; }
+  const g = k || pickedGame; pickedGame = g; store.set('game', g);
+  socket.emit('createRoom', { game: g, name: '', isPublic: true, bots: 3 });
+}
+
 function renderGameHero() {
   const g = GAMES[pickedGame];
+  { const list = MAPS_OF[pickedGame], room = SCENE_OF[pickedGame] === 'room' || pickedGame === 'loto';
+    const id = room ? 'hoicho' : list ? list[0] : 'laudai';
+    $('#gameHero').style.setProperty('--map', mapUrl(id, 400, 760)); }
   $('#gameHero').innerHTML = `<span class="gh-icon">${g.icon}</span><div><div class="gh-name">${g.name}</div><div class="gh-desc">${g.desc}</div></div>`;
   $('#gameHero').dataset.game = pickedGame;
   $('#createBtn').textContent = pickedGame === 'loto' ? 'Mở sân khấu Lô Tô 🎪' : `Tạo phòng ${g.name} 🎉`;
@@ -359,7 +413,11 @@ function recordMyGame(s) {
     const row = (s.results || []).find((r) => r.seat === s.mySeat);
     if (!row) return;
     const won = row.rank === 1 && (s.seats.filter(Boolean).length > 1 || row.delta > 0) && row.badge !== '😢';
-    if (Quests.recordGame(store, { game: s.game || 'tienlen', won })) shopDot();
+    const gk = s.game || 'tienlen';
+    const up = Quests.recordStats(store, { game: gk, won }).up;
+    store.set('recent', [gk, ...store.get('recent', []).filter((k) => k !== gk)].slice(0, 6));
+    if (up) { const prize = up * 500; socket.emit('refund', { amount: prize }); setTimeout(() => { bigText(`Lên cấp ${up}! ⭐`, true); toast(`Thưởng lên cấp +🪙 ${fmtN(prize)}`); sfx.win(); }, 2600); }
+    Quests.recordGame(store, { game: gk, won }); shopDot();
   } catch { /* nhiệm vụ không được làm hỏng ván chơi */ }
 }
 function shopDot() {
@@ -368,6 +426,8 @@ function shopDot() {
   ['shopBtn', 'shopBtn2'].forEach((id) => { const el = document.getElementById(id); if (el) { el.classList.toggle('dot', n > 0); el.dataset.n = n || ''; } });
 }
 setTimeout(shopDot, 600);
+const syncFace = () => { document.body.dataset.face = equipped(store).face || ''; };
+syncFace();
 function openShopUI(tab) {
   openShop({
     store, socket, sfx, toast, THEMES, confetti: () => confetti(),
@@ -377,10 +437,12 @@ function openShopUI(tab) {
     setAcc: (a) => { myAcc = a; store.set('acc', a); },
     onChange: () => {
       document.body.dataset.back = equipped(store).back || '';
-      shopDot();
+      shopDot(); syncFace();
       renderPickers(); renderHero(); renderMeChip(); renderEmoteBar(); syncProfile();
       if (state) renderSeats();
+      if (!state) setMap('lobby', new Date().getDate(), equipped(store).map);
     },
+    previewWin: (k) => fx.winFx(k, myName || 'Bạn'), previewTitle: (k) => fx.titleEnter(titleHTML(k), myName || 'Bạn', TITLE_FX[k] || ['✨']), cardEl,
   }, tab);
 }
 $('#shopBtn').onclick = () => openShopUI();
@@ -398,6 +460,11 @@ function initLobby() {
   };
   $('#nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#toHubBtn').click(); });
   $('#lixiBtn').onclick = () => openLixi();
+  $('#quickBtn').onclick = () => quickPlay();
+  document.querySelectorAll('[data-pf]').forEach((b) => { b.onclick = () => {
+    document.querySelectorAll('[data-pf]').forEach((x) => x.classList.toggle('sel', x === b));
+    $('#avatarGrid').classList.toggle('hidden', b.dataset.pf !== 'ava'); $('#accGrid').classList.toggle('hidden', b.dataset.pf !== 'acc'); sfx.select();
+  }; });
   $('#editProfile').onclick = () => { showStep('stepProfile'); sfx.pop(); };
 
   const gp = $('#gamePick');
@@ -413,25 +480,42 @@ function initLobby() {
   const placed = new Set(CATS.flatMap((c) => c[1]));
   const rest = Object.keys(GAMES).filter((k) => !placed.has(k));
   if (rest.length) CATS.push(['✨ Khác', rest]);
+  // Hai trò nổi bật có tranh riêng
+  const feat = $('#hubFeat');
+  [['tienlen', 'hoicho', 'Bộ bài mới J Q K siêu cưng', '<span class="ft-cards"></span>'], ['chess', 'laudai', 'Quân cờ dễ thương, học cùng kiện tướng', '<span class="ft-chess"></span>']].forEach(([k, m, txt, art]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'feat'; b.dataset.game = k;
+    b.style.backgroundImage = mapUrl(m, 400, 560);
+    b.innerHTML = `${art}<span class="ft-t"><b>${GAMES[k].name}</b><small>${txt}</small></span>`;
+    b.onclick = () => openGame(k);
+    feat.appendChild(b);
+  });
+  [40, 34, 49].forEach((id) => feat.querySelector('.ft-cards').appendChild(cardEl(id)));
+  feat.querySelector('.ft-chess').innerHTML = ['N', 'K', 'Q'].map((t, i) => `<svg viewBox="0 0 100 100"><g fill="${i === 1 ? '#fff4e6' : i ? '#ffc4d8' : '#7a62b8'}" stroke="${i ? '#7a5470' : '#1d1238'}" stroke-width="2.6" stroke-linejoin="round">${cutePiece(t, i === 0)}</g></svg>`).join('');
+  // Lọc theo nhóm
+  const tabs = $('#hubTabs');
+  const pickTab = (i) => {
+    [...tabs.children].forEach((x, j) => x.classList.toggle('sel', j === i));
+    gp.querySelectorAll('[data-sec]').forEach((x) => x.classList.toggle('hidden', i > 0 && +x.dataset.sec !== i - 1));
+  };
+  ['🎮 Tất cả', ...CATS.map((c) => c[0])].forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { pickTab(i); sfx.select(); }; tabs.appendChild(b); });
   CATS.forEach(([title, keys], ci) => {
-    const h = document.createElement('div');
-    h.className = 'hub-cat';
-    h.textContent = title;
-    gp.appendChild(h);
-    const grid = document.createElement('div');
-    grid.className = 'hub-grid';
-    grid.dataset.cat = ci % 6;
+    const sec = document.createElement('div'); sec.dataset.sec = ci;
+    const h = document.createElement('div'); h.className = 'hub-cat'; h.textContent = title; sec.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'hub-grid'; grid.dataset.cat = ci % 7;
     keys.filter((k) => GAMES[k]).forEach((k) => {
       const g = GAMES[k];
       const b = document.createElement('button');
       b.className = 'game-card';
       b.dataset.game = k;
       b.innerHTML = `<span class="g-icon">${g.icon}</span><span class="g-name">${g.name}</span><span class="g-desc">${g.desc.split('·').pop().trim()}</span>`;
-      b.onclick = () => { pickedGame = k; store.set('game', k); sfx.pop(); showStep('stepGame'); };
+      b.onclick = () => openGame(k);
       grid.appendChild(b);
     });
-    gp.appendChild(grid);
+    sec.appendChild(grid);
+    gp.appendChild(sec);
   });
+  pickTab(0);
   $('#backHub').onclick = () => { showStep('stepHub'); sfx.pop(); };
   $('#createBtn').onclick = () => {
     toast('Đang tạo phòng… ⏳');
@@ -473,10 +557,9 @@ function showLobby() {
   $('#resultModal').classList.add('hidden');
   document.body.dataset.scene = 'lobby';
   setScene('lobby');
-  scene3d.setMode('lobby');
-  const themes = Object.keys(THEMES);
-  const t = themes[Math.floor(Math.random() * themes.length)];
-  scene3d.setTheme(t); audio.setTheme(t);
+  scene3d.setMode('lobby');   // dọn ghế, cảnh 3D tắt khi ở sảnh
+  setMap('lobby', new Date().getDate(), equipped(store).map);
+  audio.setTheme(isXmas() ? 'christmas' : 'candy');
   showStep(store.get('profileDone', false) && myName ? (store.get('game', null) && document.body.dataset.wasInGame ? 'stepGame' : 'stepHub') : 'stepProfile');
   socket.emit('listRooms');
 }
@@ -495,9 +578,10 @@ function cardEl(id) {
   if (id == null || id < 0) { const b = document.createElement('div'); b.className = 'card back'; return b; }
   const r = rankOf(id), s = suitOf(id);
   const d = document.createElement('div');
-  d.className = 'card ' + (s >= 2 ? 'red' : 'black') + (r === TWO ? ' two' : '') + (r >= 8 && r <= 10 ? ' face' : '');
+  const art = cardArt(RANKS[r]);
+  d.className = 'card ' + (art ? 'art ' : r === 11 ? 'ace ' : '') + (s >= 2 ? 'red' : 'black') + (r === TWO ? ' two' : '') + (r >= 8 && r <= 10 ? ' face' : '');
   const mid = SUITS[s];
-  d.innerHTML = `<div class="tl">${RANKS[r]}<small>${SUITS[s]}</small></div><div class="mid">${mid}</div>`;
+  d.innerHTML = `<div class="tl">${RANKS[r]}<small>${SUITS[s]}</small></div><div class="mid">${art || mid}</div>`;
   d.dataset.id = id;
   return d;
 }
@@ -512,12 +596,13 @@ function hostCos() {
   return (h && h.cos) || {};
 }
 function onState(prev, s) {
-  document.body.dataset.back = hostCos().back || '';
+  { const hc = hostCos(); document.body.dataset.back = hc.back || ''; SKIN_SLOTS.forEach((x) => { document.body.dataset[x.id] = hc[x.id] || ''; }); }
   $('#roomTitle').textContent = s.name;
   $('#roomCode').textContent = s.code;
   const gameKey = s.game || 'tienlen';
   if (gameKey !== curGame) { curGame = gameKey; resetStage(); }
   setScene(SCENE_OF[gameKey]);
+  setMap(gameKey, s.code + s.theme, hostCos().map);
   if (SCENE_OF[gameKey] === 'room') { scene3d.setTheme(s.theme); audio.setTheme(s.theme); }
   else audio.setTheme({ cangua: 'garden', typhu: 'rainbow', loto: 'tet', caro: 'cafe', dicebet: 'tet' }[SCENE_OF[gameKey]] || { cangua: 'garden', typhu: 'rainbow', loto: 'tet', caro: 'cafe' }[gameKey]);
   if (new URLSearchParams(location.search).get('room') !== s.code) history.replaceState(null, '', pageUrl(s.code));
@@ -1639,7 +1724,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261218-0020';
+const APP_VERSION = '20261224-1556';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

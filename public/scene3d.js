@@ -460,7 +460,7 @@ export function createScene(canvas) {
   const clock = new THREE.Clock();
 
   let themeKey = 'candy';
-  let mode = 'lobby';
+  let mode = 'lobby', snap = true;   // snap: vào phòng là camera đứng đúng chỗ ngay
   let room = null; // group chứa đồ trang trí, dựng lại khi đổi theme
   const animated = []; // {obj, fn(t)}
   const chars = [null, null, null, null];
@@ -1128,7 +1128,7 @@ export function createScene(canvas) {
       // Màn dọc hẹp: nới góc nhìn để 2 ghế bên trái/phải không bị cắt ngoài mép
       camera.fov = portrait ? Math.min(68, Math.max(52, 2 * Math.atan(0.31 / aspect) * 180 / Math.PI)) : 45;
     }
-    camera.position.lerp(camPos, mode === 'lobby' ? 1 : 0.06);
+    camera.position.lerp(camPos, mode === 'lobby' || snap ? 1 : 0.06); snap = false;
     camera.lookAt(camTarget);
     camera.updateProjectionMatrix();
 
@@ -1166,9 +1166,9 @@ export function createScene(canvas) {
   frame();
 
   return {
-    setActive(v) { active = v; canvas.style.display = v ? '' : 'none'; },
+    setActive(v) { if (v && !active) snap = true; active = v; canvas.style.display = v ? '' : 'none'; },
     setTheme(k) { if (THEMES[k] && k !== themeKey) { themeKey = k; build(); } },
-    setMode(m) { mode = m; if (m === 'lobby') setSeats([null, null, null, null]); },
+    setMode(m) { if (m !== mode) snap = true; mode = m; if (m === 'lobby') setSeats([null, null, null, null]); },
     setSeats, hop, zap, flashLights, seatScreen, tableScreen, burst,
     set onFrame(fn) { onFrame = fn; },
   };

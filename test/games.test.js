@@ -275,7 +275,7 @@ test('đua thú: đường chạy hợp lệ, chọn thú, người có thú v�
 import { ITEMS, cleanCos, ALL_AVATARS, ALL_ACCS } from '../public/shop.js';
 test('cửa hàng: mã món không trùng, làm sạch đồ đang dùng', () => {
   assert.equal(new Set(ITEMS.map((x) => x.id)).size, ITEMS.length);
-  assert.ok(ITEMS.every((x) => x.price > 0 && x.name && x.icon));
+  assert.ok(ITEMS.every((x) => (x.price > 0 || x.id === 'face:classic') && x.name && x.icon));
   assert.deepEqual(cleanCos({ back: 'gold', title: 'than', win: 'dragon', room: 'castle', hack: 1 }), { back: 'gold', title: 'than', win: 'dragon', room: 'castle' });
   assert.deepEqual(cleanCos({ back: 'xx', title: '<b>', room: 'A B' }), {});
   assert.ok(ALL_AVATARS.includes('🦄') && ALL_ACCS.includes('💎'));
@@ -1134,4 +1134,37 @@ test('Gấp hình: người chơi gửi nếp gấp sai thì không được tí
   assert.equal(r.g.pts[0], 10, 'người gấp xong trước được 10 điểm');
   assert.equal(r.g.pts[1], 7);
   r.destroy();
+});
+
+import * as Q26 from '../public/quests.js';
+import { dailyDeals, NOEL_SET, ITEM as ITEM26 } from '../public/shop.js';
+import { MAPS as MAPS26, MAPS_OF, pickMap, mapSvg } from '../public/maps.js';
+const memStore = () => { const m = {}; return { get: (k, d) => (k in m ? m[k] : d), set: (k, v) => { m[k] = v; } }; };
+test('quà Giáng Sinh: đúng 24–25/12 giờ Việt Nam, mỗi máy một lần', () => {
+  const at = (t) => Date.parse(t + '+07:00');
+  assert.equal(Q26.claimEventGift(memStore(), at('2026-12-23T23:59:59')), null);
+  assert.equal(Q26.claimEventGift(memStore(), at('2026-12-26T00:00:00')), null);
+  assert.equal(Q26.claimEventGift(memStore(), at('2026-12-25T23:59:59')).amount, 1000000);
+  const st = memStore();
+  assert.equal(Q26.claimEventGift(st, at('2026-12-24T00:00:00')).amount, 1000000);
+  assert.equal(Q26.claimEventGift(st, at('2026-12-25T10:00:00')), null);
+});
+test('cấp độ và thành tích: cộng đúng, chỉ nhận thưởng một lần', () => {
+  const st = memStore();
+  Q26.recordStats(st, { game: 'chess', won: true });
+  assert.equal(Q26.statsOf(st).wins, 1);
+  assert.equal(Q26.levelOf(0).lv, 1);
+  assert.equal(Q26.levelOf(80).lv, 2);
+  const ready = Q26.achvState(st).find((a) => a.have >= a.need);
+  assert.ok(Q26.claimAchv(st, ready.id) > 0);
+  assert.ok(!Q26.claimAchv(st, ready.id));
+  assert.ok(!Q26.claimAchv(st, Q26.achvState(st).find((a) => a.have < a.need).id));
+});
+test('bản đồ và cửa hàng: mọi tham chiếu đều có thật', () => {
+  Object.values(MAPS_OF).flat().forEach((id) => assert.ok(MAPS26[id], id));
+  Object.keys(MAPS26).forEach((id) => { assert.ok(ITEM26['map:' + id], id); assert.ok(!/NaN|undefined/.test(mapSvg(id)), id); });
+  assert.equal(pickMap('chess', 'ABCD1', 'neon'), 'neon');
+  assert.equal(pickMap('chess', 'ABCD1'), pickMap('chess', 'ABCD1'));
+  NOEL_SET.forEach((id) => assert.ok(ITEM26[id], id));
+  assert.deepEqual(dailyDeals('2026-12-24').map((x) => x.id), dailyDeals('2026-12-24').map((x) => x.id));
 });

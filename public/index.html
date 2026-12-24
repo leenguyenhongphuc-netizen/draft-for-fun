@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./v3.css" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
@@ -21,36 +22,42 @@
 
     <!-- Bước 1: tạo nhân vật -->
     <div class="lobby-step" id="stepProfile">
-      <div class="lobby-card">
+      <div class="lobby-card pf-card">
         <h1 class="logo">Game nhà <span>Pum</span> <i>🐷</i></h1>
-        <p class="sub">Bước 1 · Tạo nhân vật của bạn</p>
+        <p class="sub">Tạo nhân vật của bạn</p>
         <div class="hero-preview"><div class="hero-ava" id="heroAva"><span id="heroEmoji">🐱</span><i id="heroAcc"></i></div></div>
         <input id="nameInput" class="name-input" maxlength="16" placeholder="Tên của bạn" autocomplete="off" />
-        <div class="pick-label">Chọn nhân vật</div>
-        <div class="avatar-grid" id="avatarGrid"></div>
-        <div class="pick-label">Chọn phụ kiện</div>
-        <div class="acc-grid" id="accGrid"></div>
+        <div class="pf-tabs"><button type="button" data-pf="ava" class="sel">🐾 Nhân vật</button><button type="button" data-pf="acc">🎀 Phụ kiện</button></div>
+        <div class="pf-box"><div class="avatar-grid" id="avatarGrid"></div><div class="acc-grid hidden" id="accGrid"></div></div>
         <button class="btn big pink wide" id="toHubBtn">Vào sảnh chơi game ➜</button>
       </div>
     </div>
 
     <!-- Bước 2: chọn game -->
     <div class="lobby-step hidden" id="stepHub">
-      <div class="lobby-card">
-        <div class="me-chip" id="meChip"><span class="hero-ava sm"><span class="e"></span><i class="a"></i></span><span class="who"><b class="n"></b><span class="c">🪙 <b id="myCoins">1000</b> xu</span></span><button class="mini lixi hidden" id="lixiBtn">🧧 Nhận lì xì</button><button class="mini shop-btn" id="shopBtn">🛍️ Cửa hàng</button><button class="mini" id="editProfile">✏️ Đổi</button></div>
+      <div class="lobby-card hub-card">
         <h1 class="logo sm">Game nhà <span>Pum</span> <i>🐷</i></h1>
-        <p class="sub">Bước 2 · Hôm nay chơi gì nè? 🧧</p>
-        <div class="game-pick" id="gamePick"></div>
-        <div class="join-row">
-          <input id="codeInput" maxlength="4" placeholder="Có mã phòng? Nhập vào" autocomplete="off" />
-          <button class="btn mint" id="joinBtn">Vào</button>
+        <div class="me-chip" id="meChip">
+          <button type="button" class="hero-ava sm" id="editProfile" title="Đổi nhân vật"><span class="e"></span><i class="a"></i><em>✏️</em></button>
+          <span class="who"><b class="n"></b><span class="lv" id="myLevel"></span></span>
+          <span class="wallet"><span class="c">🪙 <b id="myCoins">1000</b></span><button class="mini lixi hidden" id="lixiBtn">🧧 Nhận lì xì</button></span>
+          <button class="shop-btn" id="shopBtn"><i>🛍️</i>Cửa hàng</button>
         </div>
+        <button type="button" class="event-ban hidden" id="eventBan"></button>
+        <div class="hub-go">
+          <button type="button" class="btn pink" id="quickBtn">⚡ Chơi nhanh</button>
+          <div class="join-row"><input id="codeInput" maxlength="4" placeholder="Mã phòng" autocomplete="off" /><button class="btn mint" id="joinBtn">Vào</button></div>
+        </div>
+        <div class="hub-feat" id="hubFeat"></div>
+        <div class="hub-recent hidden" id="hubRecent"></div>
+        <div class="hub-tabs" id="hubTabs"></div>
+        <div class="game-pick" id="gamePick"></div>
       </div>
     </div>
 
     <!-- Bước 3: phòng của game đã chọn -->
     <div class="lobby-step hidden" id="stepGame">
-      <div class="lobby-card">
+      <div class="lobby-card room-card">
         <button class="mini back" id="backHub">⬅ Chọn game khác</button>
         <div class="game-hero" id="gameHero"></div>
         <div class="create-box">

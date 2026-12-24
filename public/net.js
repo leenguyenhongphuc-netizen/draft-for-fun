@@ -35,6 +35,7 @@ const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, ca
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const THEMES = ['candy', 'garden', 'night', 'tet', 'ocean', 'winter', 'sakura', 'cafe', 'rainbow', 'space', 'icecream', 'jungle', 'autumn', 'midautumn', 'bakery', 'disco', 'farm', 'castle', 'milktea', 'halloween', 'christmas', 'pirate', 'circus', 'cinema', 'gaming', 'school', 'hotpot', 'dino', 'library'];
+import { claimEventGift } from './quests.js';
 import { ALL_AVATARS, ALL_ACCS, cleanCos } from './shop.js';
 const ACCS = ALL_ACCS;
 const randTheme = (not) => { const t = THEMES.filter((x) => x !== not); return t[Math.floor(Math.random() * t.length)]; };
@@ -515,6 +516,13 @@ export function createNet(playerId) {
     fire('left');
   }
 
+  // Ví đổi khi đang ở trong phòng (mua đồ, nhận thưởng): báo cho chủ phòng để cả bàn thấy đúng số xu
+  function syncRoomCoins() {
+    if (!roomCh) return;
+    if (host) { const m = host.members.get(playerId); if (m) m.coins = coins; hostHooks.emitState(host.room); }
+    else roomCh.send({ t: 'act', from: playerId, type: 'syncCoins', p: { coins } });
+  }
+
   function on(ev, fn) { (handlers[ev] ||= []).push(fn); }
 
   function emit(type, p = {}) {
@@ -522,7 +530,10 @@ export function createNet(playerId) {
       case 'hello':
         profile = { name: clean(p.name, 16) || 'Bạn Nhỏ', avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], acc: ACCS.includes(p.acc) ? p.acc : '', cos: cleanCos(p.cos) };
         start().then(() => {
+          const gift = claimEventGift(store);   // 🎄 quà Noel: cộng thẳng vào ví, mỗi máy 1 lần
+          if (gift) { coins += gift.amount; store.set('coins', coins); }
           fire('welcome', { coins });
+          if (gift) fire('eventGift', { ...gift, coins });
           // Tự vào lại phòng cũ khi tải lại trang
           const urlRoom = new URLSearchParams(location.search).get('room');
           const snap = store.get('host', null);
@@ -548,10 +559,10 @@ export function createNet(playerId) {
         coins -= amt; store.set('coins', coins);
         fire('welcome', { coins });
         p.cb && p.cb(true);
-        if (roomCh) { if (host) { const m = host.members.get(playerId); if (m) m.coins = coins; hostHooks.emitState(host.room); } else roomCh.send({ t: 'act', from: playerId, type: 'syncCoins', p: { coins } }); }
+        syncRoomCoins();
         return;
       }
-      case 'refund': { const amt = Math.floor(Number(p.amount)); if (amt > 0) { coins += amt; store.set('coins', coins); fire('welcome', { coins }); } return; }
+      case 'refund': { const amt = Math.floor(Number(p.amount)); if (amt > 0) { coins += amt; store.set('coins', coins); fire('welcome', { coins }); syncRoomCoins(); } return; }
       case 'myCoins': return coins;
       case 'createRoom': createRoom(p); return;
       case 'joinRoom': joinRoom(p.code, !!p.watch); return;

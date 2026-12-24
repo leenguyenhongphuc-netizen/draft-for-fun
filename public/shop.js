@@ -1,13 +1,19 @@
 // 🛍️ Cửa hàng nhà Pum: chỉ đồ trang trí cho vui, không món nào giúp thắng bài.
 // Mỗi món: { id, cat, icon, name, price, rare? }. Đồ đã mua lưu trên máy (localStorage).
 
+import { MAPS } from './maps.js';
+
 export const BASE_AVATARS = ['🐱', '🐶', '🐰', '🐼', '🦊', '🐸', '🐷', '🐹', '🐨', '🐯', '🐻', '🐧', '💕', '🌷'];
 export const BASE_ACCS = ['', '🎀', '🎩', '👑', '🕶️', '🌸', '🧢', '🎧', '🧣', '⭐'];
 export const BASE_EMOTES = ['😂', '😭', '😡', '🥰', '👍', '🔥', '🐷', '🎉', '😎'];
 
 export const CATS = [
+  { id: 'home', icon: '✨', name: 'Nổi bật' },
   { id: 'daily', icon: '📅', name: 'Điểm danh' },
+  { id: 'achv', icon: '🏆', name: 'Thành tích' },
   { id: 'skin', icon: '🎨', name: 'Skin game' },
+  { id: 'map', icon: '🗺️', name: 'Bản đồ' },
+  { id: 'face', icon: '🃏', name: 'Mặt lá bài' },
   { id: 'back', icon: '🎴', name: 'Mặt sau bài' },
   { id: 'avatar', icon: '🐾', name: 'Nhân vật' },
   { id: 'acc', icon: '🎀', name: 'Phụ kiện' },
@@ -28,6 +34,10 @@ export const SKIN_SLOTS = [
   { id: 'chesspieces', icon: '♞', name: 'Quân Cờ Vua' },
   { id: 'oqboard', icon: '🥣', name: 'Bàn Ô Ăn Quan' },
   { id: 'dmtable', icon: '🁣', name: 'Mặt bàn Domino' },
+  { id: 'xqboard', icon: '🀄', name: 'Bàn Cờ Tướng' },
+  { id: 'crpaper', icon: '⭕', name: 'Giấy Cờ Caro' },
+  { id: 'bdcloth', icon: '🎱', name: 'Nỉ bàn Bi-a' },
+  { id: 'dbmat', icon: '🦀', name: 'Chiếu Bầu Cua · Tài Xỉu' },
 ];
 export const SKINS = [
   sk('chessboard', 'cb-marble', '🏛️', 'Đá cẩm thạch', 6000),
@@ -43,10 +53,75 @@ export const SKINS = [
   sk('dmtable', 'dm-red', '🎰', 'Nỉ đỏ sòng bài', 3000),
   sk('dmtable', 'dm-blue', '🌊', 'Nỉ xanh biển', 3000),
   sk('dmtable', 'dm-purple', '🔮', 'Nỉ tím mộng mơ', 3000),
+  // Bản cập nhật Noel
+  sk('chessboard', 'cb-noel', '🎄', 'Đêm Noel', 12000),
+  sk('chessboard', 'cb-ocean', '🐠', 'Lòng đại dương', 9000),
+  sk('chessboard', 'cb-galaxy', '🌌', 'Dải ngân hà', 45000, true),
+  sk('chessboard', 'cb-gold', '👑', 'Hoàng gia dát vàng', 60000, true),
+  sk('chesspieces', 'cp-noel', '🎅', 'Tuyết & Áo Noel', 15000),
+  sk('chesspieces', 'cp-candy', '🍓', 'Kẹo dâu & Socola', 9000),
+  sk('chesspieces', 'cp-crystal', '💎', 'Pha lê hồng & lam', 40000, true),
+  sk('oqboard', 'oq-snow', '❄️', 'Bàn tuyết', 6000),
+  sk('oqboard', 'oq-sakura', '🌸', 'Bàn anh đào', 6000),
+  sk('dmtable', 'dm-noel', '🎄', 'Nỉ Giáng Sinh', 6000),
+  sk('xqboard', 'xq-jade', '🍀', 'Ngọc bích', 6000),
+  sk('xqboard', 'xq-lacquer', '🏮', 'Sơn mài đỏ', 9000),
+  sk('xqboard', 'xq-ink', '🖌️', 'Tranh thuỷ mặc', 9000),
+  sk('xqboard', 'xq-gold', '🐉', 'Long vàng', 45000, true),
+  sk('crpaper', 'cr-board', '🖍️', 'Bảng phấn', 4000),
+  sk('crpaper', 'cr-sakura', '🌸', 'Giấy anh đào', 4000),
+  sk('crpaper', 'cr-night', '🌙', 'Đêm trăng', 6000),
+  sk('bdcloth', 'bd-blue', '🌊', 'Nỉ xanh biển', 4000),
+  sk('bdcloth', 'bd-pink', '🐷', 'Nỉ hồng heo', 5000),
+  sk('bdcloth', 'bd-wine', '🍷', 'Nỉ đỏ rượu vang', 6000),
+  sk('bdcloth', 'bd-galaxy', '🌌', 'Nỉ ngân hà', 25000, true),
+  sk('dbmat', 'db-jade', '🍀', 'Chiếu ngọc', 4000),
+  sk('dbmat', 'db-candy', '🍬', 'Chiếu kẹo ngọt', 4000),
+  sk('dbmat', 'db-gold', '👑', 'Chiếu vàng ròng', 30000, true),
 ];
+/** 🎄 Đồ thuộc bộ sưu tập Giáng Sinh (hiện ở gian Nổi bật) */
+export const NOEL_SET = ['skin:cb-noel', 'skin:cp-noel', 'skin:dm-noel', 'skin:oq-snow', 'map:noel', 'face:noel', 'back:noel', 'back:snow', 'avatar:🎅', 'avatar:🤶', 'avatar:⛄', 'avatar:🦌', 'acc:🎄', 'acc:🔔', 'acc:🎁', 'emote:🎄', 'emote:⛄', 'win:snow', 'win:santa', 'title:noel', 'title:trieu'];
+const MAP_PRICE = { noel: 5000, neon: 15000, vutru: 15000, laudai: 12000, daibien: 12000 };
 
 export const ITEMS = [
   ...SKINS,
+  // Bản đồ: dùng cho mọi phòng mình làm chủ (không chọn thì tự đổi mỗi ván)
+  ...Object.entries(MAPS).map(([k, m]) => it('map', k, m.name.split(' ')[0], m.name.split(' ').slice(1).join(' '), MAP_PRICE[k] || 8000)),
+  // Mặt trước lá bài (chỉ mình thấy)
+  it('face', 'classic', '♠️', 'Cổ điển', 0),
+  it('face', 'sakura', '🌸', 'Anh đào', 8000),
+  it('face', 'noel', '🎄', 'Giáng Sinh', 12000),
+  it('face', 'night', '🌙', 'Đêm huyền ảo', 20000),
+  it('face', 'gold', '👑', 'Hoàng gia', 50000, true),
+  it('back', 'noel', '🎄', 'Cây thông Noel', 8000),
+  it('back', 'snow', '❄️', 'Bông tuyết', 6000),
+  it('back', 'panda', '🐼', 'Gấu trúc', 5000),
+  it('back', 'rainbow', '🌈', 'Cầu vồng', 7000),
+  it('back', 'royal', '💜', 'Tím hoàng tộc', 40000, true),
+  it('avatar', '🎅', '🎅', 'Ông già Noel', 15000),
+  it('avatar', '🤶', '🤶', 'Bà già Noel', 15000),
+  it('avatar', '⛄', '⛄', 'Người tuyết', 10000),
+  it('avatar', '🦌', '🦌', 'Tuần lộc', 12000),
+  it('avatar', '🧸', '🧸', 'Gấu bông', 9000),
+  it('avatar', '🐥', '🐥', 'Vịt con', 6000),
+  it('avatar', '🐬', '🐬', 'Cá heo', 8000),
+  it('avatar', '👸', '👸', 'Công chúa', 60000, true),
+  it('avatar', '🤴', '🤴', 'Hoàng tử', 60000, true),
+  it('acc', '🎄', '🎄', 'Cây thông mini', 6000),
+  it('acc', '🔔', '🔔', 'Chuông vàng', 5000),
+  it('acc', '🎁', '🎁', 'Hộp quà', 6000),
+  it('acc', '🍓', '🍓', 'Dâu tây', 3000),
+  it('acc', '🏆', '🏆', 'Cúp vô địch', 30000, true),
+  it('emote', '🎄', '🎄', 'Tặng cây thông', 6000),
+  it('emote', '⛄', '⛄', 'Ném người tuyết', 6000),
+  it('emote', '🍅', '🍅', 'Ném cà chua', 4000),
+  it('emote', '💋', '💋', 'Hôn gió', 5000),
+  it('win', 'snow', '❄️', 'Bão tuyết lấp lánh', 20000),
+  it('win', 'santa', '🛷', 'Xe tuần lộc phát quà', 80000, true),
+  it('title', 'noel', '🎅', 'Ông Già Noel', 60000, true),
+  it('title', 'kientuong', '♟️', 'Đại Kiện Tướng', 90000, true),
+  it('title', 'pum', '🐷', 'Cục Cưng Nhà Pum', 200000, true),
+  it('title', 'trieu', '💵', 'Triệu Phú Giáng Sinh', 500000, true),
   // Mặt sau lá bài
   it('back', 'mai', '🌼', 'Hoa mai Tết', 2000),
   it('back', 'heo', '🐷', 'Heo hồng', 3000),
@@ -151,12 +226,14 @@ export const ITEMS = [
   it('title', 'vip', '💎', 'VIP Kim Cương', 150000, true),
 ];
 
-export const BOX_PRICE = 2000;
+export const BOX_PRICE = 5000;
+export const BOX_MAX = 100000;   // món đắt hơn mức này chỉ mua thẳng, không ra từ hộp
 // Hạt bay theo từng danh hiệu (màn ra mắt khi vào phòng)
 export const TITLE_FX = {
   than: ['🃏', '✨', '🌈'], chatheo: ['⚡', '🐷', '⚡'], daigia: ['💰', '🪙', '💸'], phuho: ['👑', '🧧', '🪙'], may: ['🍀', '✨', '🍀'],
   hoc: ['📚', '✏️', '⭐'], meo: ['🐱', '🐾', '💕'], ngu: ['💤', '😴', '🌙'], tre: ['🍼', '🧸', '💕'], xidach: ['🂡', '♠️', '♥️'],
   loto: ['🎪', '🎵', '🎶'], duathu: ['🏇', '💨', '🏁'], rong: ['🐉', '🔥', '✨'], tien: ['🧚', '✨', '🌸'], sieu: ['🦸', '💥', '⭐'],
+  noel: ['🎅', '🎁', '❄️'], kientuong: ['♟️', '♞', '👑'], pum: ['🐷', '💖', '🌸'], trieu: ['💵', '🎄', '🪙'],
   bao: ['🌪️', '💨', '⚡'], kem: ['🍦', '🍧', '🍨'], ninja: ['🥷', '💨', '⭐'], sao: ['⭐', '🌟', '✨'], vip: ['💎', '✨', '💠'],
 };
 export const ITEM = Object.fromEntries(ITEMS.map((x) => [x.id, x]));
@@ -191,6 +268,7 @@ export function roomItems(themes) {
 export function cleanCos(c = {}) {
   const out = {};
   if (ITEM['back:' + c.back]) out.back = c.back;
+  if (ITEM['map:' + c.map]) out.map = c.map;
   if (ITEM['title:' + c.title]) out.title = c.title;
   if (ITEM['win:' + c.win]) out.win = c.win;
   for (const sl of SKIN_SLOTS) if (ITEM['skin:' + c[sl.id]]) out[sl.id] = c[sl.id];
@@ -198,3 +276,12 @@ export function cleanCos(c = {}) {
   if (typeof c.room === 'string' && /^[a-z]{2,16}$/.test(c.room)) out.room = c.room;
   return out;
 }
+
+/** ⚡ 3 món giảm giá mỗi ngày (cả nhà giống nhau) */
+export function dailyDeals(day) {
+  let h = 2166136261; for (const c of day) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const pool = ITEMS.filter((x) => x.price >= 4000), out = [];
+  while (out.length < 3) { h = Math.imul(h ^ (h >>> 13), 1540483477) >>> 0; const x = pool[h % pool.length]; if (!out.includes(x)) out.push(x); h = (h + 7919) >>> 0; }
+  return out;
+}
+export const DEAL_OFF = 0.3;

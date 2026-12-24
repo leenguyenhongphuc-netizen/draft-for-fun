@@ -26,7 +26,7 @@ export const POOL = [
   { id: 'quiz1', name: 'Chơi 1 ván đố vui (Đuổi Hình, Nối Từ, Triệu Phú, Vòng Quay)', need: 1, reward: 300, kind: 'group:quiz', icon: '🧠' },
   { id: 'family1', name: 'Chơi 1 ván bàn gia đình (Cá Ngựa, Tỷ Phú, Lô Tô, Domino)', need: 1, reward: 300, kind: 'group:family', icon: '🏠' },
   { id: 'luck3', name: 'Chơi 3 ván may rủi (Bầu Cua, Tài Xỉu)', need: 3, reward: 300, kind: 'group:luck', icon: '🎲' },
-  { id: 'action1', name: 'Chơi 1 ván hành động (Phao Heo, Rắn, Đua Thú)', need: 1, reward: 300, kind: 'group:action', icon: '⚡' },
+  { id: 'action1', name: 'Chơi 1 ván hành động (Phao Heo, Rắn, Gấp Hình, Đua Thú)', need: 1, reward: 300, kind: 'group:action', icon: '⚡' },
 ];
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
@@ -81,6 +81,57 @@ export function recordGame(store, { game, won }) {
   if (changed) store.set('quests', q);
   return changed;
 }
+// ---------- 🎄 Quà sự kiện: ai mở game trong khung giờ (giờ Việt Nam) là nhận, mỗi máy 1 lần ----------
+export const EVENT_GIFT = { id: 'noel26', amount: 1000000, from: Date.UTC(2026, 11, 23, 17), to: Date.UTC(2026, 11, 25, 17) };   // 00:00 24/12 → hết 25/12 (GMT+7)
+export function claimEventGift(store, now = Date.now()) {
+  if (now < EVENT_GIFT.from || now >= EVENT_GIFT.to || store.get('gift:' + EVENT_GIFT.id, false)) return null;
+  store.set('gift:' + EVENT_GIFT.id, true);
+  return { id: EVENT_GIFT.id, amount: EVENT_GIFT.amount };
+}
+
+// ---------- 🏆 Cấp độ & thành tích (lưu trên máy) ----------
+export const statsOf = (store) => ({ xp: 0, games: 0, wins: 0, streak: 0, best: 0, by: {}, got: [], ...store.get('stats', {}) });
+/** Cấp n cần 40·n·(n−1) điểm: cấp 2 = 80, cấp 5 = 800, cấp 10 = 3600 */
+export function levelOf(xp) {
+  let lv = 1; while (40 * (lv + 1) * lv <= xp) lv++;
+  const a = 40 * lv * (lv - 1), b = 40 * (lv + 1) * lv;
+  return { lv, have: xp - a, need: b - a };
+}
+export function recordStats(store, { game, won }) {
+  const st = statsOf(store), before = levelOf(st.xp).lv, b = st.by[game] || [0, 0];
+  st.games++; b[0]++;
+  if (won) { st.wins++; b[1]++; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
+  st.by[game] = b; st.xp += won ? 50 : 20;
+  store.set('stats', st);
+  const lv = levelOf(st.xp).lv;
+  return { up: lv > before ? lv : 0 };
+}
+const nGame = (...k) => (s) => k.reduce((a, g) => a + ((s.by[g] || [0])[0]), 0);
+const nWin = (...k) => (s) => k.reduce((a, g) => a + ((s.by[g] || [0, 0])[1]), 0);
+export const ACHV = [
+  { id: 'g1', icon: '🌱', name: 'Ván đầu tiên', need: 1, reward: 500, val: (s) => s.games },
+  { id: 'g25', icon: '🎮', name: 'Chơi 25 ván', need: 25, reward: 3000, val: (s) => s.games },
+  { id: 'g100', icon: '🔥', name: 'Chơi 100 ván', need: 100, reward: 15000, val: (s) => s.games },
+  { id: 'w10', icon: '🥇', name: 'Thắng 10 ván', need: 10, reward: 3000, val: (s) => s.wins },
+  { id: 'w50', icon: '🏆', name: 'Thắng 50 ván', need: 50, reward: 15000, val: (s) => s.wins },
+  { id: 'st3', icon: '⚡', name: 'Thắng 3 ván liền', need: 3, reward: 2000, val: (s) => s.best },
+  { id: 'st7', icon: '🌪️', name: 'Thắng 7 ván liền', need: 7, reward: 10000, val: (s) => s.best },
+  { id: 'tl10', icon: '🃏', name: 'Thắng 10 ván Tiến Lên', need: 10, reward: 5000, val: nWin('tienlen') },
+  { id: 'ch5', icon: '♟️', name: 'Thắng 5 ván Cờ Vua', need: 5, reward: 6000, val: nWin('chess', 'chess4') },
+  { id: 'xq5', icon: '🀄', name: 'Thắng 5 ván Cờ Tướng', need: 5, reward: 6000, val: nWin('xiangqi') },
+  { id: 'fd10', icon: '📐', name: 'Chơi 10 ván Gấp Hình Đua', need: 10, reward: 4000, val: nGame('fold') },
+  { id: 'all10', icon: '🌈', name: 'Thử 10 trò khác nhau', need: 10, reward: 5000, val: (s) => Object.keys(s.by).length },
+  { id: 'all20', icon: '🗺️', name: 'Thử 20 trò khác nhau', need: 20, reward: 20000, val: (s) => Object.keys(s.by).length },
+  { id: 'lv10', icon: '⭐', name: 'Lên cấp 10', need: 10, reward: 20000, val: (s) => levelOf(s.xp).lv },
+];
+export function achvState(store) { const s = statsOf(store); return ACHV.map((a) => ({ ...a, have: Math.min(a.need, a.val(s)), got: s.got.includes(a.id) })); }
+export function claimAchv(store, id) {
+  const a = achvState(store).find((x) => x.id === id);
+  if (!a || a.got || a.have < a.need) return 0;
+  const s = statsOf(store); s.got.push(id); store.set('stats', s);
+  return a.reward;
+}
+
 export function claimQuest(store, id) {
   const q = questState(store);
   const it = q.list.find((x) => x.id === id), def = questDef(id);
@@ -100,5 +151,6 @@ export function pendingCount(store) {
   const q = questState(store);
   q.list.forEach((it) => { const d = questDef(it.id); if (d && !it.claimed && it.have >= d.need) n++; });
   if (!q.bonus && q.list.every((it) => it.claimed)) n++;
+  n += achvState(store).filter((a) => !a.got && a.have >= a.need).length;
   return n;
 }
