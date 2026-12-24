@@ -2,7 +2,7 @@
 // Bên dưới là bên của bạn (quân Đen thì bàn tự quay 180°).
 import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
-import { burst, shake, banner, setClock } from './boardfx.js';
+import { burst, shake, banner, setClock, cantMove, showCan } from './boardfx.js';
 const CH = { K: '帥', A: '仕', E: '相', R: '俥', C: '炮', H: '傌', P: '兵', k: '將', a: '士', e: '象', r: '車', c: '砲', h: '馬', p: '卒' };
 let ui = null, cur = null, sel = -1, opt = null;   // opt: nước vừa bấm, hiện ngay trước khi chủ phòng xác nhận
 const red = (p) => p === p.toUpperCase();
@@ -51,6 +51,7 @@ function onTap(ctx, k) {
   }
   sel = xq.moves[sq] ? (sel === sq ? -1 : sq) : -1;
   if (sel >= 0) ctx.sfx.select();
+  else if (!xq.moves[sq]) { const p = xq.b[sq]; cantMove(ctx, { own: !!p && red(p) === (xq.red === s.mySeat), checked: xq.check >= 0, king: 'Tướng', redraw: () => { if (ui && cur && cur.xq) draw(); } }); }
   draw();
 }
 
@@ -58,6 +59,7 @@ function draw() {
   const xq = cur.xq;
   let bd = xq.b, last = xq.last;
   if (opt && opt.n === xq.n) { bd = xq.b.slice(); bd[opt.to] = bd[opt.from]; bd[opt.from] = ''; last = [opt.from, opt.to]; }
+  const can = !opt && cur.state === 'playing' && cur.turn === cur.mySeat && showCan(xq.check >= 0, sel);
   ui.pts.forEach((b, k) => {
     const sq = sqOf(k), p = bd[sq];
     let cls = 'xq-pt';
@@ -65,6 +67,7 @@ function draw() {
     if (sq === sel) cls += ' sel';
     if (last && (sq === last[0] || sq === last[1])) cls += ' last';
     if (sq === xq.check) cls += ' chk';
+    if (can && xq.moves[sq]) cls += ' can';
     if (ui.land && ui.land.sq === sq && performance.now() - ui.land.t < 600) cls += ' land' + (ui.land.cap ? ' hit' : '');
     if (sel >= 0 && (xq.moves[sel] || []).includes(sq)) cls += p ? ' cap' : ' dot';
     if (b.className !== cls) b.className = cls;
@@ -103,7 +106,8 @@ export function render(s, prev, ctx) {
   else ui.info.textContent = xq.check >= 0 && s.state === 'playing' ? '⚠️ Tướng đang bị chiếu!' : `Nước thứ ${xq.n + 1}`;
   if (s.state === 'playing') {
     const t = s.seats[s.turn];
-    if (s.turn === s.mySeat) ctx.banner(`✨ Tới lượt bạn (${xq.red === s.mySeat ? 'quân Đỏ' : 'quân Đen'}) · chạm quân rồi chạm ô đích`, true);
+    if (s.turn === s.mySeat && xq.check >= 0) ctx.banner('⚠️ Tướng bị chiếu · chạm quân viền xanh', true);
+    else if (s.turn === s.mySeat) ctx.banner(`✨ Tới lượt bạn (${xq.red === s.mySeat ? 'quân Đỏ' : 'quân Đen'}) · chạm quân rồi chạm ô đích`, true);
     else ctx.banner(t ? `⏳ ${t.avatar} ${t.name} đang nghĩ…` : '', false);
   } else ctx.banner('', false);
   ui.board.querySelector('.ch-resign').classList.toggle('hidden', !(s.state === 'playing' && s.mySeat >= 0));

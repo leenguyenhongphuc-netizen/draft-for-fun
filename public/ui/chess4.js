@@ -2,7 +2,7 @@
 // Chạm quân của mình để thấy ô đi được (chấm xanh / vòng đỏ khi ăn), chạm ô đích để đi.
 import { avaHTML } from '../ava.js';
 import { ttlTag } from '../shop.js';
-import { burst, shake, banner, ping, pillar, floaty, vignette, trail } from './boardfx.js';
+import { burst, shake, banner, ping, pillar, floaty, vignette, trail, cantMove, showCan } from './boardfx.js';
 import { PATHS, BASE } from './chess.js';
 
 const N = 14;
@@ -55,12 +55,14 @@ function onTap(ctx, dk) {
   if (sel >= 0 && (c4.moves[sel] || []).includes(real)) { ctx.socket.emit('act', { a: 'move', from: sel, to: real }); sel = -1; draw(); return; }
   sel = c4.moves[real] ? (sel === real ? -1 : real) : -1;
   if (sel >= 0) ctx.sfx.select();
+  else if (!c4.moves[real]) { const p = c4.cells[real]; cantMove(ctx, { own: !!p && +p[0] === s.mySeat, checked: !!c4.checks[s.mySeat], redraw: () => { if (ui && cur && cur.c4) draw(); } }); }
   draw();
 }
 
 function draw() {
   const s = cur, c4 = s.c4;
   const targets = sel >= 0 ? c4.moves[sel] || [] : [];
+  const can = s.state === 'playing' && s.mySeat >= 0 && s.turn === s.mySeat && showCan(!!c4.checks[s.mySeat], sel);
   const kings = {};
   c4.cells.forEach((p, i) => { if (p && p[1] === 'K') kings[+p[0]] = i; });
   ui.cells.forEach((el, dk) => {
@@ -71,6 +73,7 @@ function draw() {
     if (real === sel) cls += ' sel';
     if (c4.last && (real === c4.last[0] || real === c4.last[1])) cls += ' last';
     if (p && p[1] === 'K' && c4.checks[+p[0]]) cls += ' chk';
+    if (can && c4.moves[real]) cls += ' can';
     if (targets.includes(real)) cls += p ? ' cap' : ' dot';
     if (el.className !== cls) el.className = cls;
     if (el.dataset.p !== (p || '')) { el.dataset.p = p || ''; el.innerHTML = p ? `<i class="c4-p">${piece(+p[0], p[1])}</i>` : ''; }

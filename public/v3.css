@@ -193,7 +193,7 @@ body[data-scene="room"] #handArea::before { content: ''; position: absolute; lef
 #board.chess .ch-p .av { width: 40px; height: 40px; border-radius: 14px; background: #ffe1ec; display: grid; place-items: center; font-size: 27px; flex: none; }
 #board.chess .ch-p .av * { max-height: none; } #board.chess .ch-p .nm { font-size: 15px; } #board.chess .ch-p .cp { width: 21px; height: 21px; margin-right: -8px; } #board.chess .ch-p .mk { font-size: 17px; }
 #board.chess .ch-p .clk { font-size: 18px; border-radius: 12px; }
-#board.chess .ch-foot { flex-wrap: wrap; gap: 6px; } #board.chess .ch-foot > * { border-radius: 14px !important; min-height: 38px; font-size: 13.500px !important; padding: 6px 13px !important; box-shadow: var(--card-sh); background: #fff; display: inline-flex; align-items: center; }
+#board.chess .ch-foot { flex-wrap: nowrap; gap: 6px; } #board.chess .ch-foot > * { white-space: nowrap; flex: none; border-radius: 14px !important; min-height: 38px; font-size: 13px !important; padding: 6px 10px !important; box-shadow: var(--card-sh); background: #fff; display: inline-flex; align-items: center; }
 #board.chess .ch-foot .hidden { display: none; } .ch-foot .ch-learn { border: 0; font: inherit; font-weight: 800; color: #17805f; cursor: pointer; }
 #board.chess .pcs.cute { filter: none; } #board.chess .pcs.cute { overflow: visible; }
 #board.chess .pc { left: 1%; right: 1%; bottom: 3%; }
@@ -311,4 +311,17 @@ body[data-dbmat="db-jade"] .db-mat { background: linear-gradient(180deg, #4fc296
 @media (orientation: landscape) and (max-height: 520px) {
   .emote-bar { top: 58px; bottom: auto; transform: none; max-height: 132px; overflow-y: auto; scrollbar-width: none; }
   body[data-game="poker"] #stageCenter .card, body[data-game="poker"] #handArea .card { --cw: 46px; --ch: 65px; }
+}
+
+/* Bị chiếu: ô Vua luôn đỏ dù dùng bàn nào; quân đi được có viền xanh */
+#board.chess .ch-sq.chk.chk.chk { background: radial-gradient(circle, #ff3b4e 30%, #ff8a93 100%); box-shadow: inset 0 0 0 3px #d3122a; }
+#board.chess .ch-sq.can.can, .c4-sq.can { box-shadow: inset 0 0 0 4px #1fd18b, inset 0 0 0 6px #fff; }
+#board.chess .ch-sq.chk.can.can { box-shadow: inset 0 0 0 4px #1fd18b; }
+.xq-pt.can.r, .xq-pt.can.b { box-shadow: 0 0 0 4px #1fd18b, 0 0 0 6px #fff; }
+.turn-banner { max-width: calc(100vw - 20px); }
+body[data-scene="caro"] #turnBanner { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(12px, 3.3vw, 15px); }
+/* iPhone có tai thỏ: chừa phần trên/dưới để bàn, nút và dòng nhắc không chồng nhau */
+@media (orientation: portrait) {
+  body[data-scene="caro"] #board.chess { --bw: min(96vw, calc(100dvh - 342px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 600px); }
+  body[data-scene="caro"] #board.xiangqi { --bw: min(96vw, calc((100dvh - 322px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .9), 560px); }
 }

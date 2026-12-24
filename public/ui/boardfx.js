@@ -115,3 +115,16 @@ export function setClock(s, root) {
 export function skinOf(ctx, slot) {
   try { const c = ctx.hostCos ? ctx.hostCos() : {}; return c[slot] || ''; } catch { return ''; }
 }
+
+// ---------- Chạm mà không đi được: nói rõ lý do, viền xanh các quân đi được ----------
+let flashTill = 0;
+/** Gọi khi chạm vào ô không chọn được. own = quân của mình, checked = đang bị chiếu */
+export function cantMove(ctx, { own, checked, king = 'Vua', redraw }) {
+  if (!own && !checked) return;
+  ctx.toast(checked ? `⚠️ ${king} đang bị chiếu! Chỉ đi được quân viền xanh` : 'Quân này đang không đi được, thử quân viền xanh nha');
+  ctx.sfx.deselect && ctx.sfx.deselect();
+  flashTill = performance.now() + 1800;
+  redraw(); setTimeout(redraw, 1850);
+}
+/** Có nên viền xanh các quân đi được lúc này không */
+export const showCan = (checked, sel) => sel < 0 && (checked || performance.now() < flashTill);

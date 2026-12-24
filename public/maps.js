@@ -149,13 +149,13 @@ function particles(kind) {
   return Array.from({ length: n }, (_, i) => { const r = (k) => ((Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1 + 1) % 1; return `<i class="mp mp-${kind}" style="left:${(r(1) * 100).toFixed(1)}%;--y:${(r(2) * 100).toFixed(0)}vh;--s:${(.6 + r(3) * .9).toFixed(2)};--dx:${(r(4) * 80 - 40).toFixed(0)}px;animation-duration:${(8 + r(5) * 9).toFixed(1)}s;animation-delay:${(-r(6) * 16).toFixed(1)}s"></i>`; }).join('');
 }
 /** Vẽ bản đồ vào khung nền; chỉ vẽ lại khi đổi bản đồ hoặc xoay màn hình */
-export function paintMap(el, id) {
-  const w = innerWidth, h = innerHeight, k = `${id}:${Math.round(w / h * 20)}`;
+export function paintMap(el, id, calm = false) {
+  const w = innerWidth, h = innerHeight, k = `${id}:${calm ? 'c' : ''}${Math.round(w / h * 20)}`;
   if (el.dataset.map === k) return;
   el.dataset.map = k;
   el.className = 'map-bg';
   el.style.backgroundImage = mapUrl(id, w, h);
-  el.innerHTML = particles(M[id].fx);
+  el.innerHTML = calm ? '' : particles(M[id].fx);   // bàn cờ: không hạt bay cho nhẹ máy
   document.body.classList.toggle('map-dark', !!M[id].dark);
 }
 export function clearMap(el) { el.dataset.map = ''; el.style.backgroundImage = ''; document.body.classList.remove('map-dark'); }

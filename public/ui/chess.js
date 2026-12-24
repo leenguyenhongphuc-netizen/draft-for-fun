@@ -4,7 +4,7 @@ import { avaHTML } from '../ava.js';
 import { cutePiece } from '../art.js';
 import { ttlTag } from '../shop.js';
 import { create as create3d, setIcons } from './chess3d.js';
-import { burst, shake, banner, ping, pillar, floaty, vignette, trail, setClock, skinOf } from './boardfx.js';
+import { burst, shake, banner, ping, pillar, floaty, vignette, trail, setClock, skinOf, cantMove, showCan } from './boardfx.js';
 // Quân cờ vẽ bằng SVG (kiểu Staunton): trắng = ngà, đen = mun. Gradient dùng chung khai báo 1 lần trong bàn.
 export const PATHS = {
   P: '<circle cx="50" cy="29" r="12"/><ellipse cx="50" cy="45" rx="15" ry="4.5"/><path d="M37 80C38 64 42 54 44 48H56C58 54 62 64 63 80Z"/>',
@@ -56,6 +56,7 @@ function onTap(ctx, k) {
   }
   sel = ch.moves[sq] ? (sel === sq ? -1 : sq) : -1;
   if (sel >= 0) ctx.sfx.select();
+  else if (!ch.moves[sq]) { const p = ch.b[sq]; cantMove(ctx, { own: !!p && white(p) === (ch.white === s.mySeat), checked: ch.check >= 0, redraw: () => { if (ui && cur && cur.ch) draw(ctx); } }); }
   draw(ctx);
 }
 
@@ -75,12 +76,14 @@ function sync3d(ctx) {
 function draw(ctx) {
   const s = cur, ch = s.ch;
   const A = ui.anim && performance.now() - ui.anim.t < 1200 ? ui.anim : null;
+  const can = s.state === 'playing' && s.turn === s.mySeat && showCan(ch.check >= 0, sel);
   ui.cells.forEach((c, k) => {
     const sq = sqOf(k), p = ch.b[sq], r = k >> 3, col = k & 7;
     let cls = 'ch-sq ' + ((r + col) % 2 ? 'dk' : 'lt') + (p ? ' occ' : '');
     if (sq === sel) cls += ' sel';
     if (ch.last && (sq === ch.last[0] || sq === ch.last[1])) cls += ' last';
     if (sq === ch.check) cls += ' chk';
+    if (can && ch.moves[sq]) cls += ' can';
     if (sel >= 0 && (ch.moves[sel] || []).includes(sq)) cls += p ? ' cap' : ' dot';
     if (c.className !== cls) c.className = cls;
     const key = p || '';
@@ -179,10 +182,11 @@ export function render(s, prev, ctx) {
   ctx.$('#stageMine').innerHTML = '';
   const endRow = s.state === 'ended' && Array.isArray(s.results) ? s.results.find((r) => r.rank === 1) : null;
   if (endRow && endRow.note) ui.info.textContent = endRow.note;
-  else ui.info.textContent = ch.check >= 0 && s.state === 'playing' ? '⚠️ Đang bị chiếu!' : `Nước thứ ${ch.n + 1}`;
+  else ui.info.textContent = ch.check >= 0 && s.state === 'playing' ? '⚠️ Bị chiếu!' : `Nước thứ ${ch.n + 1}`;
   if (s.state === 'playing') {
     const t = s.seats[s.turn];
-    if (s.turn === s.mySeat) ctx.banner(`✨ Tới lượt bạn (${ch.white === s.mySeat ? 'quân trắng' : 'quân đen'}) · chạm quân rồi chạm ô đích`, true);
+    if (s.turn === s.mySeat && ch.check >= 0) ctx.banner('⚠️ Vua bị chiếu · chạm quân viền xanh', true);
+    else if (s.turn === s.mySeat) ctx.banner(`✨ Tới lượt bạn (${ch.white === s.mySeat ? 'quân trắng' : 'quân đen'}) · chạm quân rồi chạm ô đích`, true);
     else ctx.banner(t ? `⏳ ${t.avatar} ${t.name} đang nghĩ…` : '', false);
   } else ctx.banner('', false);
   ui.board.querySelector('.ch-resign').classList.toggle('hidden', !(s.state === 'playing' && s.mySeat >= 0));
