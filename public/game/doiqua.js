@@ -5,7 +5,7 @@
 import { BaseRoom, shuffle } from './base.js';
 
 export const MAX_GIFTS = 24;
-const PER_PERSON = 5;                  // 1 máy treo hộ được tối đa 5 người (bé nhỏ, ông bà không có máy)
+export const PER_PERSON = 10;          // 1 máy treo được tối đa 10 món (bé nhỏ, ông bà không có máy)
 const MAX_IMG = 180000;
 const T = { shuffle: 4200, spin: 3600, open: 9500, show: 25000 };
 const BOT_GIFTS = ['🧸', '🧣', '🎧', '📚', '🍫', '🕯️', '🧦', '☕', '🌵', '🎮'];
@@ -53,8 +53,9 @@ export class DoiQuaRoom extends BaseRoom {
     if (e && e.owner !== pid) return 'Chưa treo được, thử lại nha';
     if (e && e.v === p.v) { this.hooks.emitState(this); return null; } // máy gửi lại vì tưởng rớt mạng
     if (!e) {
-      if (d.entries.length >= MAX_GIFTS) return `Cây chỉ treo được ${MAX_GIFTS} món thôi`;
-      if (d.entries.filter((x) => x.owner === pid).length >= PER_PERSON) return `Mỗi máy treo tối đa ${PER_PERSON} món`;
+      const no = (why) => { this.hooks.emitEvent(this, { kind: 'dq', what: 'no', id }); return why; }; // báo máy kia thôi chờ, thôi gửi lại
+      if (d.entries.length >= MAX_GIFTS) return no(`Cây chỉ treo được ${MAX_GIFTS} món thôi`);
+      if (d.entries.filter((x) => x.owner === pid).length >= PER_PERSON) return no(`Mỗi máy treo tối đa ${PER_PERSON} món`);
       e = { id, owner: pid }; d.entries.push(e);
     }
     Object.assign(e, { v: Number(p.v) || 1, name, avatar: me.avatar, hint: clean(p.hint, 60), img: p.img });

@@ -1269,3 +1269,9 @@ test('đấu trường: đối thủ thoát lúc chọn tướng thì người �
   r.join({ id: 'p0', name: 'A', avatar: '🐱' }); r.join({ id: 'p1', name: 'B', avatar: '🐱' }); r.start(); r.action(0, { a: 'ready' }); assert.equal(r.g.phase, 'pick');
   r.leave('p1'); assert.equal(r.g.phase, 'fight'); assert.equal(r.match.heroes[1].bot, true); r.destroy();
 });
+test('đổi quà: mỗi máy treo được 10 món, món thứ 11 bị từ chối và máy kia được báo thôi chờ', () => {
+  const { r, events } = dqRoom(1); const hang = (k) => r.action(0, { a: 'hang', id: 'h' + k, v: 1, name: 'N' + k, img: IMG });
+  for (let k = 2; k <= 10; k++) assert.equal(hang(k), null);
+  assert.match(hang(11), /tối đa 10/); assert.equal(r.dq.entries.length, 10); assert.ok(events.some((e) => e.what === 'no' && e.id === 'h11'));
+  assert.equal(r.start(), null); assert.equal(r.dq.boxes.length, 10); r.destroy();
+});

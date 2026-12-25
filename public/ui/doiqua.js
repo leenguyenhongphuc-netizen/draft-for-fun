@@ -1,5 +1,6 @@
 // Giao diện 🎄 Đổi Quà Noel: cây thông treo hộp quà, chụp ảnh quà, màn mở hộp cả phòng cùng xem.
 import { avaHTML } from '../ava.js';
+import { PER_PERSON, MAX_GIFTS } from '../game/doiqua.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Hình 3D dựng sẵn (Blender) xuất ra ảnh: nhìn khối thật mà máy chỉ phải vẽ ảnh
@@ -300,7 +301,7 @@ export function render(s, prev, ctx) {
     if (!my.length) { row.appendChild(btn('big pink dq-cam', '📷 Chụp quà của mình', () => { ctx.sfx.pop(); openSheet(s, ctx); })); if (host && d.entries.length > 1) row.appendChild(start); }
     else if (host) row.appendChild(start);
     const sub = document.createElement('div'); sub.className = 'dq-sub';
-    if (my.length) sub.appendChild(btn('soft', '➕ Người chung máy', () => { ctx.sfx.pop(); openSheet(s, ctx, null, true); }));
+    if (my.length) sub.appendChild(btn('soft', '➕ Người chung máy', () => { ctx.sfx.pop(); const full = my.length >= PER_PERSON ? `Mỗi máy treo tối đa ${PER_PERSON} món` : d.entries.length >= MAX_GIFTS ? `Cây chỉ treo được ${MAX_GIFTS} món thôi` : ''; if (full) return ctx.toast(full); openSheet(s, ctx, null, true); }));
     sub.appendChild(btn('soft', '🔗 Mời vào phòng', () => ctx.$('#copyCode').click()));
     if (host) sub.appendChild(d.entries.some((e) => e.bot)
       ? btn('soft', '🤖 Gỡ bot', () => d.entries.filter((e) => e.bot).forEach((e) => ctx.socket.emit('act', { a: 'unhang', id: e.id })))
@@ -332,5 +333,6 @@ export function onEvent(ev, ctx) {
   if (ev.what === 'open' && last) startReveal(ev, last, ctx);
   if (ev.what === 'img') ctx.rerender();
   if (ev.what === 'hang') ctx.sfx.pop();
+  if (ev.what === 'no' && pend && pend.id === ev.id) { clearInterval(pend.t); mineThumb.delete(pend.id); pend = null; ctx.rerender(); }
   if (ev.what === 'end') { ctx.sfx.fanfare(); ctx.confetti(); }
 }
