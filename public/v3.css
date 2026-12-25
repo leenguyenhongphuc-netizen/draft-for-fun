@@ -381,6 +381,7 @@ body[data-scene="dicebet"] #board.dicebet.doiqua.fin { bottom: calc(132px + env(
 @keyframes dqHero { from { rotate: calc(var(--sh, .6) * -1.8deg); } to { rotate: calc(var(--sh, .6) * 1.8deg); } }
 .dq-cnt { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 150px; line-height: 1; -webkit-text-stroke: 10px #8a1c36; paint-order: stroke fill; color: #ffe08a; opacity: 0; } .dq-cnt.hit { animation: dqCnt .95s ease-out; }
 @keyframes dqCnt { 0% { transform: scale(2.3); opacity: 0; } 18%, 65% { transform: scale(1); opacity: 1; } 100% { transform: scale(.6); opacity: 0; } }
+.dq-rays, .dq-hero, .dq-cnt { pointer-events: none; } .dq-from, .dq-note, .dq-next { position: relative; z-index: 2; }
 .dq-rays { position: absolute; inset: -50%; opacity: 0; transition: opacity .5s; background: repeating-conic-gradient(rgba(255,228,150,.42) 0 11deg, transparent 11deg 30deg); -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%); mask-image: radial-gradient(circle, #000 25%, transparent 68%); }
 .dq-rev.open .dq-rays { opacity: 1; animation: dqTurn 22s linear infinite; } @keyframes dqTurn { to { transform: rotate(360deg); } }
 .dq-rev.open .dq-hero { animation: none; transition: transform .7s cubic-bezier(.3,1.1,.5,1); transform: translateY(66%) scale(.52); }
