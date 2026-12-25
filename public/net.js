@@ -404,8 +404,9 @@ export function createNet(playerId) {
     closeRoom(false);
     roomCode = code;
     roomCh = transport.channel('room:' + code);
-    roomCh.onMessage(onRoomMessage);
-    roomCh.onPresence(() => { if (host) hostPresence(); else clientPresence(); });
+    const ch = roomCh; // kênh cũ đóng trễ một chút: đã rời phòng thì bỏ qua mọi tin còn sót, kẻo bị kéo vào lại
+    roomCh.onMessage((m) => { if (ch === roomCh) onRoomMessage(m); });
+    roomCh.onPresence(() => { if (ch !== roomCh) return; if (host) hostPresence(); else clientPresence(); });
     roomCh.track({ name: profile.name });
     try { await Promise.race([roomCh.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('quá 9 giây không phản hồi')), 9000))]); }
     catch (e) { closeRoom(false); throw e; }

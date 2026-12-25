@@ -352,6 +352,10 @@ export class MobaRoom extends BaseRoom {
   static MAX = 2;
   start() { while (this.playerCount() < 2) this.addBot(); return super.start(); }   // 1 người thì đánh với bot
   minPlayers() { return 1; }
+  leave(id) { // đối thủ thoát lúc chọn tướng: ai còn lại đã sẵn sàng thì vào trận luôn, bot đánh thay
+    super.leave(id); const g = this.g;
+    if (this.state === 'playing' && g && g.phase === 'pick' && this.humans().some((p) => p.connected && !p.leftMidGame) && g.picks.every((x, i) => x.ok || this.botSeat(this.seats[i]))) this.go();
+  }
   inGame(s) { return !!(this.g && this.g.picks); }
   begin() {
     this.match = null;

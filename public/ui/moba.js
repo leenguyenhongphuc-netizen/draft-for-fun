@@ -21,7 +21,7 @@ export function reset() {
   if (!U) return;
   cancelAnimationFrame(U.raf); clearInterval(U.iv); removeEventListener('resize', U.fit); C?.fast?.onSnap(null);
   U.units?.forEach((u) => u.m.remove()); U.heroes?.forEach((h) => h && h.m.remove());
-  U.root.remove(); document.body.classList.remove('moba-on'); U = null;
+  U.root.remove(); document.body.classList.remove('moba-on', 'moba-rot'); U = null;
 }
 
 export function render(s, prev, ctx) {
@@ -42,7 +42,7 @@ function build() {
   U = { root, mode: '', id: 0, rot: false, W: 0, H: 0, mine: new Set() };
   U.fit = () => {
     const vv = { w: innerWidth, h: innerHeight }, rot = vv.h > vv.w; U.rot = rot; U.W = rot ? vv.h : vv.w; U.H = rot ? vv.w : vv.h;
-    root.style.width = U.W + 'px'; root.style.height = U.H + 'px'; root.classList.toggle('rot', rot); root.style.transform = rot ? `translateX(${vv.w}px) rotate(90deg)` : '';
+    root.style.width = U.W + 'px'; root.style.height = U.H + 'px'; root.classList.toggle('rot', rot); document.body.classList.toggle('moba-rot', rot); root.style.transform = rot ? `translateX(${vv.w}px) rotate(90deg)` : '';
     root.style.setProperty('--k', clamp(U.H / 400, 0.82, 1.45)); if (U.st) U.st.size(U.W, U.H, U.dpr); U.rest?.();
   };
   addEventListener('resize', U.fit); U.fit();
@@ -51,13 +51,26 @@ function build() {
 }
 const local = (e) => (U.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY });
 
+// ---------- Thoát ra ngoài ----------
+function closeMenu() { U?.menu?.remove(); if (U) U.menu = null; }
+function openMenu() {
+  if (!U || U.menu) return; C.sfx.pop();
+  const fight = U.mode === 'fight' && U.g.phase === 'fight' && U.seat >= 0, friend = U.s.seats.some((p, i) => p && !p.isBot && i !== U.seat && p.connected);
+  const note = U.seat < 0 ? 'Bạn sẽ ngừng xem và về sảnh.' : C.isHost() ? (friend ? 'Bạn là chủ phòng: bạn thoát thì phòng đóng, người kia cũng phải ra.' : 'Phòng này sẽ đóng lại.') : fight ? 'Bot sẽ đánh thay bạn.' : 'Bạn sẽ rời phòng và về sảnh.';
+  const m = document.createElement('div'); m.className = 'mb-menu';
+  m.innerHTML = `<div class="mb-mbox"><b>Thoát ra ngoài?</b><p>${note}${fight ? ' Trận vẫn đang chạy trong lúc bạn chọn.' : ''}</p><button class="btn big mint" data-m="stay">${fight ? 'Chơi tiếp' : 'Ở lại'}</button>${fight ? '<button class="btn big soft" data-m="quit">Đầu hàng, xem kết quả</button>' : ''}<button class="btn big pink" data-m="out">Thoát ra ngoài</button></div>`;
+  m.onclick = (e) => { const k = e.target.dataset.m; if (!k && e.target !== m) return; closeMenu(); C.sfx.pop(); if (k === 'quit') C.socket.emit('act', { a: 'quit' }); if (k === 'out') { C.socket.emit('leaveRoom'); reset(); } };
+  U.menu = m; U.root.append(m);
+}
+
 // ---------- Chọn tướng ----------
 function drawPick() {
   const { s, g, root } = U, me = g.picks[U.seat], foe = g.picks[1 - (U.seat < 0 ? 0 : U.seat)], foeP = s.seats[1 - (U.seat < 0 ? 0 : U.seat)];
   const card = (k) => { const h = HEROES[k]; return `<button class="mb-card ${me && me.hero === k ? 'on' : ''}" data-h="${k}"><img class="mb-por" src="${IMG}hero_${k}.webp" alt=""><div class="mb-info"><b>${h.name}</b><i>${h.role}</i>${h.sk.map((q) => `<span class="mb-sk"><img src="${IMG}ic_${q.icon}.webp" alt=""><span><b>${q.name}</b> ${q.tip}</span></span>`).join('')}</div></button>`; };
-  root.innerHTML = `<div class="mb-pick"><div class="mb-ptop"><h2>Chọn tướng</h2><span class="mb-pt"></span></div><div class="mb-cards">${card('heo')}${card('meo')}</div>
+  root.innerHTML = `<div class="mb-pick"><div class="mb-ptop"><button class="mb-exit">⬅ Thoát</button><h2>Chọn tướng</h2><span class="mb-pt"></span></div><div class="mb-cards">${card('heo')}${card('meo')}</div>
     <div class="mb-pbot"><span class="mb-foe">${foeP ? `${esc(foeP.avatar)} ${esc(foeP.name)}: <b>${HEROES[foe.hero].name}</b>${foe.ok ? ' ✅' : ''}` : ''}</span>${me ? `<button class="btn big pink mb-ready" ${me.ok ? 'disabled' : ''}>${me.ok ? 'Chờ đối thủ…' : 'Vào trận'}</button>` : '<span>👀 Đang xem</span>'}</div></div>`;
   root.querySelectorAll('.mb-card').forEach((b) => { b.onclick = () => { if (U.seat < 0) return; C.sfx.select(); C.socket.emit('act', { a: 'hero', h: b.dataset.h }); }; });
+  root.querySelector('.mb-exit').onclick = openMenu; if (U.menu) root.append(U.menu); // đối thủ đổi tướng thì bảng thoát vẫn còn
   const r = root.querySelector('.mb-ready'); if (r) r.onclick = () => { C.sfx.pop(); C.socket.emit('act', { a: 'ready' }); };
   const t = () => { const e = root.querySelector('.mb-pt'); if (e) e.textContent = `còn ${Math.max(0, Math.ceil((U.g.until - C.now()) / 1000))} giây`; };
   clearInterval(U.iv); U.iv = setInterval(() => U && U.mode === 'pick' && t(), 300); t();
@@ -74,7 +87,7 @@ async function startFight() {
   const sk = (i) => `<button class="mb-btn mb-s${i}" data-i="${i}"><img src="${IMG}ic_${D.sk[i].icon}.webp" alt=""><i class="mb-cd"></i><b></b></button>`;
   U.root.innerHTML = `<div class="mb-view"></div><div class="mb-pad"></div>
     <div class="mb-hud"><div class="mb-score"><b class="b">0</b><span class="mb-time">0:00</span><b class="r">0</b></div><canvas class="mb-mini" width="520" height="44"></canvas></div>
-    <button class="mb-quit" aria-label="Đầu hàng">⚑</button><div class="mb-net"></div>
+    <button class="mb-exit mb-quit">⬅ Thoát</button><div class="mb-net"></div>
     <div class="mb-joy"><i></i></div>
     ${U.play ? `<div class="mb-ctl"><button class="mb-btn mb-atk"><img src="${IMG}ic_atk.webp" alt=""></button>${sk(0)}${sk(1)}${sk(2)}</div><button class="mb-home"><img src="${IMG}ic_home.webp" alt=""><span>Về nhà</span></button><div class="mb-cancel">✕ Thả vào đây để huỷ</div>` : '<div class="mb-watch">👀 Đang xem</div>'}
     <div class="mb-me"><img src="${IMG}hero_${hero}.webp" alt=""><span class="mb-lv">1</span><div class="mb-bars"><div class="mb-hp"><i></i><em></em></div><div class="mb-xp"><i></i></div></div></div>
@@ -145,11 +158,7 @@ function send(urgent) {
 }
 function wireControls($) {
   const pad = $('.mb-pad'), E = U.el, J = U.joy;
-  $('.mb-quit').onclick = () => {
-    if (!U.play) { C.socket.emit('leaveRoom'); return; }
-    if (U.quitT && performance.now() - U.quitT < 3000) { C.socket.emit('act', { a: 'quit' }); return; }
-    U.quitT = performance.now(); tip('Bấm ⚑ lần nữa để đầu hàng');
-  };
+  $('.mb-quit').onclick = openMenu; if (U.menu) { closeMenu(); openMenu(); }
   if (!U.play) { E.joy.remove(); return; }
   const rad = () => 52 * clamp(U.H / 400, 0.82, 1.45);
   const place = (p) => { J.cx = p.x; J.cy = p.y; E.joy.style.transform = `translate(${p.x}px,${p.y}px)`; E.joy.classList.add('on'); };

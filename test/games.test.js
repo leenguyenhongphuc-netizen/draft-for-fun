@@ -1264,3 +1264,8 @@ test('đấu trường: phòng 1 người có bot, thao tác đường nhanh, ch
   r.onFast(0, { q: 6, m: ['x', null], c: [null, 5].filter(Array.isArray) }); assert.equal(h.inp.mx, 0);
   assert.ok(!JSON.stringify(r.serialize()).includes('minions')); r.action(0, { a: 'quit' }); assert.equal(r.g.phase, 'done'); assert.equal(r.g.win, 1); assert.ok(sent.length); r.destroy(); assert.ok(HEROES.heo && stepMove);
 });
+test('đấu trường: đối thủ thoát lúc chọn tướng thì người đã sẵn sàng vào trận ngay với bot', () => {
+  const r = new MobaRoom({ code: 'MOBB', name: 'x', theme: 'candy', isPublic: true, hooks: { emitState() {}, emitEvent() {}, getCoins: () => 0, addCoins() {} } });
+  r.join({ id: 'p0', name: 'A', avatar: '🐱' }); r.join({ id: 'p1', name: 'B', avatar: '🐱' }); r.start(); r.action(0, { a: 'ready' }); assert.equal(r.g.phase, 'pick');
+  r.leave('p1'); assert.equal(r.g.phase, 'fight'); assert.equal(r.match.heroes[1].bot, true); r.destroy();
+});

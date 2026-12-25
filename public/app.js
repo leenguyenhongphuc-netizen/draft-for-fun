@@ -123,7 +123,7 @@ let hintIdx = -1;
 let lastTurnWasMine = false;
 let resultShownFor = null;
 let reviewing = false; // đang xem lại bàn sau ván
-const urlRoom = new URLSearchParams(location.search).get('room');
+let urlRoom = new URLSearchParams(location.search).get('room');
 const LOCAL = new URLSearchParams(location.search).has('local');
 const pageUrl = (code) => location.pathname + (code || LOCAL ? '?' : '') + (code ? 'room=' + code : '') + (code && LOCAL ? '&' : '') + (LOCAL ? 'local=1' : '');
 
@@ -140,7 +140,7 @@ function syncCoins(coins) {
 socket.on('lixi', ({ amount, coins }) => spinLixi(amount, coins));
 socket.on('welcome', ({ coins }) => {
   syncCoins(coins);
-  if (urlRoom && !state) socket.emit('joinRoom', { code: urlRoom });
+  if (urlRoom && !state) { const code = urlRoom; urlRoom = null; socket.emit('joinRoom', { code }); } // link mời chỉ dùng 1 lần, kẻo thoát ra lại bị kéo vào
 });
 // 🎁 Quà Giáng Sinh: hộp quà mở ra xu (xu đã vào ví từ trước, đây chỉ là màn báo)
 let giftNow = null;
@@ -1735,7 +1735,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261225-1309';
+const APP_VERSION = '20261225-1417';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
