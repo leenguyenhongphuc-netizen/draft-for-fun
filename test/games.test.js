@@ -1168,3 +1168,58 @@ test('bản đồ và cửa hàng: mọi tham chiếu đều có thật', () => 
   NOEL_SET.forEach((id) => assert.ok(ITEM26[id], id));
   assert.deepEqual(dailyDeals('2026-12-24').map((x) => x.id), dailyDeals('2026-12-24').map((x) => x.id));
 });
+
+// ---------- 🎄 Đổi Quà Noel ----------
+import { DoiQuaRoom, pairUp } from '../public/game/doiqua.js';
+const IMG = 'data:image/jpeg;base64,/9j/AAAA';
+const dqRoom = (n, extra = {}) => {
+  const events = [], kept = {};
+  const r = new DoiQuaRoom({ code: 'NOEL', name: 'x', theme: 'candy', isPublic: true, hooks: { emitState() {}, emitEvent: (_, e) => events.push(e), getCoins: () => 0, addCoins() {}, stash: (c, i) => { kept[c] = i; }, unstash: (c) => kept[c], ...extra } });
+  for (let i = 0; i < n; i++) { r.join({ id: 'p' + i, name: 'N' + i, avatar: '🐱' }); assert.equal(r.action(i, { a: 'hang', id: 'g' + i, v: 1, name: 'N' + i, img: IMG + i }), null); }
+  return { r, events };
+};
+test('đổi quà: ghép không bao giờ trúng quà mình, đủ mọi cách ghép với xác suất gần bằng nhau', () => {
+  assert.deepEqual(pairUp(2), [1, 0]);
+  const seen = {};
+  for (let k = 0; k < 9000; k++) { const a = pairUp(4); a.forEach((x, i) => assert.notEqual(x, i)); assert.equal(new Set(a).size, 4); seen[a] = (seen[a] || 0) + 1; }
+  assert.equal(Object.keys(seen).length, 9);
+  Object.values(seen).forEach((c) => assert.ok(c > 800 && c < 1200, 'lệch ' + c));
+});
+test('đổi quà: chơi hết vòng, mỗi người 1 món khác quà mình, mỗi món đúng 1 lần, không lộ trước', () => {
+  for (const n of [2, 3, 7, 20]) for (let k = 0; k < 15; k++) {
+    const { r, events } = dqRoom(n);
+    assert.ok(!JSON.stringify(r.viewFor('p1')).includes('data:image'));
+    assert.ok(!JSON.stringify(r.serialize()).includes('data:image'));
+    assert.equal(r.start(), null);
+    r.nextTurn();
+    for (let t = 0; t < n; t++) {
+      r.beginPick();
+      const v = r.viewFor('p0');
+      assert.ok(!JSON.stringify(v).includes('data:image') && !('pair' in v.dq) && !('order' in v.dq));
+      const seat = r.seatOf(r.cur().owner), other = (seat + 1) % n, f = r.free(), box = f[Math.floor(Math.random() * f.length)];
+      r.action(other, { a: 'open', box }); assert.equal(r.dq.phase, 'pick');
+      r.action(seat, { a: 'aim', box }); r.action(seat, { a: 'open', box });
+      assert.equal(r.dq.phase, 'open');
+      assert.equal(r.viewFor('p0').dq.boxes[box].gift, null);
+      r.show(); r.nextTurn();
+    }
+    assert.equal(r.dq.phase, 'end'); assert.equal(r.state, 'ended');
+    assert.ok(r.dq.boxes.every((b) => b.by !== b.gift));
+    assert.equal(new Set(r.dq.boxes.map((b) => b.by)).size, n); assert.equal(new Set(r.dq.boxes.map((b) => b.gift)).size, n);
+    assert.equal(events.filter((e) => e.what === 'open').length, n);
+    assert.equal(r.action(0, { a: 'again' }), null); assert.equal(r.dq.entries.length, 0); assert.equal(r.state, 'waiting');
+    r.destroy();
+  }
+});
+test('đổi quà: chủ phòng tải lại trang vẫn còn ảnh; người vắng thì chọn giúp; ảnh lạ bị từ chối', () => {
+  const { r } = dqRoom(3);
+  assert.ok(r.action(1, { a: 'hang', id: 'zz', v: 1, name: 'a', img: 'javascript:alert(1)' }));
+  assert.ok(r.action(1, { a: 'hang', id: 'g0', v: 9, name: 'a', img: IMG }));          // không đè quà người khác
+  r.start(); r.nextTurn(); r.beginPick();
+  const r2 = DoiQuaRoom.restore(JSON.parse(JSON.stringify(r.serialize())), r.hooks); r.destroy();
+  assert.equal(r2.dq.entries.find((e) => e.id === 'g2').img, IMG + 2);
+  r2.leave(r2.cur().owner === 'p0' ? 'p1' : r2.cur().owner);
+  assert.equal(r2.dq.entries.length, 3);
+  assert.equal(r2.action(0, { a: 'help' }), null); assert.equal(r2.dq.phase, 'open');
+  r2.destroy();
+});

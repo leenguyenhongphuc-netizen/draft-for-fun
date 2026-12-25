@@ -325,3 +325,64 @@ body[data-scene="caro"] #turnBanner { white-space: nowrap; overflow: hidden; tex
   body[data-scene="caro"] #board.chess { --bw: min(96vw, calc(100dvh - 342px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 600px); }
   body[data-scene="caro"] #board.xiangqi { --bw: min(96vw, calc((100dvh - 322px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .9), 560px); }
 }
+
+/* ---------- 🎄 Đổi Quà Noel ---------- */
+body[data-scene="dicebet"] #board.dicebet.doiqua { top: calc(66px + env(safe-area-inset-top)); bottom: calc(206px + env(safe-area-inset-bottom)); max-height: none; gap: 4px; }
+.dq-top { flex: none; text-align: center; background: var(--paper); border-radius: 18px; padding: 6px 16px; max-width: 100%; box-shadow: 0 3px 0 rgba(90,50,100,.15); }
+.dq-top b { display: block; font-size: 16px; } .dq-top span { display: block; font-size: 13px; color: #6f5a7c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dq-wrap { position: relative; margin-top: clamp(12px, 2.4vh, 22px); flex: 1; min-height: 0; width: min(100%, 78vh, 560px); }
+.dq-tree { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dq-star { position: absolute; left: 50%; top: 0; font-size: clamp(26px, 5vh, 44px); line-height: 1; translate: -50% -38%; animation: dqStar 2.4s ease-in-out infinite; }
+@keyframes dqStar { 50% { transform: scale(1.14) rotate(8deg); } }
+.dq-boxes { position: absolute; inset: 0; container-type: size; }
+.dq-box { position: absolute; width: min(var(--sz), var(--sh)); min-width: 38px; translate: -50% -50%; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; transform-origin: 50% 0; -webkit-tap-highlight-color: transparent; }
+.dq-box.in { animation: dqIn .5s cubic-bezier(.3,1.6,.5,1) backwards; }
+.dq-box svg { display: block; width: 100%; filter: drop-shadow(0 3px 2px rgba(30,60,40,.35)); }
+.dq-box em { position: absolute; left: 50%; bottom: -9px; translate: -50% 0; max-width: 150%; font-style: normal; font-weight: 800; font-size: 12px; line-height: 18px; padding: 0 7px; border-radius: 9px; background: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dq-boxes.shuffle .dq-box { animation: dqMix .5s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
+.dq-boxes.mine .dq-box:not(.opened) { animation: dqSway 1.1s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
+.dq-box.aim { z-index: 3; animation: dqShake .32s linear infinite !important; } .dq-box.aim svg { filter: drop-shadow(0 0 7px #fff3a0) drop-shadow(0 0 3px #ffb300); }
+.dq-box .ph { display: block; width: 88%; margin: 0 auto; aspect-ratio: 1; border: 3px solid #fff; border-radius: 10px; overflow: hidden; background: #fff3e4; box-shadow: 0 3px 5px rgba(30,60,40,.35); }
+.ph img { width: 100%; height: 100%; object-fit: cover; display: block; } .ph .dq-emo { display: grid; place-items: center; height: 100%; font-size: 26px; }
+.dq-box.opened em { background: #ffe08a; }
+@keyframes dqIn { from { transform: translateY(-60px) scale(.3); opacity: 0; } }
+@keyframes dqSway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes dqShake { 0%, 100% { transform: scale(1.18) rotate(-7deg); } 50% { transform: scale(1.18) rotate(7deg); } }
+@keyframes dqMix { from { transform: translate(-22px, -10px) rotate(-14deg) scale(.86); } to { transform: translate(22px, 12px) rotate(14deg) scale(1.08); } }
+.dq-act, .dq-sub { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .dq-act:empty { display: none; }
+.dq-sub .btn { font-size: 13.5px; min-height: 42px; padding: 0 12px; }
+.dq-mine { display: flex; gap: 6px; max-width: 96vw; overflow-x: auto; scrollbar-width: none; }
+.dq-mine span { flex: none; display: flex; align-items: center; gap: 5px; background: var(--paper); border-radius: 14px; padding: 3px 4px 3px 5px; font-size: 13px; }
+.dq-mine img { width: 32px; height: 32px; object-fit: cover; border-radius: 9px; } .dq-mine .btn { min-height: 34px; width: 34px; padding: 0; font-size: 14px; background: #f3e7f5; color: var(--ink); box-shadow: none; }
+.dq-end { flex: 1; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; align-content: start; padding: 6px 4px 10px; } .dq-end.hidden { display: none; }
+.dq-res { border: 0; font: inherit; color: var(--ink); background: #fff; border-radius: 16px; padding: 6px 6px 8px; cursor: pointer; text-align: center; box-shadow: 0 3px 0 rgba(90,50,100,.18); min-width: 0; } .dq-res.me { background: #ffe9a8; }
+.dq-res .ph { display: block; aspect-ratio: 1; border-radius: 11px; overflow: hidden; background: #fff3e4; } .dq-res small, .dq-res b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dq-res small { font-size: 12px; margin-top: 5px; color: #6f5a7c; } .dq-res b { font-size: 15px; }
+.dq-shot { display: grid; place-items: center; height: min(38vh, 300px); border-radius: 20px; background: #f7e9e0; overflow: hidden; text-align: center; padding: 0; color: #6f5a7c; font-size: 14.5px; line-height: 1.5; } .dq-shot span { padding: 0 18px; } .dq-shot img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.dq-src { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; } .dq-src .btn { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 48px; font-size: 14.5px; padding: 0 8px; } .dq-src input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
+.dq-f { display: block; font-size: 13.5px; font-weight: 700; margin: 8px 2px; } .dq-f input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); padding: 10px 14px; border-radius: 14px; border: 2px solid #ead6e6; background: #fff; }
+.dq-sheet .go { width: 100%; margin-top: 8px; }
+.dq-rev, .dq-big { position: fixed; inset: 0; z-index: 88; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); background: radial-gradient(circle at 50% 42%, #a83349, #571630 75%); color: #fff; text-align: center; overflow: hidden; }
+.dq-rev { animation: shFade .3s; } .dq-rev .av { display: inline-block; font-size: 26px; vertical-align: -3px; margin-right: 6px; }
+.dq-who { font-size: 18px; } .dq-stage { position: relative; width: min(74vw, 42vh, 360px); aspect-ratio: 1; display: grid; place-items: center; }
+.dq-hero { width: 72%; animation: dqHero .16s linear infinite alternate; transition: transform .5s, opacity .5s; } .dq-hero svg { display: block; width: 100%; }
+@keyframes dqHero { from { rotate: calc(var(--sh, .6) * -1.8deg); } to { rotate: calc(var(--sh, .6) * 1.8deg); } }
+.dq-cnt { position: absolute; font-weight: 900; font-size: 130px; line-height: 1; -webkit-text-stroke: 9px #7a1c33; paint-order: stroke fill; color: #ffe08a; opacity: 0; } .dq-cnt.hit { animation: dqCnt .95s ease-out; }
+@keyframes dqCnt { 0% { transform: scale(2.3); opacity: 0; } 18%, 65% { transform: scale(1); opacity: 1; } 100% { transform: scale(.6); opacity: 0; } }
+.dq-rays { position: absolute; inset: -45%; opacity: 0; transition: opacity .5s; background: repeating-conic-gradient(rgba(255,224,138,.28) 0 11deg, transparent 11deg 30deg); -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%); mask-image: radial-gradient(circle, #000 25%, transparent 68%); }
+.dq-rev.open .dq-rays { opacity: 1; animation: dqTurn 22s linear infinite; } @keyframes dqTurn { to { transform: rotate(360deg); } }
+.dq-rev.open .dq-hero { animation: none; transform: translateY(75%) scale(.7); opacity: 0; }
+.dq-pola { background: #fff; color: var(--ink); border-radius: 18px; padding: 10px; box-shadow: 0 12px 30px rgba(40,0,20,.4); }
+.dq-stage .dq-pola { position: absolute; inset: 0; transition: transform .7s cubic-bezier(.3,1.5,.5,1), opacity .3s; transform: rotate(-2deg); } .dq-stage .dq-pola.off { transform: translateY(35%) scale(.15); opacity: 0; }
+.dq-stage .dq-pola img, .dq-stage .dq-pola .dq-emo { width: 100%; height: 100%; border-radius: 11px; object-fit: contain; background: #fff3e4; filter: blur(26px); transition: filter 1.1s; } .dq-stage .dq-pola { overflow: hidden; }
+.dq-pola .dq-emo { display: grid; place-items: center; font-size: 120px; } .dq-rev.clear .dq-pola img, .dq-rev.clear .dq-pola .dq-emo { filter: none; }
+.dq-from { min-height: 46px; font-size: 19px; font-weight: 700; } .dq-from small { display: block; font-size: 13px; font-weight: 600; opacity: .9; } .dq-from b { font-size: 27px; color: #ffe08a; } .dq-rev.done .dq-from { animation: dqIn .45s cubic-bezier(.3,1.6,.5,1); }
+.dq-note { min-height: 44px; white-space: pre-line; font-size: 15.5px; line-height: 1.4; max-width: 420px; } .dq-next { min-height: 56px; display: grid; place-items: center; }
+.dq-big { z-index: 92; background: rgba(60,20,45,.82); animation: shFade .2s; } .dq-big img { display: block; max-width: min(86vw, 560px); max-height: 66vh; border-radius: 11px; } .dq-big b { display: block; margin-top: 8px; font-size: 18px; } .dq-big i { font-style: normal; font-size: 14.5px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  body[data-scene="dicebet"] #board.dicebet.doiqua { left: 8px; transform: none; width: 52vw; top: calc(52px + env(safe-area-inset-top)); bottom: 8px; }
+  body[data-game="doiqua"] #handArea { left: 54vw; } body[data-scene="dicebet"][data-game="doiqua"] #turnBanner { display: block; }
+  .dq-wrap { width: min(100%, 110vh); }
+  .dq-rev { gap: 4px; } .dq-note { min-height: 20px; } .dq-stage { width: 46vh; } .dq-cnt { font-size: 90px; }
+}
+@media (prefers-reduced-motion: reduce) { .dq-box, .dq-hero, .dq-rays, .dq-star { animation: none !important; } }
+@media (max-width: 400px) { .dq-sub { flex-wrap: nowrap; gap: 5px; } .dq-sub .btn { font-size: 12.5px; padding: 0 8px; white-space: nowrap; } body[data-scene="dicebet"] #board.dicebet.doiqua:has(.dq-boxes.pick, .dq-boxes.spin, .dq-boxes.shuffle, .dq-boxes.open, .dq-boxes.show) { bottom: calc(118px + env(safe-area-inset-bottom)); } }

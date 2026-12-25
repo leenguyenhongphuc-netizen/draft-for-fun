@@ -29,9 +29,12 @@ import { CaSauRoom } from './game/casau.js';
 import { NoiTuRoom } from './game/noitu.js';
 import { HippoRoom } from './game/hippo.js';
 import { DuaThuRoom } from './game/duathu.js';
+import { DoiQuaRoom } from './game/doiqua.js';
 import { banterFor } from './game/banter.js';
 
-const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, fold: FoldRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom };
+const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, fold: FoldRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom, doiqua: DoiQuaRoom };
+// 📷 Đổi Quà: mọi người rời trang để chụp ảnh, điện thoại có thể tạm ngắt mạng -> chờ lâu hơn hẳn
+const AWAY_MS = { doiqua: 600000 };
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const THEMES = ['candy', 'garden', 'night', 'tet', 'ocean', 'winter', 'sakura', 'cafe', 'rainbow', 'space', 'icecream', 'jungle', 'autumn', 'midautumn', 'bakery', 'disco', 'farm', 'castle', 'milktea', 'halloween', 'christmas', 'pirate', 'circus', 'cinema', 'gaming', 'school', 'hotpot', 'dino', 'library'];
@@ -212,6 +215,9 @@ export function createNet(playerId) {
         }, 700 + Math.random() * 900);
       }
     },
+    // 🎁 Ảnh quà: cất riêng, không ghi lại theo mỗi lần cập nhật bàn
+    stash: (code, imgs) => store.set('dqimg', imgs ? { code, imgs } : null),
+    unstash: (code) => { const x = store.get('dqimg', null); return x && x.code === code ? x.imgs : {}; },
     getCoins: (id) => (host && host.members.get(id)?.coins) ?? 1000,
     addCoins: (id, n) => { if (!host) return; const m = host.members.get(id) || { coins: 1000 }; m.coins += n; host.members.set(id, m); },
   };
@@ -357,7 +363,7 @@ export function createNet(playerId) {
           if (s < 0 || room.seats[s].connected) return;
           room.leave(p.id);
           hostHooks.emitState(room);
-        }, 45000));
+        }, AWAY_MS[room.gameType] || 45000));
       }
     });
     host.watchers.forEach((w, id) => {
@@ -491,7 +497,7 @@ export function createNet(playerId) {
         if (!roomCh) return;
         const still = new Set(roomCh.members().map((m) => m.key));
         if (!still.has(lastView.hostId)) { toast('Chủ phòng đã rời, phòng đóng lại 🥲'); leave(); }
-      }, 60000);
+      }, AWAY_MS[lastView.game] || 60000);
     }
   }
 
@@ -597,6 +603,17 @@ export function createNet(playerId) {
 
   // Chủ phòng đóng tab: báo mọi người (vẫn giữ bản lưu để mở lại tiếp tục)
   window.addEventListener('pagehide', () => { if (host && roomCh) roomCh.send({ t: 'event', ev: { kind: 'chat', seat: host.room.seatOf(playerId), name: '📢', text: 'Chủ phòng vừa rời trang, chờ xíu nha…' } }); });
+
+  // Quay lại trang (chụp ảnh xong, mở khoá máy…): báo lại chủ phòng để giữ ghế và lấy tình hình mới nhất
+  let backTimers = [];
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    backTimers.forEach(clearTimeout);
+    backTimers = [400, 3000, 8000].map((ms) => setTimeout(() => {
+      if (host) { hostHooks.emitState(host.room); return; }
+      if (roomCh && lastView) roomCh.send({ t: 'act', from: playerId, type: 'join', p: { ...profile, coins, watch: !!lastView.spectator } });
+    }, ms));
+  });
 
   if (useLocal) window.__tlcHost = () => host; // chỉ dùng khi thử nghiệm (?local=1)
   return { on, emit, get mode() { return useLocal ? 'local' : 'online'; } };
