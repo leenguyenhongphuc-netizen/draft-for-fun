@@ -59,7 +59,7 @@ const GAMES = {
   chess: { icon: '♟️', name: 'Cờ Vua', desc: 'Luật đầy đủ · 2 người', ui: uiChess },
   chess4: { icon: '♟️', name: 'Cờ Vua 4 Người', desc: 'Bàn chữ thập · 4 màu · thiếu thì có bot', ui: uiChess4 },
   xiangqi: { icon: '🀄', name: 'Cờ Tướng', desc: 'Đỏ – Đen · sông Hán · 2 người', ui: uiXiangqi },
-  moba: { icon: '⚔️', name: 'Đấu Trường Pum', desc: 'Đấu tướng 1 đấu 1: đi lính, tung chiêu, phá trụ · bản thử', ui: uiMoba },
+  moba: { icon: '⚔️', name: 'Đấu Trường Pum', desc: 'Đấu 3 với 3, 6 tướng: đi lính, nấp bụi, tung chiêu, phá trụ', ui: uiMoba },
   snake: { icon: '🐍', name: 'Rắn Săn Mồi', desc: 'Ăn trái cây & xu dài ra · tới 6 người', ui: uiSnake },
   fold: { icon: '📐', name: 'Gấp Hình Đua', desc: 'Gấp giấy khớp hình đích · đua tới 8 người', ui: uiFold },
   oanquan: { icon: '🥣', name: 'Ô Ăn Quan', desc: 'Trò dân gian · 2 người', ui: uiOanQuan },
@@ -225,7 +225,7 @@ const HOWTO = {
   chess4: ['Bàn chữ thập 14×14, tối đa 4 người, mỗi người một màu (Đỏ · Xanh · Vàng · Lục). Chơi 1–3 người thì tự thêm bot cho đủ 4.', 'Quân đi như cờ vua thường; tốt tiến về phía đối diện, tới hàng thứ 11 thì phong Hậu. Không nhập thành, không bắt tốt qua đường.', 'Ăn được Vua của ai thì người đó bị loại (quân biến mất). Còn một người là thắng. Quá 80 nước không ai ăn quân thì tính theo quân còn lại. Nhớ giữ Vua an toàn, không có luật chiếu bắt buộc!', 'Chủ phòng bật “2 chọi 2” trong ⚙️ Luật: Đỏ + Vàng (đối diện) đấu Xanh + Lục, không ăn quân đồng đội, mất cả hai Vua là đội thua (+1 / −1 phần mỗi người).'],
   xiangqi: ['2 người, Đỏ đi trước (đổi bên mỗi ván). Chạm quân để thấy các điểm đi được rồi chạm điểm đến.', 'Tướng và Sĩ ở trong cung · Tượng không qua sông, bị cản mắt tượng · Mã bị cản chân mã · Pháo ăn quân phải nhảy qua đúng 1 quân · Tốt qua sông mới đi ngang.', 'Hai Tướng không được đối mặt nhau. Chiếu bí hoặc hết nước đi là thua. Có nút đầu hàng.'],
   fold: ['Mỗi vòng có một tờ giấy và một hình đích. Kéo hai đầu nếp gấp (đường nét đứt) để phần giấy được gấp sang khớp với hình đích.', 'Phần giấy nhỏ hơn bên nếp gấp sẽ lật qua. Thanh % cho biết độ khớp; 100% là xong vòng.', 'Ai khớp trước trong vòng được điểm cao hơn. 5 vòng, ai nhiều điểm nhất (rồi nhanh nhất) thắng. Tối đa 8 người cùng đua.'],
-  moba: ['Hai người đấu nhau, thiếu người thì bot đánh thay. Cầm điện thoại ngang.', 'Ngón trái kéo để đi. Bên phải: giữ ⚔️ để đánh, ba nút chiêu bấm là tự ngắm, kéo để ngắm hướng rồi thả.', 'Đứng gần lính địch bị hạ để lên cấp, tự kết liễu thì được nhiều hơn. Chiêu 2 mở ở cấp 2, chiêu lớn ở cấp 4.', 'Đi cùng lính để phá 2 trụ rồi tới nhà chính. Đứng một mình dưới trụ thì bị trụ bắn rất đau.', 'Anh đào 🍒 ở hai đầu sông giúp hồi máu. Bấm “Về nhà” rồi đứng yên 4 giây để hồi đầy.'],
+  moba: ['Tối đa 6 người, chia 2 đội. Chọn 1 với 1, 2 với 2 hoặc 3 với 3, thiếu người thì bot đánh thay. Muốn chung đội thì bấm Đổi đội. Cầm điện thoại ngang.', 'Đứng trong bụi cỏ thì địch không thấy. Ra đòn, hoặc địch lại gần thì bị lộ.', 'Ngón trái kéo để đi. Bên phải: giữ ⚔️ để đánh, ba nút chiêu bấm là tự ngắm, kéo để ngắm hướng rồi thả.', 'Đứng gần lính địch bị hạ để lên cấp, tự kết liễu thì được nhiều hơn. Chiêu 2 mở ở cấp 2, chiêu lớn ở cấp 4.', 'Đi cùng lính để phá 2 trụ rồi tới nhà chính. Đứng một mình dưới trụ thì bị trụ bắn rất đau.', 'Anh đào 🍒 ở hai đầu sông giúp hồi máu. Bấm “Về nhà” rồi đứng yên 4 giây để hồi đầy.'],
   snake: ['Mọi người cùng một sân, rắn tự chạy. Vuốt màn hình hoặc bấm mũi tên (phím mũi tên / WASD trên máy tính) để đổi hướng.', 'Ăn trái cây 🍎 (+10) và đồng xu 🪙 (+30) để dài ra. Đụng tường hoặc đụng thân rắn là chết. Rắn chết thì thân biến thành xu rải ra sân!', 'Còn một con sống hoặc hết 150 giây thì xong ván, ai nhiều điểm nhất thắng.'],
   caro: ['2 người, ✕ đi trước (đổi lượt mỗi ván).', 'Ai có 5 quân liên tiếp ngang, dọc hoặc chéo là thắng.', 'Luật Việt Nam: bị chặn cả 2 đầu thì không tính (chủ phòng tắt được trong ⚙️ Luật).'],
   doiqua: ['Mọi người vào cùng phòng. Mỗi người chụp món quà của mình rồi treo lên cây thông, không ai thấy ảnh trước khi mở.', 'Ai không có điện thoại thì treo chung máy người khác (bấm “Thêm người chung máy”).', 'Chủ phòng bấm bắt đầu: máy gọi tên ngẫu nhiên từng người lên chọn hộp. Không bao giờ mở trúng quà của chính mình.', 'Người bận tay thì chủ phòng bấm chọn giúp. Mở hết hộp sẽ có bảng ai tặng ai.'],
@@ -1390,7 +1390,7 @@ const GAME_RULE_TEXT = {
   chess4: 'Cờ vua 4 người: ăn Vua ai thì người đó bị loại, còn một người thắng. Thứ hạng chia điểm như game 4 người (+3 / +1 / −1 / −3 phần). Thiếu người tự thêm bot. Thời gian nghĩ mỗi nước gấp 2 lần mức đã chọn.',
   chess: 'Cờ vua luật đầy đủ. Chiếu hết thắng +1 phần, thua −1 phần, hoà 0. Thời gian nghĩ mỗi nước gấp 3 lần mức đã chọn.',
   xiangqi: 'Cờ tướng luật chuẩn. Chiếu bí hoặc hết nước đi là thua: +1 phần / −1 phần, hoà 0. Thời gian nghĩ mỗi nước gấp 3 lần mức đã chọn.',
-  moba: 'Đấu Trường Pum: phá nhà chính của đối thủ là thắng. Thắng +1, thua −1 phần.',
+  moba: 'Đấu Trường Pum: phá nhà chính của đối thủ là thắng. Mỗi người đội thắng +1, đội thua −1 phần.',
   snake: 'Rắn săn mồi: ăn trái cây và xu để dài ra, né tường và thân rắn. Xếp hạng theo thứ tự (còn sống, điểm) — 2 người +1/−1, 3 người +2/0/−2, 4 người +3/+1/−1/−3.',
   cangua: 'Gieo 1 hoặc 6 thì ra quân, ra 1 hoặc 6 được gieo thêm. Đi trúng ngựa đối thủ thì đá về chuồng. Vào đích phải đúng số. Ai về đủ 4 ngựa trước thắng.',
 };
@@ -1735,7 +1735,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261225-1707';
+const APP_VERSION = '20261225-1735';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

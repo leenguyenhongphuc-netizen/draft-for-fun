@@ -23,8 +23,8 @@ const staticMat = (wind) => new THREE.ShaderMaterial({ uniforms: { t: time }, ve
   vec4 v=modelViewMatrix*p; vF=-v.z; gl_Position=projectionMatrix*v; }`, fragmentShader: `varying vec3 c; ${FOG} void main(){ gl_FragColor=vec4(fogy(c),1.); }` });
 const groundMat = (tex) => new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, depthTest: false, depthWrite: false, vertexShader: `varying vec2 u; ${FOG} void main(){ u=uv; vec4 v=modelViewMatrix*vec4(position,1.); vF=-v.z; gl_Position=projectionMatrix*v; }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${FOG} void main(){ gl_FragColor=vec4(fogy(texture2D(map,u).rgb),1.); }` });
 // Nhân vật: sáng mềm một phía, viền sáng quanh người để nổi khỏi nền
-const unitMat = (hot) => new THREE.ShaderMaterial({ uniforms: { hot: { value: hot } }, vertexShader: 'attribute vec3 vc; attribute float ao; varying vec3 c; varying vec3 n; varying vec3 e; varying float o; void main(){ c=vc; o=ao; n=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); e=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
-  fragmentShader: 'varying vec3 c; varying vec3 n; varying vec3 e; varying float o; uniform float hot; void main(){ vec3 N=normalize(n); float d=dot(N,vec3(.572,.759,.312))*.5+.5; vec3 L=mix(vec3(.5,.46,.72),vec3(1.12,1.06,.96),smoothstep(.22,.86,d)); L*=mix(.55,1.,o); float r=pow(1.-max(dot(N,e),0.),3.); vec3 q=c*L+vec3(1.,.96,.86)*r*.42*smoothstep(.3,.9,d+N.y*.3); gl_FragColor=vec4(mix(q,vec3(1.,.93,.88),hot),1.); }' });
+const unitMat = (hot, al = 1) => new THREE.ShaderMaterial({ transparent: al < 1, uniforms: { hot: { value: hot }, al: { value: al } }, vertexShader: 'attribute vec3 vc; attribute float ao; varying vec3 c; varying vec3 n; varying vec3 e; varying float o; void main(){ c=vc; o=ao; n=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); e=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
+  fragmentShader: 'varying vec3 c; varying vec3 n; varying vec3 e; varying float o; uniform float hot; uniform float al; void main(){ vec3 N=normalize(n); float d=dot(N,vec3(.572,.759,.312))*.5+.5; vec3 L=mix(vec3(.5,.46,.72),vec3(1.12,1.06,.96),smoothstep(.22,.86,d)); L*=mix(.55,1.,o); float r=pow(1.-max(dot(N,e),0.),3.); vec3 q=c*L+vec3(1.,.96,.86)*r*.42*smoothstep(.3,.9,d+N.y*.3); gl_FragColor=vec4(mix(q,vec3(1.,.93,.88),hot),al); }' });
 // Bóng đổ thật của nhân vật: ép phẳng hình xuống đất theo hướng nắng, chỗ chồng nhau không bị đậm gấp đôi
 const shadeMat = () => new THREE.ShaderMaterial({ transparent: false, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide,
   vertexShader: 'void main(){ vec4 w=modelMatrix*vec4(position,1.); w.x-=.754*w.y; w.z-=.411*w.y; w.y=.05; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: 'void main(){ gl_FragColor=vec4(.035,.02,.1,.46); }' });
@@ -51,8 +51,8 @@ const sgeo = (k) => lazy(BIN.s, k, () => geo(BIN.h.m[k][0]));
 const uparts = (k, t) => lazy(BIN.u, k + t, () => BIN.h.m[k].map((e) => ({ n: e.name, at: e.at, g: geo(e, t) })));
 
 // ---------- Lớp hiệu ứng ----------
-const GW = 8, GH = 12; // lưới ô ảnh
-const CELL = { white: [0, 0, 1], soft: [1, 0, 1], disc: [2, 0, 1], star: [3, 0, 1], heart: [4, 0, 1], drop: [5, 0, 1], arrow: [6, 0, 1], spark: [7, 0, 1], bub: [0, 1, 1], swirl: [1, 1, 1], fish: [2, 1, 2], flash: [4, 1, 2], line: [6, 1, 1], plus: [7, 1, 1], streak: [0, 2, 1], puff: [1, 2, 1], d8: [6, 2, 1], d9: [7, 2, 1], ring: [0, 4, 4], zone: [4, 4, 4], slash: [0, 8, 4], crack: [4, 8, 4] };
+const GW = 8, GH = 14; // lưới ô ảnh
+const CELL = { white: [0, 0, 1], soft: [1, 0, 1], disc: [2, 0, 1], star: [3, 0, 1], heart: [4, 0, 1], drop: [5, 0, 1], arrow: [6, 0, 1], spark: [7, 0, 1], bub: [0, 1, 1], swirl: [1, 1, 1], fish: [2, 1, 2], flash: [4, 1, 2], line: [6, 1, 1], plus: [7, 1, 1], streak: [0, 2, 1], puff: [1, 2, 1], d8: [6, 2, 1], d9: [7, 2, 1], ring: [0, 4, 4], zone: [4, 4, 4], slash: [0, 8, 4], crack: [4, 8, 4], carrot: [0, 12, 2], flame: [2, 12, 2], meteor: [4, 12, 2], pot: [6, 12, 2] };
 '01234567'.split('').forEach((d, i) => { CELL['d' + d] = [i, 3, 1]; });
 function atlas() {
   const S = 128, c = document.createElement('canvas'); c.width = GW * S; c.height = GH * S; const g = c.getContext('2d');
@@ -81,7 +81,7 @@ function atlas() {
   at('crack', () => { let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; g.fillStyle = rad(0, 30, [0, 0.75], [1, 0]); circ(30); g.fill(); g.lineCap = 'round'; const go = (x, y, a, l, w) => { for (let i = 0; i < l; i++) { const nx = x + Math.cos(a) * 6, ny = y + Math.sin(a) * 6; g.lineWidth = Math.max(0.4, w * (1 - i / l)); g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); if (R() < 0.32 && w > 1.2) go(nx, ny, a + (R() - 0.5) * 2, l - i - 2, w * 0.6); x = nx; y = ny; a += (R() - 0.5) * 0.9; } }; for (let i = 0; i < 11; i++) go(0, 0, i * 0.571 + R() * 0.3, 7, 3.4); });
   for (let d = 0; d < 10; d++) at('d' + d, () => { g.font = '900 104px "Baloo 2", Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = 'rgba(50,22,50,.9)'; g.strokeText(String(d), 0, 5); g.fillText(String(d), 0, 5); });
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; t.premultiplyAlpha = true;
-  const i = new Image(); i.onload = () => { const [x, y, n] = CELL.fish, s = Math.min((n * S - 8) / i.width, (n * S - 8) / i.height); g.drawImage(i, (x + n / 2) * S - (i.width * s) / 2, (y + n / 2) * S - (i.height * s) / 2, i.width * s, i.height * s); t.needsUpdate = true; }; i.src = IMG + 'ic_meo1.webp';
+  for (const [k, f] of [['fish', 'meo1'], ['carrot', 'tho1'], ['flame', 'cao1'], ['meteor', 'cao3'], ['pot', 'gau1']]) { const i = new Image(); i.onload = () => { const [x, y, n] = CELL[k], s = Math.min((n * S - 8) / i.width, (n * S - 8) / i.height); g.drawImage(i, (x + n / 2) * S - (i.width * s) / 2, (y + n / 2) * S - (i.height * s) / 2, i.width * s, i.height * s); t.needsUpdate = true; }; i.src = IMG + `ic_${f}.webp`; }
   return t;
 }
 const V = { r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] }; // phải, lên, tới của máy quay
@@ -136,25 +136,25 @@ async function make() {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 2, 4, 90), L = new THREE.TextureLoader();
   let wait = 0, done = () => {}; const ready = new Promise((r) => { done = r; });
   const ground = (n, w, d, x, o) => { wait++; const end = () => { if (!--wait) done(); }, t = L.load(IMG + n, end, undefined, end); t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), groundMat(t)); m.position.x = x; m.renderOrder = o; scene.add(m); };
-  ground('g_out.webp', 124, 60, 0, -11); for (let i = 0; i < 3; i++) ground(`g${i}.webp`, 88 / 3, 18, (i - 1) * (88 / 3), -10);
-  const flat = staticMat(false), wind = staticMat(true), sh = shadeMat(), mat = unitMat(0), hot = unitMat(0.36);
+  ground('g_out.webp', 124, 60, 0, -11); for (let i = 0; i < 3; i++) ground(`g${i}.webp`, 88 / 3, 22, (i - 1) * (88 / 3), -10);
+  const flat = staticMat(false), wind = staticMat(true), sh = shadeMat(), mat = unitMat(0), hot = unitMat(0.36), dim = unitMat(0.12, 0.62);
   const solo = (k, x, z, s = 1, shadow = false) => { const g = new THREE.Group(), m = new THREE.Mesh(sgeo(k), flat); g.add(m); if (shadow) { const q = new THREE.Mesh(m.geometry, sh); q.renderOrder = -4; q.frustumCulled = false; g.add(q); } g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g); return g; };
   // Cây đá: chia khúc theo chiều dài sân, khúc nào ngoài màn hình thì khỏi vẽ
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   for (const [k, arr] of Object.entries(BIN.h.layout)) {
     if (!arr.length) continue; if (k === 'bridge') { solo(k, 0, 0).children[0].renderOrder = -6; continue; }
     const by = new Map(); arr.forEach((q) => { const c = Math.floor((q[0] + 60) / 13) + (q[1] > 0 ? 100 : 0); if (!by.has(c)) by.set(c, []); by.get(c).push(q); });
-    for (const L2 of by.values()) { const m = new THREE.InstancedMesh(sgeo(k), /tree|pine|tuft|bush/.test(k) ? wind : flat, L2.length); L2.forEach(([x, z, s, r], i) => m.setMatrixAt(i, M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(Y, r), new THREE.Vector3(s, s, s)))); m.computeBoundingSphere(); scene.add(m); }
+    for (const L2 of by.values()) { const m = new THREE.InstancedMesh(sgeo(k), /tree|pine|tuft|bush|reed/.test(k) ? wind : flat, L2.length); L2.forEach(([x, z, s, r], i) => m.setMatrixAt(i, M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(Y, r), new THREE.Vector3(s, s, s)))); m.computeBoundingSphere(); scene.add(m); }
   }
   const builds = [0, 1].flatMap((team) => [10, 21, 30.5].map((x, i) => { const X = (team ? 1 : -1) * x, t = team ? 'r' : 'b', m = solo((i < 2 ? 'tower_' : 'nexus_') + t, X, 0, i < 2 ? 1.12 : 1.1, true), r = solo('rubble', X, 0, i === 2 ? 1.6 : 1.1); r.visible = false; return { m, r, x: X }; }));
-  const fruit = [0, 1].map((q) => solo('fruit', q ? -0.3 : 0.3, q ? 4.9 : -4.9, 1.1, true));
+  const fruit = [0, 1].map((q) => solo('fruit', q ? -0.3 : 0.3, q ? 6.6 : -6.6, 1.1, true));
   const at = atlas(), low = new Batch(500, at, -5, false), fx = new Batch(1200, at, 40, true), top = new Batch(1000, at, 50, false); scene.add(low.mesh, fx.mesh, top.mesh);
-  const isHot = (u) => u.p.body.material === hot, X3 = new THREE.Vector3();
+  const X3 = new THREE.Vector3();
   S = { renderer, scene, cam, low, fx, top, builds, fruit, ready, dpr: 0, W: 0, H: 0, vw: 24, cx: 0, cz: 0, team: 0, zoom: 1,
     size(W, H, dpr) { this.W = W; this.H = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); this.dpr = dpr; const z = ZOOM[this.zoom], vh = Math.min(z * 1.32, Math.max(z, (z * 1.78) / (W / H))); top.k = (z / 11.8) ** 0.7; this.vw = (vh * W) / H; this.dist = vh / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = W / H; cam.updateProjectionMatrix(); },
     side(v) { this.team = v; for (const b of builds) b.m.rotation.y = (v ? Math.PI : 0) - YAW; }, // công trình luôn quay mặt về phía người chơi
     look(x, z, y = 0.6) {
-      this.cx = x = Math.max(-34, Math.min(34, x)); this.cz = z = Math.max(-3.5, Math.min(3.5, z)); const s = this.team ? -1 : 1, F = [s * SY, -s * CY], D = this.dist;
+      this.cx = x = Math.max(-34, Math.min(34, x)); this.cz = z = Math.max(-5, Math.min(5, z)); const s = this.team ? -1 : 1, F = [s * SY, -s * CY], D = this.dist;
       V.r = [s * CY, 0, s * SY]; V.u = [F[0] * SP, CP, F[1] * SP]; V.f = [F[0] * CP, -SP, F[1] * CP];
       cam.position.set(x - V.f[0] * D, y - V.f[1] * D, z - V.f[2] * D); cam.up.set(0, 1, 0); cam.lookAt(x, y, z);
     },
@@ -163,8 +163,8 @@ async function make() {
     unit(kind, team) {
       const g = new THREE.Group(), body = new THREE.Group(), p = {}; g.add(body);
       uparts(kind, team).forEach((q) => { const m = new THREE.Mesh(q.g, mat), s = new THREE.Mesh(q.g, sh); m.position.set(...q.at); m.renderOrder = 2; s.renderOrder = -4; s.frustumCulled = false; m.add(s); body.add(m); p[q.n] = m; });
-      g.scale.setScalar(kind === 'heo' || kind === 'meo' ? 1.16 : 1.12); scene.add(g);
-      const u = { g, body, p, kind, team, remove: () => scene.remove(g), flash: (on) => { if (isHot(u) !== on) for (const m of Object.values(p)) m.material = on ? hot : mat; } }; return u;
+      g.scale.setScalar(kind !== 'mel' && kind !== 'ran' ? 1.16 : 1.12); scene.add(g);
+      const u = { g, body, p, kind, team, remove: () => scene.remove(g), flash: (on, ghost) => { const w = on ? hot : ghost ? dim : mat; if (u.p.body.material !== w) for (const m of Object.values(p)) m.material = w; } }; return u;
     },
     draw(t) { time.value = t; renderer.render(scene, cam); },
   };

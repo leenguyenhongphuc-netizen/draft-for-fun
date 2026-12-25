@@ -32,7 +32,8 @@ export function whyNoBuy(items, i, gold) {
 }
 export const sellOf = (items, i) => { const lv = lvOf(items, i); return Math.round(ITEMS[i].cost.slice(0, lv).reduce((a, b) => a + b, 0) * SELL); };
 // Thứ tự gợi ý cho từng tướng: mỗi lần nhắc tên là lên thêm 1 bậc
-const PATH = { heo: 'tim giay giap tim giap kiem giay giap tim gay kiem gay kiem giay gay', meo: 'kiem giay gang kiem nanh gang kiem nanh gang giay ot nanh ot giay ot' };
+const PATH = { heo: 'tim giay giap tim giap kiem giay giap tim gay kiem gay kiem giay gay', tho: 'sach giay gay tim sach gay giay sach tim gay giay tim giap giap giap',
+  gau: 'tim giay giap tim sach giap giay tim giap sach rua giay rua sach rua', cao: 'gay giay sach gay sach gay giay tim sach tim ot giay ot tim ot', soc: 'kiem giay ot kiem nanh ot kiem giay nanh ot tim nanh tim giay tim', meo: 'kiem giay gang kiem nanh gang kiem nanh gang giay ot nanh ot giay ot' };
 export function suggest(hero, items) {
   const n = {}; for (const id of PATH[hero].split(' ')) { n[id] = (n[id] || 0) + 1; const i = ITEMS.findIndex((x) => x.id === id), lv = lvOf(items, i); if (lv >= n[id] || (!lv && items.length >= SLOTS)) continue; return i; }
   const up = items.find((x) => x[1] < 3); return up ? up[0] : -1;

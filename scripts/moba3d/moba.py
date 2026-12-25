@@ -163,7 +163,41 @@ elif k == 'ic':
         e=bpy.data.objects.new('e',None); C.objects.link(e)
         for o in set(bpy.data.objects)-n0-{e}: o.parent=e
         e.location=(x,y,z); e.scale=(k,)*3; e.rotation_euler=(0,rot,0)
-    if arg=='heo1': star(1.45,.3,(.1,.4,0),gold,.55); snout(0,0,1.25,-.1)
+    def carrot(x,z,k,rot,y=0):
+        a=(math.sin(rot),math.cos(rot)); cone(.42*k,.05*k,1.5*k,(x,y,z),mat('#ff8a3d',.35,coat=.6),v=28,rot=(0,rot+math.pi,0)); sph(.42*k,(x+a[0]*.72*k,y,z+a[1]*.72*k),mat('#ff8a3d',.35,coat=.6),sc=(1,1,.75))
+        for q in (-.5,0,.5): an=rot+q; cone(.17*k,.04*k,.8*k,(x+a[0]*.85*k+math.sin(an)*.42*k,y+.05,z+a[1]*.85*k+math.cos(an)*.42*k),mat('#4fb65c',.5),v=16,rot=(0,an,0))
+    def flame(x,z,k,y=0):
+        for r_,h,c,dy in ((.62,1.5,'#ff4a24',.1),(.45,1.15,'#ff9a2e',-.22),(.27,.75,'#ffe27a',-.46)): m=mat(c,.4,emit=.35); sph(r_*k,(x,y+dy*k,z-.3*k),m,sc=(1,.7,1)); cone(r_*.93*k,.02,h*k,(x+.03*k,y+dy*k,z+(h*.5-.18)*k),m,v=28)
+    def nut(x,z,k,rot=0,y=0):
+        n0=set(bpy.data.objects); sph(.8,(0,0,-.2),mat('#d58b45',.25,coat=1),sc=(1,.9,1.1)); cone(.2,.02,.4,(0,0,-1.1),mat('#a5642c',.4),rot=(math.pi,0,0)); sph(.92,(0,0,.3),mat('#7a4a28',.8),sc=(1,.95,.55)); cyl(.1,.4,(0,0,.9),mat('#7a4a28',.8),.03); sph(.16,(-.32,-.68,-.1),wht,sc=(.8,.4,1.4))
+        e=bpy.data.objects.new('e',None); C.objects.link(e)
+        for o in set(bpy.data.objects)-n0-{e}: o.parent=e
+        e.location=(x,y,z); e.scale=(k,)*3; e.rotation_euler=(0,rot,0)
+    if arg=='tho1': carrot(.12,.1,1.05,.75); [cube((.7,.1,.13),(-.9,0,.55+i*.36),wht,.05) and None for i in range(0)]
+    elif arg=='tho2':
+        m=mat('#ff6fa3',.12,coat=1); [sph(.62,(s*.44,0,.35),m,sc=(1,.7,1)) for s in (-1,1)]; [sph(.86-.1*i,(0,0,.05-.17*i),m,sc=(1.02,.72,.8)) for i in range(7)]
+        cube((.3,.3,.95),(0,-.62,.12),wht,.08); cube((.95,.26,.3),(0,-.62,.12),wht,.08)
+    elif arg=='tho3':
+        carrot(-.78,.0,.62,0); carrot(.78,.0,.62,0); carrot(0,.12,.8,0,-.25); sph(1.35,(0,-.1,-1.1),mat('#8a5a3a',.9),sc=(1,.6,.5)); star(.26,.08,(-1.05,-.5,1.05),gold,.2); star(.2,.08,(1.15,-.5,1.0),gold,.2)
+    elif arg=='gau1':
+        c=mat('#e8873a',.35,coat=.6); sph(.98,(0,0,-.25),c,sc=(1,.8,.92)); cyl(.7,.28,(0,0,.62),mat('#c96a28',.4),.08); hm=mat('#ffc93d',.15,coat=1); sph(.66,(0,0,.78),hm,sc=(1,1,.32)); [cone(.17-.03*i,.05,.7-.15*i,(x,-.72,.32),hm,rot=(math.pi,0,0)) or sph(.13,(x,-.74,-.02+.08*i),hm) for i,x in enumerate((-.3,.18))]; cube((.9,.1,.42),(0,-.8,-.5),wht,.05)
+    elif arg=='gau2':
+        sph(1.15,(0,.1,0),mat('#ffc93d',.3,coat=.7),sc=(1,.3,1.08)); sph(.98,(0,-.05,0),mat('#a86f45',.6),sc=(1,.35,1.05)); [sph(.3,(s*.72,.05,.95),mat('#a86f45',.6),sc=(1,.6,1)) for s in (-1,1)]; sph(.42,(0,-.38,-.2),mat('#f0cfa0',.6),sc=(1.1,.5,.8)); sph(.15,(0,-.62,-.05),D,sc=(1.2,.6,.8)); [sph(.1,(s*.36,-.42,.28),D) for s in (-1,1)]
+    elif arg=='gau3':
+        pw=mat('#a86f45',.6); pp=mat('#f0cfa0',.5); sph(.72,(0,0,.1),pw,sc=(1.1,.5,.9)); sph(.4,(0,-.32,.05),pp,sc=(1.1,.4,.8))
+        for i in range(4): an=.62+i*.63; x,z=math.cos(an)*1.02,.15+math.sin(an)*.98; sph(.29,(x,0,z),pw,sc=(1,.5,1)); sph(.16,(x,-.16,z),pp,sc=(1,.4,1))
+        for i in range(7): an=math.pi+.2+i*.457; cone(.13,.0,.75,(math.cos(an)*1.12,.1,-.3+math.sin(an)*.85),mat('#ff9d3f',.4,emit=.4),v=12,rot=(0,math.pi/2-an,0))
+    elif arg=='cao1': flame(.12,-.1,1.15)
+    elif arg=='cao2':
+        tor(1.0,.16,(0,0,-.55),mat('#ff6a2e',.3,emit=.4)).scale=(1,.45,1); [flame(x,z,k,y) for x,z,k,y in ((-1.0,-.2,.5,0),(1.0,-.2,.5,0),(-.5,.02,.62,.4),(.5,.02,.62,.4),(0,-.4,.62,-.5))]
+    elif arg=='cao3':
+        r_=blob if 'blob' in globals() else None; sph(.68,(-.42,-.1,-.5),mat('#7a4636',.7)); [sph(.17,(-.42+x,-.68,-.5+z),mat('#ffb02e',.3,emit=.8),sc=(1,.4,1)) for x,z in ((-.2,.15),(.22,-.1),(.05,.36))]
+        for i,(k,c) in enumerate(((.78,'#ff4a24'),(.6,'#ff9a2e'),(.4,'#ffe27a'))): cone(k,.03,2.3-.45*i,(.25-.06*i,.25-.12*i,.3-.1*i),mat(c,.4,emit=.4),v=28,rot=(0,.68,0))
+    elif arg=='soc1': nut(.3,0,1.0,.9); [cube((.8-.1*abs(i),.1,.13),(-1.05,0,i*.45),wht,.05) for i in (-1,0,1)]
+    elif arg=='soc2':
+        m=mat('#6b5bb8',.5,coat=.4); sph(.98,(0,0,-.05),m,sc=(1,.6,1.05)); cone(.62,.03,1.0,(.1,0,.85),m,rot=(0,.25,0)); sph(.62,(0,-.42,-.12),mat('#2b1b4a',.6),sc=(1.05,.5,.95)); [sph(.13,(s*.26,-.74,-.05),mat('#ffe27a',.3,emit=1.4),sc=(1,.4,1.4)) for s in (-1,1)]; [sph(r_,(x,.1,z),mat('#b9a6ff',.6)) for x,z,r_ in ((-1.05,-.75,.3),(1.05,-.8,.34),(0,-1.1,.36))]
+    elif arg=='soc3': nut(0,.1,.95,.0,-.2); [cone(.13,.0,.8,(-1.1+i*.55,.3,1.0+.14*(i%2)),mat('#ffd34d',.4,emit=.4),v=12) for i in range(5)]; star(.34,.1,(.95,-.6,-.75),gold,.2); star(.28,.1,(-.95,-.6,-.6),gold,.2)
+    elif arg=='heo1': star(1.45,.3,(.1,.4,0),gold,.55); snout(0,0,1.25,-.1)
     elif arg=='heo2':
         o=sph(1.2,(0,0,.12),mat('#a5714a',.45,coat=.6),sc=(1,.35,1.05)); o=sph(.98,(0,-.18,.14),mat('#c98f5c',.45,coat=.6),sc=(1,.3,1.05)); snout(0,.15,.8,-.5)
         for x,z in ((-1,-.9),(1.05,-.8),(.1,-1.25)): sph(.24,(x,0,z),mat('#a5714a',.4,coat=.6))

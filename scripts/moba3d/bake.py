@@ -37,6 +37,8 @@ def m_mush():
     sph(.12,(0,0,1.04),mat('#ffffff',.7),sc=(1,1,.5),seg=8)
 def m_tuft():
     for i in range(5): an=i*1.256; cone(.06,.0,.5+.12*(i%2),(math.cos(an)*.12,math.sin(an)*.12,.22),mat(('#66bb55','#7fcf62')[i%2],.9),v=4,rot=(-math.sin(an)*.35,math.cos(an)*.35,0))
+def m_reed():                                      # cỏ cao trong bụi nấp
+    for i in range(9): an=i*.7; q=.1+.24*(i%3)/2; h=1.15+.2*(i%3); cone(.13,.0,h,(math.cos(an)*q,math.sin(an)*q,h*.46),mat(('#8fcf4a','#6fb63f','#b4de62')[i%3],.9),v=4,rot=(-math.sin(an)*.26,math.cos(an)*.26,an))
 def m_lamp(t):
     a,b,c,d=TEAM[t]; cyl(.42,.3,(0,0,.15),mat('#b9adc4',.8),.06,v=8); cone(.2,.14,1.5,(0,0,1.0),mat('#cfc4d6',.8),v=8); cyl(.3,.14,(0,0,1.75),mat('#ffd06a',.4),.03,v=8)
     for i in range(4): an=i*math.pi/2+.78; cone(.05,.05,.6,(math.cos(an)*.24,math.sin(an)*.24,2.1),mat('#ffd06a',.4),v=5)
@@ -52,24 +54,25 @@ def m_rubble():
 def m_fruit():
     for x,y in ((-.3,0),(.32,.08)): sph(.36,(x,y,.4),mat('#ff3f62',.3),seg=16)
     curve([(-.3,0,.7),(-.18,0,1.0),(0,0,1.2)],.04,mat('#5b9a4b',.7)); curve([(.32,.08,.7),(.2,.04,1.0),(0,0,1.2)],.04,mat('#5b9a4b',.7)); sph(.3,(.24,0,1.22),mat('#5cc56a',.7),sc=(1.3,.6,.3),seg=12)
-STATIC = {'treeA':lambda:m_tree(('#2f8f5b','#3aa066','#279060','#4bb170')),'treeB':lambda:m_tree(('#4c9f45','#5fb350','#73c25b','#499a48'),2),'treeP':lambda:m_tree(('#f27fab','#ff9cc2','#e96c9d','#ffb2cf'),4),'pine':m_pine,'rock0':lambda:m_rock(0),'rock1':lambda:m_rock(1),'bush':m_bush,'mush':m_mush,'tuft':m_tuft,
+STATIC = {'treeA':lambda:m_tree(('#2f8f5b','#3aa066','#279060','#4bb170')),'treeB':lambda:m_tree(('#4c9f45','#5fb350','#73c25b','#499a48'),2),'treeP':lambda:m_tree(('#f27fab','#ff9cc2','#e96c9d','#ffb2cf'),4),'pine':m_pine,'rock0':lambda:m_rock(0),'rock1':lambda:m_rock(1),'bush':m_bush,'mush':m_mush,'tuft':m_tuft,'reed':m_reed,
   'lamp_b':lambda:m_lamp('b'),'lamp_r':lambda:m_lamp('r'),'bridge':m_bridge,'rubble':m_rubble,'fruit':m_fruit,'tower_b':lambda:tower('b'),'tower_r':lambda:tower('r'),'nexus_b':lambda:nexus('b'),'nexus_r':lambda:nexus('r')}
 
 # ---------- Vị trí (toạ độ game: x dọc đường, z ngang) ----------
 def river(z): return .9*math.sin(z*.42)
+BUSH = [(x,z) for x in (-17.5,-7,7,17.5) for z in (-6.9,6.9)]   # giống BUSHES trong public/game/moba.js
 def layout():
     R = random.Random(23); L = {k: [] for k in STATIC}; put = lambda k,x,z,s: L[k].append([round(x,2),round(z,2),round(s,2),round(R.uniform(0,6.28),2)])
     for side in (-1,1):
         x=-47
         while x<47:                                   # vách đá và bụi sát mép sân
-            z=side*R.uniform(7.5,8.5)
+            z=side*R.uniform(9.7,10.6)
             if abs(x-river(z))>2.7:
                 k=R.random(); s=R.uniform(.85,1.2)
                 if k<.42: put(R.choice(('rock0','rock1')),x,z+side*.2,s)
                 elif k<.88: put('bush',x,z-side*.2,s*1.1)
                 else: put('mush',x,z-side*.3,s*1.1)
             x+=R.uniform(1.25,1.9)
-        for row,(a,b,step) in enumerate(((10.3,11.4,2.3),(12.6,14.2,2.4),(15.4,17.6,2.7),(19,21.5,3.1),(23,25.5,3.6))):
+        for row,(a,b,step) in enumerate(((12.4,13.4,2.3),(14.6,16.2,2.4),(17.4,19.4,2.7),(20.6,23,3.1),(24.2,26.5,3.6))):
             x=-53+R.random()
             while x<53:
                 z=side*R.uniform(a,b)
@@ -77,14 +80,17 @@ def layout():
                 x+=step*R.uniform(.75,1.25)
     for e in (-1,1):                                  # rừng sau lưng hai căn cứ
         for i in range(34): x=e*R.uniform(43.5,55); z=R.uniform(-10,10); put(R.choice(('treeA','treeB','pine','treeP')),x,z,R.uniform(1,1.4))
-        for i in range(9): put('rock0' if i%2 else 'bush',e*R.uniform(41.6,42.6),-7+i*1.75,R.uniform(1,1.3))
-    for i in range(420):
-        x=R.uniform(-40,40); z=R.choice((-1,1))*R.uniform(2.9,7.2)
+        for i in range(9): put('rock0' if i%2 else 'bush',e*R.uniform(41.6,42.6),-9+i*2.25,R.uniform(1,1.3))
+    for i in range(520):
+        x=R.uniform(-40,40); z=R.choice((-1,1))*R.uniform(2.9,9.3)
         if abs(x-river(z))<2.4 or abs(x)>24.5: continue
         put('tuft',x,z,R.uniform(.6,1.15))
     for t,s in (('b',-1),('r',1)):
         for x in (6,14,18,25): 
             for z in (-3.35,3.35): put('lamp_'+t,s*x,z,.92)
+    for bx,bz in BUSH:                                # mỗi bụi: cỏ mọc kín một khoảng bầu dục
+        for i in range(30):
+            a=i*2.4; q=math.sqrt((i+.5)/30); put('reed',bx+math.cos(a)*q*2.2,bz+math.sin(a)*q*1.3,R.uniform(.85,1.15))
     L['bridge']=[[0,0,1,0]]; return L
 
 if what == 'map':
@@ -130,10 +136,11 @@ if what == 'map':
             tor(rr-.1,.1,(s*cx,0,.17),mat(a,.45,emit=.25))
         cyl(1.7,.1,(s*36.2,0,.17),mat(bb,.35,emit=.5),.04,v=40); tor(1.75,.12,(s*36.2,0,.2),mat('#ffd06a',.35))
         for x in (10,21): cyl(1.95,.1,(s*x,0,.09),mat('#b7abc0',.85),.03,v=40); tor(1.85,.08,(s*x,0,.15),mat(a,.45,emit=.25))
-    for i in range(330):
-        x=R.uniform(-44,44); y=R.choice((-1,1))*R.uniform(2.7,7.4)
+    for i in range(420):
+        x=R.uniform(-44,44); y=R.choice((-1,1))*R.uniform(2.7,9.5)
         if abs(x-river(-y))<2.2 or abs(x)>25.3: continue
         flower(x,y,R.choice(('#ff8fb6','#ffffff','#ffd84d','#b79bff')),R.uniform(.7,1.1))
+    for bx,bz in BUSH: cyl(1,.02,(bx,-bz,.02),mat('#3f7f3a',.95),0,v=40).scale=(2.5,1.6,1)
     # cây đá: chỉ đổ bóng, không hiện hình (trong game là 3D thật)
     for k,arr in L.items():
         if not arr or k in ('tuft',): continue
@@ -146,7 +153,7 @@ if what == 'map':
                 q.visible_camera=False
                 q.matrix_world=M@(Matrix.LocRotScale(o.location if n<len(arr)-1 else o.location,o.rotation_euler,o.scale))
     c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.clip_end=200; c.sensor_fit='HORIZONTAL'; o=bpy.data.objects.new('c',c); C.objects.link(o); S.camera=o; o.location=(0,0,60)
-    W,H,rx=(88,18,6144) if MODE=='strip' else (124,60,2048)
+    W,H,rx=(88,22,6144) if MODE=='strip' else (124,60,2048)
     c.ortho_scale=W; S.render.resolution_x=rx; S.render.resolution_y=round(rx*H/W)
     S.render.image_settings.file_format='PNG'; S.render.image_settings.color_mode='RGB'; S.render.filepath=out; bpy.ops.render.render(write_still=True)
 else:
@@ -214,7 +221,7 @@ else:
     MD=_t=open(os.path.join(HERE,'../../public/ui/moba-models.js')).read(); MD=json.loads(MD[MD.index('export default')+14:].strip().rstrip(';'))
     for k,sp in MD.items():
         if only and k not in only.split(','): continue
-        clear(); world('#ffffff',1); objs=[]; fine=k in ('heo','meo')
+        clear(); world('#ffffff',1); objs=[]; fine=k not in ('mel','ran')
         for part in sp['parts']:
             flags=[]; cols=[]; ob=[]
             for p in part['p']:
