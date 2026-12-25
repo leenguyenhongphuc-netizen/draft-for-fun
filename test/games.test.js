@@ -1300,3 +1300,16 @@ test('đổi quà: 1 người treo 2 món cùng tên cũng không bóc trúng qu
   }
   const { r } = dqRoom(2); r.start(); r.nextTurn(); r.beginPick(); r.pickRandom(false); r.show(); assert.match(r.action(0, { a: 'redo' }), /Không còn món/); assert.equal(r.dq.phase, 'show'); r.destroy();
 });
+test('moba: đứng yên tự đánh địch trong tầm, tin ra đòn có số thứ tự riêng, đã vung tay thì chạy đi vẫn ra đòn', async () => {
+  const { Match, HEROES } = await import('../public/game/moba.js');
+  for (const k of ['heo', 'meo']) {
+    const M = new Match([k, 'heo'], [false, false]); M.waveAt = 999; const [a, b] = M.heroes; a.x = -6; a.z = 0; b.x = -6 + HEROES[k].range + 0.5; b.z = 0; const seen = new Set(); let atk = 0;
+    for (let i = 0; i < 120; i++) { M.step(); for (const e of M.fx) if (e.at === M.t) { assert.ok(!seen.has(e.id), 'trùng số'); seen.add(e.id); if (e.k === 'atk' && e.h === 0) { atk++; assert.equal(e.to, b.id); } } }
+    assert.ok(atk >= 3 && b.hp < b.max, k);
+    const C = new Match([k, 'heo'], [false, false]); C.waveAt = 999; const [c, d] = C.heroes; c.x = -6; c.z = 0; d.x = -6 + HEROES[k].range; d.z = 0; C.step(); assert.ok(c.wind); c.inp.mx = -1; for (let i = 0; i < 25; i++) C.step(); assert.ok(d.hp < d.max, 'mất đòn ' + k);
+  }
+});
+test('moba: đứng yên giữ nút đánh thì tự chạy tới địch ở gần, không giữ thì đứng yên', async () => {
+  const { Match } = await import('../public/game/moba.js');
+  for (const hold of [0, 1]) { const M = new Match(['heo', 'meo'], [false, false]); M.waveAt = 999; const [a, b] = M.heroes; a.x = -6; a.z = 0; b.x = -1; b.z = 0; a.inp.atk = hold; for (let i = 0; i < 60; i++) M.step(); if (hold) assert.ok(b.hp < b.max); else assert.equal(a.x, -6); }
+});

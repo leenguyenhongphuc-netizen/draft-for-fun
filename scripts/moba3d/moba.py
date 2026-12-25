@@ -1,4 +1,5 @@
 # Hình 3D cho Đấu Trường Pum: python moba.py <map|tower:b|tower:r|nexus:b|nexus:r|rubble|fruit|ic:tên|hero:id> <out.png> <scale%> <samples>
+# Sân, trụ, cây trong trận nay dựng bằng bake.py; tệp này còn dùng cho ảnh chân dung và biểu tượng chiêu.
 import json, os
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../noel3d/noel.py')).read()
 exec(src[:src.index("BOX = [")].replace("what != 'room'", "what != 'map'"))

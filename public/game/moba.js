@@ -46,6 +46,11 @@ export function stepMove(p, mx, mz, speed, dt, solids) {
   return p;
 }
 
+/** Đánh thường: chọn mục tiêu nào trước (tướng → lính sắp chết → lính gần → trụ). d: khoảng cách tới mép mục tiêu. Máy khách dùng chung để đoán trước */
+export const CHASE = 4.5; // đứng yên giữ nút đánh thì tự chạy tới mục tiêu trong khoảng này
+export const aimScore = (o, R, atk, last) => o.d + (o.hero ? -3 : o.b ? 2 : 0) + (o.id === last ? -1.2 : 0) + (!o.hero && !o.b && o.hp < atk * 0.9 ? -1.5 : 0) + (o.d > R ? 4 : 0);
+export const atkGap = (D, lv) => 1 / (D.as * (1 + 0.03 * (lv - 1)));
+
 /** Trận đấu thuần tính toán (không đụng tới mạng, màn hình) nên kiểm thử được */
 export class Match {
   constructor(picks, bots = [false, false], rnd = Math.random) {
@@ -85,8 +90,8 @@ export class Match {
     if (u.sh > 0) { const q = Math.min(u.sh, d); u.sh -= q; d -= q; }
     u.hp -= d;
     if (u.D) { u.hitT = 0; u.recall = 0; if (src && src.D) { u.dmgBy = src.id; u.dmgT = 0; src.hitHero = 1.6; } }
-    if (src && src.D) this.emit('n', { x: u.x, z: u.z, v: Math.round(dmg * (100 / (100 + this.armorOf(u)))), by: src.team, s: kind === 's' ? 1 : 0 });
-    else if (u.D) this.emit('n', { x: u.x, z: u.z, v: Math.round(d), by: 1 - u.team, s: 0 });
+    if (src && src.D) this.emit('n', { u: u.id, x: u.x, z: u.z, v: Math.round(dmg * (100 / (100 + this.armorOf(u)))), by: src.team, s: kind === 's' ? 1 : 0 });
+    else if (u.D) this.emit('n', { u: u.id, x: u.x, z: u.z, v: Math.round(d), by: 1 - u.team, s: 0 });
     if (u.hp <= 0) this.die(u, src);
     return d;
   }
@@ -144,9 +149,8 @@ export class Match {
     return null;
   }
   target(h) { // đánh thường: ưu tiên mục tiêu đang đánh, rồi tướng, lính sắp chết, lính gần, trụ
-    const R = h.D.range, L = this.foes(h.team).map((u) => ({ u, d: hyp(u.x - h.x, u.z - h.z) - u.r })).filter((o) => o.d < R + 1.6);
-    if (!L.length) return null;
-    const score = (o) => o.d + (o.u.D ? -3 : o.u.b ? 2 : 0) + (o.u.id === h.tgt ? -1.2 : 0) + (!o.u.D && !o.u.b && o.u.hp < this.atkOf(h) * 0.9 ? -1.5 : 0) + (o.d > R ? 4 : 0);
+    const R = h.D.range, A = this.atkOf(h), L = this.foes(h.team).map((u) => ({ u, id: u.id, hero: !!u.D, b: u.b, hp: u.hp, d: hyp(u.x - h.x, u.z - h.z) - u.r })).filter((o) => o.d < R + CHASE);
+    if (!L.length) return null; const score = (o) => aimScore(o, R, A, h.tgt);
     return L.sort((a, b) => score(a) - score(b))[0];
   }
 
@@ -188,7 +192,7 @@ export class Match {
       if (D.ram) for (const u of this.foes(h.team)) {
         if (u.b || D.hit.has(u.id) || hyp(u.x - h.x, u.z - h.z) > u.r + 1) continue;
         D.hit.add(u.id); this.hurt(u, D.dmg, h, 's'); this.stun(u, u.D ? 0.75 : 0.5);
-        if (u.D) { u.push = { vx: D.vx * 0.5, vz: D.vz * 0.5, t: 0.22 }; D.t = 0; this.emit('ram', { x: u.x, z: u.z }); }
+        if (u.D) { u.push = { vx: D.vx * 0.5, vz: D.vz * 0.5, t: 0.22 }; D.t = 0; this.emit('ram', { x: u.x, z: u.z, ax: D.vx / 17, az: D.vz / 17 }); }
       }
       if (D.t <= 0) h.dash = null;
       return;
@@ -201,16 +205,14 @@ export class Match {
       if (moving || I.atk) h.recall = 0;
       else { h.recall -= dt; if (h.recall <= 0) { h.recall = 0; h.x = (h.team ? 1 : -1) * FOUNT; h.z = 0; this.emit('spawn', { h: h.team }); } return; }
     }
-    if (h.wind) { // vung tay rồi mới ra đòn; đang vung mà chạy thì huỷ
-      if (moving && !I.atk) h.wind = null;
-      else { h.wind.t -= dt; if (h.wind.t <= 0) { const u = this.byId(h.wind.id); h.wind = null; if (u) this.strike(h, u); } }
-    }
+    if (h.wind) { h.wind.t -= dt; if (h.wind.t <= 0) { const u = this.byId(h.wind.id); h.wind = null; if (u) this.strike(h, u); } } // đã vung tay là ra đòn, không bị mất đòn
     let mx = I.mx, mz = I.mz;
-    if (I.atk && !h.wind) {
+    const auto = !h.bot && !I.atk && !moving; // đứng yên thì tự đánh mục tiêu trong tầm (không tự đánh công trình, không tự gây sự dưới trụ địch)
+    if ((I.atk || auto) && !h.wind) {
       const T = this.target(h);
-      if (T) {
+      if (T && !(auto && (T.d > h.D.range || T.u.b || (T.u.D && this.builds.some((b) => b.team !== h.team && b.hp > 0 && b.tower >= 0 && hyp(b.x - h.x, b.z - h.z) < TW.range + 1))))) {
         h.tgt = T.u.id;
-        if (T.d <= h.D.range) { if (h.acd <= 0) { h.a = Math.atan2(T.u.z - h.z, T.u.x - h.x); h.acd = 1 / (h.D.as * (1 + 0.03 * (h.lv - 1))); h.wind = { t: 0.16, id: T.u.id }; h.swing = 0.34; } }
+        if (T.d <= h.D.range) { if (h.acd <= 0) { h.a = Math.atan2(T.u.z - h.z, T.u.x - h.x); h.acd = atkGap(h.D, h.lv); h.wind = { t: 0.16, id: T.u.id }; h.swing = 0.34; this.emit('atk', { h: h.team, to: T.u.id, x: T.u.x, z: T.u.z }); } }
         else if (!moving) { const l = hyp(T.u.x - h.x, T.u.z - h.z); mx = (T.u.x - h.x) / l; mz = (T.u.z - h.z) / l; }
       }
     }
@@ -219,7 +221,7 @@ export class Match {
   }
   strike(h, u) {
     const dmg = this.atkOf(h) + h.buff; h.buff = 0;
-    if (h.D.range < 3) { if (hyp(u.x - h.x, u.z - h.z) - u.r < h.D.range + 0.8) { this.hurt(u, dmg, h); this.emit('hit', { x: u.x, z: u.z }); } } else this.shots.push({ id: this.n++, k: 'ball', team: h.team, x: h.x, z: h.z, to: u.id, sp: 15, src: h, dmg });
+    if (h.D.range < 3) { if (hyp(u.x - h.x, u.z - h.z) - u.r < h.D.range + 0.8) { this.hurt(u, dmg, h); this.emit('hit', { x: u.x, z: u.z, w: 1, fx: h.x, fz: h.z }); } } else this.shots.push({ id: this.n++, k: 'ball', team: h.team, x: h.x, z: h.z, to: u.id, sp: 15, src: h, dmg });
   }
   stepMinions(dt) {
     const L = this.minions;
@@ -264,7 +266,7 @@ export class Match {
       if (s.to) {
         const u = this.byId(s.to); if (!u) return false;
         const dx = u.x - s.x, dz = u.z - s.z, d = hyp(dx, dz), st = s.sp * dt;
-        if (d <= st + 0.35) { this.hurt(u, s.dmg, s.src); this.emit('hit', { x: u.x, z: u.z }); return false; }
+        if (d <= st + 0.35) { this.hurt(u, s.dmg, s.src); this.emit('hit', { x: u.x, z: u.z, w: { ball: 2, orb: 3 }[s.k] || 0, fx: s.x, fz: s.z }); return false; }
         s.x += (dx / d) * st; s.z += (dz / d) * st; return true;
       }
       s.t -= dt; s.x += s.vx * dt; s.z += s.vz * dt;
