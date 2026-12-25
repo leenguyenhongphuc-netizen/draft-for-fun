@@ -129,7 +129,7 @@ function openBig(s, gift, by) {
 function startReveal(ev, s, ctx, still = false) {
   closeReveal();
   const by = E(s, ev.by), gift = E(s, ev.gift), me = ctx.playerId();
-  const mine = by.owner === me, given = gift.owner === me;
+  const mine = by.owner === me, given = gift.owner === me, shared = s.dq.entries.filter((e) => e.owner === me).length > 1; // chung máy: gọi tên từng người, không gọi “bạn”
   reveal = document.createElement('div');
   reveal.className = 'dq-rev'; reveal.dataset.gift = ev.gift;
   reveal.innerHTML = `<div class="dq-who"><span class="av">${avaHTML(by.avatar, '')}</span><b>${esc(by.name)}</b> mở hộp số ${ev.box + 1}</div>
@@ -142,7 +142,7 @@ function startReveal(ev, s, ctx, still = false) {
   const finish = () => {
     R.classList.add('done');
     from.innerHTML = `<small>Quà của</small><span class="av">${avaHTML(gift.avatar, '')}</span><b>${esc(gift.name)}</b>`;
-    q('.dq-note').textContent = [ev.hint ? `“${ev.hint}”` : '', mine ? 'Món này là của bạn rồi! 🎉' : given ? `Quà của bạn về tay ${by.name} nè 💝` : `${by.name} nhận món này 🎉`].filter(Boolean).join('\n');
+    q('.dq-note').textContent = [ev.hint ? `“${ev.hint}”` : '', mine && !shared ? 'Món này là của bạn rồi! 🎉' : given && !shared ? `Quà của bạn về tay ${by.name} nè 💝` : `${by.name} nhận món này 🎉`, ev.swap ? `🔄 Đổi với ${E(s, ev.swap).name}` : ''].filter(Boolean).join('\n');
   };
   if (still) { R.classList.add('open', 'clear'); q('.dq-pola').classList.remove('off'); finish(); return; } // vừa tải lại trang: hiện thẳng kết quả
   ctx.sfx.whoosh();
@@ -165,7 +165,8 @@ function renderNext(s, ctx) {
   const k = 'show' + d.turn; if (box.dataset.k === k) return;
   box.dataset.k = k; box.innerHTML = '';
   const end = d.turn + 1 >= d.total, cur = E(s, d.cur);
-  if (ctx.isHost() || cur.owner === ctx.playerId()) box.appendChild(btn('big mint', end ? '🎄 Xem tổng kết' : 'Người tiếp theo ▶', () => { ctx.sfx.pop(); ctx.socket.emit('act', { a: 'next' }); }));
+  if (ctx.isHost() || cur.owner === ctx.playerId()) { box.appendChild(btn('big mint', end ? '🎄 Xem tổng kết' : 'Người tiếp theo ▶', () => { ctx.sfx.pop(); ctx.socket.emit('act', { a: 'next' }); }));
+    if (!cur.bot) box.appendChild(btn('soft', '🔄 Trúng quà mình? Bóc lại', () => { if (confirm(`Trả món này lại và để ${cur.name} bóc món khác?`)) { ctx.sfx.pop(); ctx.socket.emit('act', { a: 'redo' }); } })); }
   else box.innerHTML = `<small>${end ? 'Sắp xem tổng kết' : 'Sắp tới người tiếp theo'}…</small>`;
 }
 
@@ -333,6 +334,7 @@ export function onEvent(ev, ctx) {
   if (ev.what === 'open' && last) startReveal(ev, last, ctx);
   if (ev.what === 'img') ctx.rerender();
   if (ev.what === 'hang') ctx.sfx.pop();
+  if (ev.what === 'redo' && last) { ctx.sfx.whoosh(); ctx.toast(`🔄 ${E(last, ev.by).name} trả quà lên cây, bóc lại nha`); }
   if (ev.what === 'no' && pend && pend.id === ev.id) { clearInterval(pend.t); mineThumb.delete(pend.id); pend = null; ctx.rerender(); }
   if (ev.what === 'end') { ctx.sfx.fanfare(); ctx.confetti(); }
 }

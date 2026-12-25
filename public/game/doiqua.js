@@ -7,7 +7,7 @@ import { BaseRoom, shuffle } from './base.js';
 export const MAX_GIFTS = 24;
 export const PER_PERSON = 10;          // 1 máy treo được tối đa 10 món (bé nhỏ, ông bà không có máy)
 const MAX_IMG = 180000;
-const T = { shuffle: 4200, spin: 3600, open: 9500, show: 25000 };
+const T = { shuffle: 4200, spin: 3600, open: 9500, show: 60000 };
 const BOT_GIFTS = ['🧸', '🧣', '🎧', '📚', '🍫', '🕯️', '🧦', '☕', '🌵', '🎮'];
 const clean = (s, n) => String(s ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const okImg = (s) => typeof s === 'string' && s.length <= MAX_IMG && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
@@ -19,6 +19,10 @@ export function pairUp(n) {
   do shuffle(a); while (a.some((x, i) => x === i));
   return a;
 }
+
+/** Quà của chính người này: cùng một món, hoặc treo 2 món cùng tên (hay gặp khi chung máy) */
+const sameName = (a, b) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+const isOwn = (a, b) => a.id === b.id || sameName(a, b);
 
 const fresh = () => ({ phase: 'hang', entries: [], order: [], pair: {}, boxes: [], turn: -1, aim: -1, until: 0 });
 
@@ -74,7 +78,9 @@ export class DoiQuaRoom extends BaseRoom {
     return super.start();
   }
   begin() {
-    const d = this.dq, ids = d.entries.map((e) => e.id), pr = pairUp(ids.length);
+    const d = this.dq, E = d.entries, ids = E.map((e) => e.id); let pr = pairUp(ids.length);
+    for (let k = 0; k < 800 && pr.some((x, i) => isOwn(E[i], E[x])); k++) pr = pairUp(ids.length); // tránh cả quà cùng tên nếu ghép được
+    d.no = {};
     d.pair = Object.fromEntries(ids.map((id, i) => [id, ids[pr[i]]]));
     d.order = shuffle([...ids]);
     d.boxes = ids.map(() => null);
@@ -111,11 +117,32 @@ export class DoiQuaRoom extends BaseRoom {
     this.dq.aim = box; this.hooks.emitState(this);
     this.setTimer('step', 1500, () => this.open(box));
   }
-  open(box) {
+  open(box, swap) {
     const d = this.dq, me = this.cur(), gift = d.entries.find((e) => e.id === d.pair[me.id]);
     d.boxes[box] = { by: me.id, gift: gift.id }; d.aim = box;
-    this.hooks.emitEvent(this, { kind: 'dq', what: 'open', box, by: me.id, gift: gift.id, v: gift.v, img: gift.img || '', emoji: gift.emoji || '', hint: gift.hint || '' });
+    this.hooks.emitEvent(this, { kind: 'dq', what: 'open', box, by: me.id, gift: gift.id, v: gift.v, img: gift.img || '', emoji: gift.emoji || '', hint: gift.hint || '', ...(swap ? { swap } : {}) });
     this.to('open', T.open, () => this.show());
+  }
+  /** 🔄 Trả món vừa mở và bóc món khác. Chia lại kín các món CHƯA mở; hết món thì đổi với một người đã mở */
+  redo() {
+    const d = this.dq, me = this.cur(), old = d.pair[me.id], by = (id) => d.entries.find((e) => e.id === id), no = (d.no ||= {});
+    const ok = (who, gift) => who !== gift && !(no[who] || []).includes(gift);
+    const nice = (who, gift) => ok(who, gift) && !isOwn(by(who), by(gift));
+    (no[me.id] ||= []).push(old);
+    const rest = d.order.slice(d.turn), gifts = rest.map((id) => d.pair[id]);
+    for (const good of [nice, ok]) for (let k = 0; k < 400; k++) {
+      shuffle(gifts);
+      if (!rest.every((id, i) => good(id, gifts[i]))) continue;
+      rest.forEach((id, i) => { d.pair[id] = gifts[i]; });
+      d.boxes[d.aim] = null; d.aim = -1;
+      this.hooks.emitEvent(this, { kind: 'dq', what: 'redo', by: me.id });
+      this.beginPick(); return null;
+    }
+    const done = shuffle(d.order.slice(0, d.turn)), y = done.find((id) => nice(me.id, d.pair[id]) && nice(id, old)) || done.find((id) => ok(me.id, d.pair[id]) && ok(id, old));
+    if (!y) { no[me.id].pop(); return 'Không còn món nào khác để đổi rồi 🥲'; }
+    const box = d.boxes.find((b) => b && b.by === y);
+    d.pair[me.id] = d.pair[y]; d.pair[y] = old; if (box) box.gift = old;
+    this.open(d.aim, y); return null;
   }
   show() { this.to('show', T.show, () => this.nextTurn()); }
   resume() {                                                 // chủ phòng tải lại trang giữa chừng
@@ -155,6 +182,9 @@ export class DoiQuaRoom extends BaseRoom {
       case 'next':
         if (d.phase !== 'show' || !(host || mine())) return null;
         this.nextTurn(); return null;
+      case 'redo':
+        if (d.phase !== 'show' || !(host || mine())) return null;
+        return this.redo();
       case 'img': {                                          // máy vào sau xin lại ảnh món ĐÃ mở
         const b = d.boxes.find((x) => x && x.gift === p.id), e = b && d.entries.find((x) => x.id === p.id);
         if (e && !(d.phase === 'open' && b === d.boxes[d.aim])) this.hooks.emitEvent(this, { kind: 'dq', what: 'img', gift: e.id, v: e.v, img: e.img || '', emoji: e.emoji || '', hint: e.hint || '' });

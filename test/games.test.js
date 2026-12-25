@@ -1275,3 +1275,28 @@ test('đổi quà: mỗi máy treo được 10 món, món thứ 11 bị từ ch�
   assert.match(hang(11), /tối đa 10/); assert.equal(r.dq.entries.length, 10); assert.ok(events.some((e) => e.what === 'no' && e.id === 'h11'));
   assert.equal(r.start(), null); assert.equal(r.dq.boxes.length, 10); r.destroy();
 });
+test('đổi quà: bóc lại không bao giờ ra quà mình hay món vừa trả, cuối cùng vẫn đủ mỗi món 1 người', () => {
+  let swaps = 0, picks = 0;
+  for (const n of [3, 4, 5, 10]) for (let k = 0; k < 120; k++) {
+    const { r, events } = dqRoom(n); r.start(); r.nextTurn();
+    for (let t = 0; t < n; t++) {
+      r.beginPick(); r.pickRandom(false); r.show(); const c = r.cur().id;
+      for (let z = 0; z < 2 && Math.random() < 0.6; z++) {
+        const old = r.dq.pair[c], err = r.action(0, { a: 'redo' }); if (err) break;
+        if (r.dq.phase === 'pick') { picks++; assert.equal(r.free().length, n - t); r.pickRandom(false); } else { swaps++; assert.ok(events.at(-1).swap); }
+        assert.notEqual(r.dq.pair[c], old); assert.notEqual(r.dq.pair[c], c); r.show();
+      }
+      if (t < n - 1) r.nextTurn();
+    }
+    r.dq.boxes.forEach((b) => { assert.notEqual(b.by, b.gift); assert.equal(r.dq.pair[b.by], b.gift); });
+    assert.equal(new Set(r.dq.boxes.map((b) => b.gift)).size, n); assert.equal(new Set(r.dq.boxes.map((b) => b.by)).size, n); r.destroy();
+  }
+  assert.ok(swaps > 20 && picks > 100, swaps + ' ' + picks);
+});
+test('đổi quà: 1 người treo 2 món cùng tên cũng không bóc trúng quà mình; 2 người thì báo rõ là hết món đổi', () => {
+  for (let k = 0; k < 60; k++) {
+    const { r } = dqRoom(4); r.action(0, { a: 'hang', id: 'x', v: 1, name: ' n0 ', img: IMG }); r.start();
+    assert.ok(!['g0', 'x'].includes(r.dq.pair.g0)); assert.ok(!['g0', 'x'].includes(r.dq.pair.x)); r.destroy();
+  }
+  const { r } = dqRoom(2); r.start(); r.nextTurn(); r.beginPick(); r.pickRandom(false); r.show(); assert.match(r.action(0, { a: 'redo' }), /Không còn món/); assert.equal(r.dq.phase, 'show'); r.destroy();
+});
