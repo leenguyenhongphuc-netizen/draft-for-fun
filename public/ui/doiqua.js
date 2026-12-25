@@ -2,17 +2,11 @@
 import { avaHTML } from '../ava.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const COLORS = [['#ff7a8a', '#ffe08a'], ['#ffd166', '#ff6f91'], ['#7cc8ff', '#fff3b0'], ['#c9a2ff', '#ffe08a'], ['#ff9f68', '#fff'], ['#8ee0b5', '#ff7a8a'], ['#ffb3cf', '#a86bd6']];
-/** Hộp quà có mặt cười */
-const boxSvg = (i, open = false) => {
-  const [a, b] = COLORS[i % COLORS.length], L = 'stroke="#6b3b52" stroke-width="3" stroke-linejoin="round"';
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="42" width="72" height="50" rx="10" fill="${a}" ${L}/><rect x="43" y="42" width="14" height="50" fill="${b}"/>
-  <g class="lid"${open ? ' transform="translate(6 -20) rotate(14 50 34)"' : ''}><rect x="8" y="28" width="84" height="20" rx="7" fill="${a}" ${L}/><rect x="42" y="29.500" width="16" height="17" fill="${b}"/><path d="M50 28C36 4 14 12 24 24c5 6 18 5 26 4 8 1 21 2 26-4C86 12 64 4 50 28Z" fill="${b}" ${L}/></g>
-  <g fill="#5a2f45"><circle cx="31" cy="66" r="4"/><circle cx="69" cy="66" r="4"/></g><path d="M44 73q6 6 12 0" fill="none" stroke="#5a2f45" stroke-width="3" stroke-linecap="round"/><g fill="#fff" opacity=".5"><circle cx="24" cy="75" r="4"/><circle cx="76" cy="75" r="4"/></g></svg>`;
-};
-const TREE = `<svg class="dq-tree" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="200" cy="484" rx="180" ry="15" fill="#fff" opacity=".75"/><rect x="174" y="440" width="52" height="46" rx="8" fill="#9a6440"/>
-  ${[[438, 196, 250], [330, 162, 160], [218, 124, 78], [124, 82, 14]].map(([y, w, top], i) => `<path d="M200 ${top}Q${200 + w * 0.45} ${(y + top) / 2 + 14} ${200 + w} ${y - 6}q-${w / 8} 20-${w / 4} 4q-${w / 8} 20-${w / 4} 4q-${w / 8} 20-${w / 4} 4q-${w / 8} 16-${w / 4} 0q-${w / 8} 16-${w / 4} 0q-${w / 8} 14-${w / 4}-4q-${w / 8} 12-${w / 4}-4q-${w / 8} 10-${w / 4}-4Q${200 - w * 0.45} ${(y + top) / 2 + 14} 200 ${top}Z" fill="${['#2f8f62', '#379f6d', '#42ae79', '#52bd87'][i]}"/>`).join('')}
-  <g fill="none" stroke="#ffe9a8" stroke-width="3" stroke-dasharray="1 15" stroke-linecap="round" opacity=".95"><path d="M132 120q74 34 144-4"/><path d="M96 214q110 44 210-4"/><path d="M62 324q140 50 276-4"/><path d="M34 426q170 44 332-4"/></g></svg><span class="dq-star">⭐</span>`;
+// Hình 3D dựng sẵn (Blender) xuất ra ảnh: nhìn khối thật mà máy chỉ phải vẽ ảnh
+const IMG = '/img/noel/', N = 6;
+const boxImg = (i, part = '') => `<img class="bx${part}" alt="" draggable="false" src="${IMG}box${i % N}${part}.webp">`;
+const TW = [[50, 25], [40, 38], [61, 41], [34, 55], [52, 52], [68, 58], [27, 70], [46, 69], [75, 73], [58, 78]];
+const TREE = `<div class="dq-tree"><img alt="" draggable="false" src="${IMG}tree.webp">${TW.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${(i * 0.43) % 2.6}s"></i>`).join('')}</div>`;
 
 let ui = null, reveal = null, sheet = null, big = null, timers = [];
 let pend = null;            // ảnh vừa treo, đang chờ chủ phòng nhận
@@ -35,19 +29,25 @@ const waitingOf = (s) => s.seats.filter((p) => p && !p.isBot && !s.dq.entries.so
 const btn = (cls, text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = text; b.onclick = fn; return b; };
 const picHTML = (p) => (p && p.img ? `<img alt="" src="${p.img}">` : `<span class="dq-emo">${esc((p && p.emoji) || '🎁')}</span>`);
 
-/** Xếp hộp thành các tầng: trên ít dưới nhiều. Trả về [x%, y%] */
+/** Xếp hộp thành các tầng theo dáng cây (đẹp nhất với 8–10 món). Trả về vị trí % và cỡ hộp */
+const ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [1, 3], 5: [2, 3], 6: [1, 2, 3], 7: [1, 3, 3], 8: [1, 3, 4], 9: [1, 2, 3, 3], 10: [1, 2, 3, 4], 11: [1, 3, 3, 4], 12: [1, 3, 4, 4], 13: [1, 2, 3, 3, 4], 14: [1, 2, 3, 4, 4], 15: [1, 2, 3, 4, 5], 16: [1, 2, 4, 4, 5], 17: [1, 3, 4, 4, 5], 18: [1, 3, 4, 5, 5], 19: [1, 3, 4, 5, 6], 20: [1, 2, 3, 4, 5, 5], 21: [1, 2, 3, 4, 5, 6], 22: [1, 3, 3, 4, 5, 6], 23: [1, 3, 4, 4, 5, 6], 24: [1, 3, 4, 5, 5, 6] };
+const YS = { 1: [58], 2: [44, 72], 3: [35, 56, 78], 4: [29, 45.5, 62.5, 80], 5: [26, 39, 52, 66, 81], 6: [24, 35, 46.5, 58, 70, 82] };
 function spots(n) {
-  const rows = []; let left = n;
-  for (let i = 1; left > 0; i++) { const k = Math.min(i, left); rows.push(k); left -= k; }
-  // tầng cuối lẻ: san cho cân
-  rows.sort((a, b) => a - b);
-  const out = [];
+  const rows = ROWS[n] || [], ys = YS[rows.length] || [], out = [], half = (y) => (y - 5) * 0.56;
+  let size = 22;
+  rows.forEach((k, r) => { if (k > 1) size = Math.min(size, (half(ys[r]) * 2 * 1.12) / k); });
   rows.forEach((k, r) => {
-    const y = rows.length === 1 ? 60 : 25 + (r * 58) / (rows.length - 1);
-    const span = Math.min(82, 14 + (y - 8) * 0.86);
-    for (let i = 0; i < k; i++) out.push([50 + (k === 1 ? 0 : (i / (k - 1) - 0.5) * span * (k === 2 ? 0.66 : 0.9)), y + (k > 2 ? Math.abs(i - (k - 1) / 2) * -0.7 : 0)]);
+    const step = Math.min(size * 1.5, k > 1 ? (half(ys[r]) * 2 * 1.06 - size) / (k - 1) : 0);
+    for (let i = 0; i < k; i++) { const c = i - (k - 1) / 2; out.push([50 + c * step, ys[r] - Math.abs(c) * 1.1]); }
   });
-  return { out, size: Math.min(24, 76 / Math.max(2.6, rows[rows.length - 1])), high: 70 / Math.max(2.6, rows.length) };
+  return { out, size, high: rows.length > 1 ? (ys[1] - ys[0]) * 0.75 : 30 };
+}
+/** Hàng mặt người chơi: ai treo rồi, ai đang chụp, ai mở rồi, ai đang tới lượt */
+function strip(s) {
+  const d = s.dq, one = (p, cls, mark) => `<span class="${cls}"><span class="av">${avaHTML(p.avatar, p.acc || '')}</span><b>${esc(p.name)}</b>${mark ? `<i>${mark}</i>` : ''}</span>`;
+  if (d.phase === 'hang') return [...waitingOf(s).map((p) => one(p, 'wait' + (p.connected === false ? ' off' : ''), '📷')), ...d.entries.map((e) => one(e, 'ok', '✓'))].join('');
+  const got = new Set(d.boxes.filter(Boolean).map((b) => b.by));
+  return d.entries.map((e) => one(e, e.id === d.cur && d.phase !== 'spin' ? 'cur' : got.has(e.id) ? 'got' : '', got.has(e.id) ? '🎁' : '')).join('');
 }
 
 // ---------- Ảnh ----------
@@ -78,7 +78,7 @@ function openSheet(s, ctx, entry, extra) {
   sheet.className = 'sheet dq-sheet';
   sheet.innerHTML = `<div class="sheet-card"><button type="button" class="btn soft x" aria-label="Đóng">✕</button>
     <div class="sheet-head"><b>${entry ? '📷 Chụp lại quà' : extra ? '➕ Treo hộ một người' : '📷 Món quà của bạn'}</b></div>
-    <div class="dq-shot"><span>Chụp gói quà đã gói kín hay món quà bên trong đều được.<br>Không ai thấy ảnh cho tới lúc mở hộp.</span></div>
+    <div class="dq-shot"><span>${boxImg(4)}<br>Chụp gói quà đã gói kín hay món quà bên trong đều được.<br>Không ai thấy ảnh cho tới lúc mở hộp.</span></div>
     <div class="dq-src"><label class="btn mint">📷 Chụp ảnh<input type="file" accept="image/*" capture="environment"></label><label class="btn soft">🖼️ Chọn ảnh có sẵn<input type="file" accept="image/*"></label></div>
     <label class="dq-f">Quà này của ai?<input class="nm" maxlength="16" placeholder="Tên người tặng" autocomplete="off"></label>
     <label class="dq-f">Lời nhắn khi mở (không bắt buộc)<input class="ht" maxlength="60" placeholder="Ví dụ: Chúc bạn mùa đông thật ấm" autocomplete="off"></label>
@@ -132,10 +132,10 @@ function startReveal(ev, s, ctx, still = false) {
   reveal = document.createElement('div');
   reveal.className = 'dq-rev'; reveal.dataset.gift = ev.gift;
   reveal.innerHTML = `<div class="dq-who"><span class="av">${avaHTML(by.avatar, '')}</span><b>${esc(by.name)}</b> mở hộp số ${ev.box + 1}</div>
-    <div class="dq-stage"><div class="dq-rays"></div><div class="dq-hero">${boxSvg(ev.box)}</div><div class="dq-cnt"></div>
-    <div class="dq-pola off">${picHTML(ev)}</div></div>
+    <div class="dq-stage"><div class="dq-rays"></div><div class="dq-pola off">${picHTML(ev)}</div><div class="dq-hero">${boxImg(ev.box, '_body')}${boxImg(ev.box, '_lid')}</div><div class="dq-cnt"></div></div>
     <div class="dq-from">&nbsp;</div><div class="dq-note"></div><div class="dq-next"></div>`;
   document.body.appendChild(reveal);
+  if (still) reveal.classList.add('still');
   const R = reveal, q = (x) => R.querySelector(x), cnt = q('.dq-cnt'), from = q('.dq-from');
   const count = (t) => { cnt.textContent = t; cnt.classList.remove('hit'); void cnt.offsetWidth; cnt.classList.add('hit'); };
   const finish = () => {
@@ -147,14 +147,14 @@ function startReveal(ev, s, ctx, still = false) {
   ctx.sfx.whoosh();
   [3, 2, 1].forEach((n, i) => later(700 + i * 1000, () => { count(n); ctx.sfx.gong(); R.style.setProperty('--sh', 1 + i * 0.9); }));
   later(3700, () => {
-    cnt.textContent = ''; R.classList.add('open'); q('.dq-hero').innerHTML = boxSvg(ev.box, true); q('.dq-pola').classList.remove('off');
+    cnt.textContent = ''; R.classList.add('open'); q('.dq-pola').classList.remove('off');
     ctx.sfx.bigCombo(); ctx.fx.burstAt({ x: innerWidth / 2, y: innerHeight * 0.45 }, ['✨', '⭐', '🎀'], 12);
   });
   later(5200, () => { R.classList.add('clear'); });
   later(6300, () => { from.textContent = 'Món quà này là của…'; ctx.sfx.diceShake(); });
   later(8100, () => {
     finish();
-    ctx.sfx.win(); if (mine || given) ctx.confetti(); else ctx.fx.burstAt({ x: innerWidth / 2, y: innerHeight * 0.4 }, ['🎉', '🎁', '⭐'], 12);
+    ctx.sfx.win(); const p = q('.dq-stage').getBoundingClientRect(); ctx.fx.burstAt({ x: p.left + p.width / 2, y: p.top + p.height * 0.35 }, ['🎉', '🎁', '⭐', '💖'], mine || given ? 20 : 10);
   });
 }
 function renderNext(s, ctx) {
@@ -177,7 +177,7 @@ function build(board) {
 export function render(s, prev, ctx) {
   const board = ctx.$('#board'), d = s.dq;
   if (!d) return;
-  board.className = 'dicebet doiqua';
+  board.className = 'dicebet doiqua' + (d.phase === 'end' ? ' fin' : '');
   if (!ui || !board.contains(ui.wrap)) ui = build(board);
   const was = last && last.dq; last = s;
   if (d.phase === 'hang' && was && was.phase !== 'hang') { pics.clear(); asked.clear(); }
@@ -206,20 +206,18 @@ export function render(s, prev, ctx) {
   if (!hang && sheet) { sheet.remove(); sheet = null; }
   if (d.phase === 'shuffle' && (!was || was.phase !== 'shuffle')) { ctx.sfx.train(); ctx.bigText('🎁 Xáo quà!', true); }
 
-  // Dòng trên cùng
-  if (hang) {
-    const w = waitingOf(s);
-    ui.top.innerHTML = `<b>${d.entries.length ? `🎁 ${d.entries.length} món quà trên cây` : 'Cây thông đang chờ quà'}</b><span>${w.length ? 'Chưa treo: ' + w.map((p) => esc(p.name)).join(', ') : 'Mọi người trong phòng đã treo đủ'}</span>`;
-  } else if (end) ui.top.innerHTML = '<b>🎄 Ai tặng ai</b><span>Chạm vào ảnh để xem lớn</span>';
-  else {
-    const left = d.total - d.boxes.filter(Boolean).length;
-    ui.top.innerHTML = `<b>${d.phase === 'shuffle' ? 'Đang xáo các hộp quà…' : `Lượt ${d.turn + 1}/${d.total}`}</b><span>Còn ${left} hộp chưa mở</span>`;
-  }
+  // Tiêu đề + hàng người chơi
+  const left = d.total - d.boxes.filter(Boolean).length, w = hang ? waitingOf(s) : [];
+  const title = hang ? (d.entries.length ? (w.length ? `Đã treo ${d.entries.length} món, chờ thêm ${w.length} người` : `Đủ rồi! ${d.entries.length} món quà đang chờ mở`) : 'Mỗi người treo 1 món quà lên cây nha')
+    : end ? 'Quà đã về tay cả nhà' : d.phase === 'shuffle' ? 'Đang xáo các hộp quà…' : d.phase === 'spin' ? 'Ai sẽ mở tiếp theo?' : `Lượt ${d.turn + 1}/${d.total}, còn ${left} hộp`;
+  const pn = d.entries.length + w.length;
+  const top = `<b class="tt">${title}</b>${end ? '' : `<div class="dq-ppl${pn > 12 ? ' tiny' : pn > 9 && innerWidth < 410 ? ' two' : pn > 7 ? ' slim' : ''}" style="--n:${Math.ceil(pn / 2)}">${strip(s)}</div>`}`;
+  if (ui.top.dataset.k !== top) { ui.top.dataset.k = top; ui.top.innerHTML = top; }
 
   // Tổng kết
   ui.wrap.classList.toggle('hidden', end); ui.end.classList.toggle('hidden', !end);
   if (end) {
-    ui.end.innerHTML = '';
+    ui.end.innerHTML = ''; ui.end.classList.toggle('four', d.boxes.length > (innerHeight < 740 ? 6 : 9));
     d.boxes.forEach((b) => {
       if (!b) return;
       const c = document.createElement('button'); c.type = 'button';
@@ -242,7 +240,7 @@ export function render(s, prev, ctx) {
       const key = opened ? 'o' + bx.gift + pics.has(bx.gift) : hang ? 'h' + e.id + e.name : 'b' + i;
       if (el.dataset.k !== key) {
         el.dataset.k = key;
-        el.innerHTML = opened ? `<span class="ph">${picHTML(pics.get(bx.gift))}</span><em></em>` : `${boxSvg(i)}<em></em>`;
+        el.innerHTML = opened ? `<span class="ph">${picHTML(pics.get(bx.gift))}</span><em></em>` : `${boxImg(i)}<em></em>`;
         el.querySelector('em').textContent = opened ? E(s, bx.by).name : hang ? e.name : i + 1;
       }
       el.setAttribute('aria-label', opened ? 'Hộp đã mở' : hang ? 'Quà của ' + e.name : 'Hộp số ' + (i + 1));

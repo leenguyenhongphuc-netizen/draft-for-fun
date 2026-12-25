@@ -304,7 +304,8 @@ function renderMeChip() {
 function renderEvent() {
   const b = $('#eventBan'); if (!b) return;
   b.classList.toggle('hidden', !isXmas());
-  b.innerHTML = `<span class="ev-ic">🎅</span><span><b>Đổi Quà Noel cùng cả nhà</b><small>Chụp quà, treo lên cây thông rồi mở hộp bất ngờ</small></span><i>›</i>`;
+  b.innerHTML = `<span class="ev-ic"><img alt="" src="/img/noel/box0.webp"></span><span><b>Đổi Quà Noel</b><small>Chụp quà, treo lên cây thông rồi cùng mở hộp bất ngờ</small></span><i>›</i>`;
+  b.classList.add('noel');
   b.onclick = () => openGame('doiqua');
 }
 function renderRecent() {
@@ -1729,7 +1730,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261225-0940';
+const APP_VERSION = '20261225-1000';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
