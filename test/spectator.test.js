@@ -10,6 +10,7 @@ import { PokerRoom } from '../public/game/poker.js';
 import { CaroRoom } from '../public/game/caro.js';
 import { ChessRoom } from '../public/game/chess.js';
 import { XiangqiRoom } from '../public/game/xiangqi.js';
+import { MobaRoom } from '../public/game/moba.js';
 import { SnakeRoom } from '../public/game/snake.js';
 import { FoldRoom } from '../public/game/fold.js';
 import { BauCuaRoom, TaiXiuRoom } from '../public/game/dicebet.js';
@@ -27,7 +28,7 @@ import { CaSauRoom } from '../public/game/casau.js';
 import { DoiQuaRoom } from '../public/game/doiqua.js';
 
 const hooks = { emitState() {}, emitEvent() {}, getCoins: () => 1000, addCoins() {} };
-const ALL = { Room, XiDachRoom, BaiCaoRoom, CaNguaRoom, TyPhuRoom, LoToRoom, PokerRoom, CaroRoom, ChessRoom, XiangqiRoom, SnakeRoom, FoldRoom, BauCuaRoom, TaiXiuRoom, SpinRoom, DuoiHinhRoom, DuaThuRoom, NoiTuRoom, HippoRoom, OanQuanRoom, DominoRoom, TrieuPhuRoom, BidaRoom, KeoCoRoom, CaSauRoom, DoiQuaRoom };
+const ALL = { Room, XiDachRoom, BaiCaoRoom, CaNguaRoom, TyPhuRoom, LoToRoom, PokerRoom, CaroRoom, ChessRoom, XiangqiRoom, SnakeRoom, FoldRoom, BauCuaRoom, TaiXiuRoom, SpinRoom, DuoiHinhRoom, DuaThuRoom, NoiTuRoom, HippoRoom, OanQuanRoom, DominoRoom, TrieuPhuRoom, BidaRoom, KeoCoRoom, CaSauRoom, DoiQuaRoom, MobaRoom };
 
 test('người xem (không có ghế) lấy được góc nhìn ở mọi game, trước và sau khi bắt đầu', () => {
   for (const [name, C] of Object.entries(ALL)) {

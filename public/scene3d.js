@@ -1093,6 +1093,7 @@ export function createScene(canvas) {
   function frame() {
     requestAnimationFrame(frame);
     frameNo++;
+    if (document.body.classList.contains('moba-on')) return; // ⚔️ Đấu Trường tự vẽ, nhường hết sức máy cho nó
     if (!active) { if (onFrame && frameNo % 6 === 0) onFrame(); return; } // cảnh 2D vẫn cần cập nhật đồng hồ đếm
     // Điện thoại: 30 khung/giây khi chơi, 20 khung/giây ở sảnh cho nhẹ máy, dễ vuốt
     if (MOBILE && frameNo % (mode === 'lobby' ? 3 : 2)) return;

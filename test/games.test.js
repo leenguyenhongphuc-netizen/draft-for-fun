@@ -1223,3 +1223,44 @@ test('đổi quà: chủ phòng tải lại trang vẫn còn ảnh; người v�
   assert.equal(r2.action(0, { a: 'help' }), null); assert.equal(r2.dq.phase, 'open');
   r2.destroy();
 });
+
+// ---------- ⚔️ Đấu Trường Pum ----------
+import { Match, MobaRoom, HEROES, skRank, stepMove, DT, needXp } from '../public/game/moba.js';
+const mbRun = (m, sec) => { for (let t = 0; t < sec; t += DT) m.step(); };
+test('đấu trường: phải phá trụ ngoài rồi trụ trong rồi mới tới nhà chính', () => {
+  const m = new Match(['heo', 'meo']); const [t0, t1, nx] = m.builds.filter((b) => b.team === 1);
+  assert.equal(m.hurt(nx, 1e5, null), 0); assert.equal(m.hurt(t1, 1e5, null), 0); assert.equal(m.over, -1);
+  m.hurt(t0, 1e5, null); assert.ok(t0.hp <= 0); assert.equal(m.hurt(nx, 1e5, null), 0);
+  m.hurt(t1, 1e5, null); m.hurt(nx, 1e5, null); assert.equal(m.over, 0);
+});
+test('đấu trường: chiêu khoá theo cấp, có hồi chiêu, không dùng được khi choáng hay đã gục', () => {
+  const m = new Match(['heo', 'meo']), h = m.heroes[0];
+  assert.equal(skRank(0, 1), 1); assert.equal(skRank(1, 1), 0); assert.equal(skRank(2, 3), 0); assert.equal(skRank(2, 4), 1);
+  assert.equal(m.cast(h, 1, {}), 'lock'); assert.equal(m.cast(h, 0, { x: 1, z: 0 }), null); h.dash = null; assert.equal(m.cast(h, 0, { x: 1, z: 0 }), 'cd');
+  h.cd = [0, 0, 0]; h.stun = 1; assert.equal(m.cast(h, 0, { x: 1, z: 0 }), 'busy'); h.stun = 0; h.dead = 3; assert.equal(m.cast(h, 0, { x: 1, z: 0 }), 'busy');
+  m.heroes[1].x = 0; m.addXp(m.heroes[1], needXp(1) + 1); assert.equal(m.heroes[1].lv, 2);
+});
+test('đấu trường: húc trúng thì mất máu, choáng, bị đẩy; cá trúng thì chậm', () => {
+  const m = new Match(['heo', 'meo'], [false, false], () => 0.5), [a, b] = m.heroes; m.waveAt = 1e9;
+  a.x = 0; b.x = 3; m.cast(a, 0, { x: 1, z: 0 }); mbRun(m, 0.4); assert.ok(b.hp < b.max); assert.ok(b.stun > 0); assert.ok(b.x > 3.5);
+  mbRun(m, 2); const hp = a.hp; a.x = 0; b.x = 6; a.z = b.z = 0; m.cast(b, 0, { x: a.x - b.x, z: 0 }); mbRun(m, 0.5); assert.ok(a.hp < hp); assert.ok(a.slow > 0);
+});
+test('đấu trường: đứng dưới trụ một mình bị bắn, đánh trụ không có lính rất yếu, chết rồi hồi sinh ở nhà', () => {
+  const m = new Match(['heo', 'meo']), h = m.heroes[0], t = m.builds.find((b) => b.team === 1 && b.tower === 0); m.waveAt = 1e9; h.x = 7.5; h.inp.atk = 1;
+  mbRun(m, 3); assert.ok(h.hp < h.max - 100); assert.ok(t.hp > t.max - 60); mbRun(m, 12); assert.ok(h.d >= 1); h.inp.atk = 0; mbRun(m, 8); assert.equal(h.dead, 0); assert.ok(h.x < -33);
+});
+test('đấu trường: bot đấu bot mọi cặp tướng luôn có người thắng, không ra khỏi sân, hình trận gọn', () => {
+  for (const p of [['heo', 'meo'], ['meo', 'heo'], ['meo', 'meo'], ['heo', 'heo']]) {
+    const m = new Match(p, [true, true]); let big = 0;
+    while (m.over < 0 && m.t < 1500) { m.step(); m.heroes.forEach((h) => assert.ok(Math.abs(h.x) <= 37.01 && Math.abs(h.z) <= 6.21 && Number.isFinite(h.hp), JSON.stringify([h.x, h.z, h.hp]))); if (Math.round(m.t * 30) % 90 === 0) big = Math.max(big, JSON.stringify(m.snap()).length); }
+    assert.ok(m.over >= 0, p.join()); assert.ok(big < 6000, 'hình trận ' + big);
+  }
+});
+test('đấu trường: phòng 1 người có bot, thao tác đường nhanh, chiêu gửi lặp chỉ tính 1 lần, đầu hàng', () => {
+  const sent = []; const r = new MobaRoom({ code: 'MOBA', name: 'x', theme: 'candy', isPublic: true, hooks: { emitState() {}, emitEvent() {}, getCoins: () => 0, addCoins() {}, fast: (_, s, n) => sent.push([s, n]) } });
+  r.join({ id: 'p0', name: 'A', avatar: '🐱' }); assert.equal(r.start(), null); assert.equal(r.playerCount(), 2); r.action(0, { a: 'hero', h: 'meo' }); r.action(0, { a: 'ready' }); assert.equal(r.g.phase, 'fight');
+  const h = r.match.heroes[0]; assert.equal(h.hero, 'meo'); assert.equal(h.bot, false); assert.equal(r.match.heroes[1].bot, true);
+  r.onFast(0, { q: 5, m: [9, 0], a: 0, c: [[1, 0, 1, 0]] }); assert.equal(h.inp.mx, 1); assert.ok(h.cd[0] > 0); h.cd[0] = 0; r.onFast(0, { q: 4, m: [0, 0], a: 0, c: [[1, 0, 1, 0]] }); assert.equal(h.inp.mx, 1); assert.equal(h.cd[0], 0);
+  r.onFast(0, { q: 6, m: ['x', null], c: [null, 5].filter(Array.isArray) }); assert.equal(h.inp.mx, 0);
+  assert.ok(!JSON.stringify(r.serialize()).includes('minions')); r.action(0, { a: 'quit' }); assert.equal(r.g.phase, 'done'); assert.equal(r.g.win, 1); assert.ok(sent.length); r.destroy(); assert.ok(HEROES.heo && stepMove);
+});

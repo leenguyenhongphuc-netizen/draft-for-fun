@@ -1,0 +1,184 @@
+# Hình 3D cho Đấu Trường Pum: python moba.py <map|tower:b|tower:r|nexus:b|nexus:r|rubble|fruit|ic:tên|hero:id> <out.png> <scale%> <samples>
+import json, os
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../noel3d/noel.py')).read()
+exec(src[:src.index("BOX = [")].replace("what != 'room'", "what != 'map'"))
+PIT = math.radians(52)
+def ortho(cx, cy, size, res, d=60):
+    c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = size; c.sensor_fit = 'HORIZONTAL'; c.clip_end = 300
+    o = bpy.data.objects.new('c', c); C.objects.link(o); S.camera = o
+    # tâm khung là điểm (cx, cy) đo trên mặt phẳng ảnh
+    up = Vector((0, math.sin(PIT), math.cos(PIT))); o.location = Vector((cx, 0, 0)) + up*cy + Vector((0, -math.cos(PIT), math.sin(PIT)))*d
+    o.rotation_euler = (math.pi/2-PIT, 0, 0); S.render.resolution_x, S.render.resolution_y = res
+def sun(rot, e, col, ang=.12):
+    l = bpy.data.lights.new('s', 'SUN'); l.energy = e; l.color = lin(col)[:3]; l.angle = ang; o = bpy.data.objects.new('s', l); C.objects.link(o); o.rotation_euler = rot
+TEAM = {'b': ('#3f8cff', '#8fd0ff', '#dff1ff', '#2a5fd0'), 'r': ('#ff5a6e', '#ffa9b4', '#ffe6e6', '#cf3148')}
+def cone(r1, r2, h, loc, m, v=40, rot=(0,0,0)):
+    P.primitive_cone_add(radius1=r1, radius2=r2, depth=h, location=loc, vertices=v, rotation=rot); o = bpy.context.object; o.data.materials.append(m); o.data.shade_smooth()
+    b = o.modifiers.new('b','BEVEL'); b.width = .06; b.segments = 3; b.limit_method='ANGLE'; return o
+def crystal(r, h, loc, m):
+    P.primitive_cone_add(radius1=r, radius2=0, depth=h*.62, location=(loc[0],loc[1],loc[2]+h*.31), vertices=6); a = bpy.context.object; a.data.materials.append(m)
+    P.primitive_cone_add(radius1=r, radius2=0, depth=h*.38, location=(loc[0],loc[1],loc[2]-h*.19), vertices=6, rotation=(math.pi,0,0)); b = bpy.context.object; b.data.materials.append(m); b.rotation_euler=(math.pi,0,0)
+    for o in (a,b): q=o.modifiers.new('b','BEVEL'); q.width=.05; q.segments=2
+def heart(k, loc, m):
+    for s in (-1,1): o = sph(.5*k, (loc[0]+s*.3*k, loc[1], loc[2]+.22*k), m, sc=(.95,.55,1.15)); o.rotation_euler = (0, s*-.62, 0)
+def cat_ear(x, y, z, k, m, m2):
+    for s in (-1,1): cone(.42*k, .04, .8*k, (x+s*.62*k, y, z), m, v=24, rot=(0, s*.28, 0)); cone(.24*k, .02, .5*k, (x+s*.62*k, y-.2*k, z-.03), m2, v=24, rot=(0, s*.28, 0))
+def eyes(x, y, z, k):
+    D = mat('#4a2740', .15, coat=1)
+    for s in (-1,1): sph(.13*k,(x+s*.4*k,y,z),D,sc=(1,.5,1.25)); sph(.045*k,(x+s*.4*k-.04*k,y-.07*k,z+.06*k),mat('#ffffff',.3,emit=1.5)); sph(.12*k,(x+s*.68*k,y+.04*k,z-.2*k),mat('#ff9db4',.7),sc=(1.2,.3,.7))
+    curve([(x-.12*k,y-.03*k,z-.13*k),(x,y-.045*k,z-.21*k),(x+.12*k,y-.03*k,z-.13*k)], .032*k, D)
+def tower(t):
+    a, b, c, d = TEAM[t]; stone = mat('#f3e6d8', .75); st2 = mat('#dfcdbd', .8)
+    cyl(1.35,.35,(0,0,.17),st2,.12); cyl(1.12,.4,(0,0,.5),stone,.12)
+    cone(.92,.72,2.0,(0,0,1.6),stone)
+    for i in range(16): an=2*math.pi*i/8+(i//8)*.39; r=.9-(i//8)*.09; cube((.34,.12,.2),(math.cos(an)*r,math.sin(an)*r,1.05+(i//8)*.75),st2,.05,rot=(0,0,an+math.pi/2))
+    tor(.8,.13,(0,0,2.15),mat(a,.4,coat=.5)); cyl(1.08,.42,(0,0,2.75),stone,.1)
+    for i in range(8): an=2*math.pi*i/8; cube((.42,.26,.42),(math.cos(an)*.98,math.sin(an)*.98,3.12),stone,.07,rot=(0,0,an+math.pi/2))
+    sph(.78,(0,0,3.35),mat(a,.35,coat=.6),sc=(1,1,.95)); cat_ear(0,-.05,4.05,.85,mat(a,.4,coat=.4),mat(c,.6)); eyes(0,-.74,3.4,.9)
+    for s in (-1,1): cube((.5,.06,.95),(s*.0+.0,-.86,1.5),mat(d,.8),.04) if s>0 else None
+    heart(.42,(0,-.93,1.55),mat('#fff3d6',.5))
+def nexus(t):
+    a, b, c, d = TEAM[t]; stone = mat('#f3e6d8', .75); st2 = mat('#dfcdbd', .8); gold = mat('#ffcf4d',.25,metal=.7)
+    cyl(2.5,.4,(0,0,.2),st2,.14); cyl(2.05,.45,(0,0,.6),stone,.14); tor(2.05,.12,(0,0,.82),gold)
+    for i in range(6): an=2*math.pi*i/6+.52; x,y=math.cos(an)*1.9,math.sin(an)*1.9; cone(.26,.18,1.3,(x,y,1.3),stone); sph(.25,(x,y,2.1),mat(b,.2,emit=.9))
+    crystal(1.05,3.1,(0,0,2.25),mat(a,.12,coat=1,emit=.35)); 
+    for i in range(3): an=2*math.pi*i/3+.9; crystal(.34,.95,(math.cos(an)*1.25,math.sin(an)*1.25,1.7+.2*i),mat(b,.12,coat=1,emit=.4))
+    eyes(0,-.98,2.55,1.0); cone(.42,.55,.36,(0,-.0,4.35),gold,v=5)
+def tree(x, y, k, c):
+    cyl(.22*k,1.1*k,(x,y,.5*k),mat('#9a6844',.85),.03)
+    for q,(dx,dy,dz,r) in enumerate(((0,0,1.75,.95),(-.6,.1,1.4,.68),(.6,.05,1.45,.7),(.1,-.45,1.35,.68),(0,.1,2.4,.6))): sph(r*k,(x+dx*k,y+dy*k,dz*k),mat(c[q%len(c)],.85,sheen=.4),seg=24)
+def pine(x, y, k, c):
+    cyl(.2*k,.9*k,(x,y,.4*k),mat('#9a6844',.85),.03)
+    for q in range(3): cone((1.0-.24*q)*k,.08*k,1.15*k,(x,y,(1.15+.62*q)*k),mat(c[q%len(c)],.85,sheen=.3),v=20)
+def bush(x, y, k, c):
+    for dx,dy,r in ((0,0,.62),(-.55,.05,.46),(.55,-.02,.48),(.1,-.32,.42)): sph(r*k,(x+dx*k,y+dy*k,r*k*.72),mat(c,.9,sheen=.5),seg=20)
+def flower(x, y, c, k=1):
+    cyl(.03*k,.3*k,(x,y,.15*k),mat('#4d9b4f',.8),0,v=8); sph(.09*k,(x,y,.32*k),mat('#ffd84d',.6),seg=10)
+    for i in range(5): an=2*math.pi*i/5; sph(.09*k,(x+math.cos(an)*.12*k,y+math.sin(an)*.12*k,.31*k),mat(c,.7),sc=(1,1,.5),seg=10)
+def mush(x, y, k, c):
+    cyl(.16*k,.5*k,(x,y,.25*k),mat('#fff3e2',.7),.05); o=sph(.46*k,(x,y,.5*k),mat(c,.5,coat=.3),sc=(1,1,.72),seg=24)
+    for i in range(5): an=i*1.4; sph(.08*k,(x+math.cos(an)*.27*k,y+math.sin(an)*.27*k,.75*k),mat('#ffffff',.7),sc=(1,1,.5),seg=10)
+def map_():
+    R = random.Random(11); world('#cfe0ff', .75)
+    G1, G2, G3 = '#8fd46a', '#7cc75d', '#a4e07c'
+    cube((110,60,.5),(0,0,-.25),mat(G1,.95),0)
+    for i in range(170): x=R.uniform(-46,46); y=R.uniform(-13,15); cyl(R.uniform(.7,2.0),.012,(x,y,.004+i*.00006),mat(R.choice((G2,G3,'#86cd64')),.95),0,v=24)
+    # đường đi: đất sáng, mép uốn
+    path = mat('#f4dcae',.95); edge = mat('#e2bd84',.95)
+    for i in range(150):
+        x=-34+68*i/149; w=2.35+.25*math.sin(i*.9); cyl(w+.28,.02,(x,.12*math.sin(i*.5),.02+i*4e-5),edge,0,v=32); cyl(w,.02,(x,.12*math.sin(i*.5),.032+i*4e-5),path,0,v=32)
+    for i in range(210):
+        x=R.uniform(-33,33); y=R.uniform(-2.1,2.1); o=cyl(R.uniform(.16,.42),.06,(x,y,.045+i*6e-5),mat(R.choice(('#fff0cf','#ead0a0','#f0d5a6')),.9),.02,v=9); o.scale=(1,R.uniform(.65,1),1)
+    # sông ở giữa + cầu gỗ
+    W1=mat('#59c4f0',.4); W0=mat('#d9efcf',.9)
+    for i in range(90):
+        y=-15+32*i/89; x=.9*math.sin(y*.42); 
+        if abs(y)<2.75: continue
+        cyl(1.95,.02,(x,y,.028+i*1e-4),W0,0,v=32); cyl(1.6,.02,(x,y,.048+i*1e-4),W1,0,v=32)
+    for i in range(46): y=R.choice((-1,1))*R.uniform(3.2,13); x=.9*math.sin(y*.42)+R.uniform(-1.1,1.1); cyl(R.uniform(.1,.3),.01,(x,y,.07+i*1e-4),mat('#c9f0ff',.4),0,v=16).scale=(1.6,.4,1)
+    for i in range(8): y=R.choice((-1,1))*R.uniform(3.4,7); x=.9*math.sin(y*.42)+R.uniform(-.9,.9); cyl(.3,.02,(x,y,.08+i*2e-4),mat('#5db86a',.7),0,v=16)
+    for i in range(12): cube((.36,5.3,.14),(-2.1+i*.385,0,.09),mat(('#c98f5c','#bd8250','#d49b69')[i%3],.7),.04)
+    for s in (-1,1):
+        for x in (-2.2,0,2.2): cyl(.13,.62,(x,s*2.72,.34),mat('#a56d42',.7),.03); sph(.15,(x,s*2.72,.7),mat('#ffd34d',.4),seg=16)
+        cube((4.4,.12,.12),(0,s*2.72,.52),mat('#c98f5c',.7),.04)
+    # nền căn cứ
+    for s,t in ((-1,'b'),(1,'r')):
+        a,b,c,d=TEAM[t]; cyl(5.3,.06,(s*30.5,0,.05),mat('#efe0d0',.85),.02,v=64); cyl(4.7,.06,(s*30.5,0,.07),mat(c,.85),.02,v=64); tor(3.6,.07,(s*30.5,0,.1),mat(b,.6)); 
+        cyl(2.0,.16,(s*36.2,0,.1),mat('#efe0d0',.8),.05); cyl(1.6,.18,(s*36.2,0,.13),mat(b,.35,emit=.35),.05); heart(1.0,(s*36.2,0,.05),mat('#ffffff',.5)) if False else None
+        cyl(4.3,.06,(s*36.4,0,.035),mat('#efe0d0',.85),.02,v=64); tor(3.9,.06,(s*36.4,0,.07),mat(b,.6))
+        for i in range(26): an=2*math.pi*i/26; bx,by=s*36.4+math.cos(an)*4.7,math.sin(an)*4.7; (bush(bx,by,.62,R.choice(('#57bd63','#6ccb70'))) if (bx-s*30.5)**2+by*by>36 else None)
+        for i in range(12): an=2*math.pi*i/12+.2; bx,by=s*30.5+math.cos(an)*5.75,math.sin(an)*5.75; (flower(bx,by,'#ffffff',1.6) if abs(by)>2.9 else None)
+        for x in (10,21): cyl(1.9,.05,(s*x,-0,.075),mat('#efe0d0',.85),.02,v=48); tor(1.7,.06,(s*x,0,.09),mat(b,.6))
+    # rừng hai bên
+    TB=(['#4fb56a','#5cc277','#43a55f'],['#ff9fc0','#ffb3cd','#ff8bb2'],['#7ccf6a','#8ada77','#6cc05c']); PB=['#3fa071','#4bb080','#58bd8d']
+    for row,(y0,y1,n) in enumerate(((8.6,10.0,34),(10.6,12.5,34),(13,15.5,32))):
+        for i in range(n):
+            x=-46+92*(i+R.uniform(.2,.8))/n; y=R.uniform(y0,y1); 
+            if abs(x-.9*math.sin(y*.42))<2.3: continue
+            (pine if R.random()<.36 else tree)(x,y,R.uniform(.9,1.3)+.12*row,PB) if R.random()<.36 else tree(x,y,R.uniform(.85,1.25)+.12*row,TB[0 if R.random()<.55 else 1 if R.random()<.55 else 2])
+    for i in range(34):
+        x=-46+92*(i+R.uniform(.2,.8))/34; y=R.uniform(-11.6,-10.1)
+        if abs(x-.9*math.sin(y*.42))<2.3: continue
+        tree(x,y,R.uniform(.7,1.0),TB[R.choice((0,0,1,2))])
+    for s in (1,-1):
+        for i in range(52):
+            x=-45+90*(i+R.uniform(.1,.9))/52; y=s*R.uniform(7.0,7.9)
+            if abs(x-.9*math.sin(y*.42))<2.2: continue
+            k=R.random()
+            if k<.62: bush(x,y,R.uniform(.7,1.05),R.choice(('#57bd63','#6ccb70','#4cae5c')))
+            elif k<.8: mush(x,y,R.uniform(.9,1.5),R.choice(('#ff6f7d','#ff9ac0','#b48bff')))
+            else: 
+                for q in range(2): o=sph(R.uniform(.3,.55),(x+q*.6,y,.2),mat(R.choice(('#d9d3e0','#c8c2d4')),.8),sc=(1.1,.9,.7),seg=16)
+    for i in range(150):
+        x=R.uniform(-44,44); y=R.choice((-1,1))*R.uniform(3.0,7.2)
+        if abs(x-.9*math.sin(y*.42))<2.1 or abs(x)>25: continue
+        flower(x,y,R.choice(('#ff8fb6','#ffffff','#ffd84d','#b79bff')),R.uniform(.8,1.25))
+    for i in range(240):
+        x=R.uniform(-44,44); y=R.uniform(-9,9)
+        if abs(y)<2.9 or abs(x)>26: continue
+        for q in (-1,0,1): cone(.045,.0,.26,(x+q*.07,y,.12),mat('#6dbb52',.9),v=5,rot=(0,q*.35,0))
+    sun((math.radians(38),math.radians(-28),0),3.4,'#fff1d6'); sun((math.radians(-50),math.radians(40),0),.7,'#bcd0ff')
+    ortho(0,0,88,(6144,1396))
+def lights(): 
+    world('#d8e4ff', .7); sun((math.radians(38),math.radians(-28),0),3.4,'#fff1d6'); sun((math.radians(-50),math.radians(40),0),.8,'#bcd0ff')
+def prims(sp):  # dùng chung mô tả nhân vật với game (models.json)
+    for part in sp['parts']:
+        px,py,pz = part.get('at',[0,0,0])
+        for p in part['p']:
+            t, c, x, y, z = p[0], {'@':'#ff6f8f' if arg=='heo' else '#3f8cff','@2':'#d63a5c' if arg=='heo' else '#2a5fd0'}.get(p[1],p[1]), p[2]+px, p[3]+py, p[4]+pz; m = mat(c, .16 if c in ('#3a2438','#ffffff') else .62, sheen=.35, coat=.9 if c=='#3a2438' else 0)
+            r = [math.radians(v) for v in (p[8] if len(p)>8 else [0,0,0])]
+            # game: x phải, y lên, z ra trước -> Blender: x, -z, y
+            if t=='s': o=sph(1,(x,-z,y),m); o.scale=(p[5],p[7],p[6])
+            elif t=='c': o=cone(p[5],p[6],p[7],(x,-z,y),m)
+            elif t=='y': o=cyl(p[5],p[7],(x,-z,y),m,.04)
+            elif t=='b': o=cube((p[5],p[7],p[6]),(x,-z,y),m,min(p[5:8])*.25)
+            elif t=='t': o=tor(p[5],p[6],(x,-z,y),m)
+            o.rotation_mode='XYZ'; o.rotation_euler=(r[0],-r[2],r[1])
+k, _, arg = what.partition(':')
+if k == 'map': exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'fast.py')).read()); map_()
+elif k in ('tower','nexus','rubble','fruit'):
+    lights(); w,h,cy = {'tower':(4,6,1.55),'nexus':(6,7,1.35),'rubble':(4,3,.3),'fruit':(2.4,2.4,.35)}[k]
+    if k=='tower': tower(arg)
+    elif k=='nexus': nexus(arg)
+    elif k=='rubble':
+        cyl(1.35,.35,(0,0,.17),mat('#dfcdbd',.8),.12); r=random.Random(3)
+        for i in range(16): cube((r.uniform(.3,.7),)*3,(r.uniform(-1.1,1.1),r.uniform(-.9,.9),r.uniform(.3,.7)),mat(r.choice(('#f3e6d8','#dfcdbd','#cbb8a9')),.8),.07,rot=(r.random()*3,r.random()*3,r.random()*3))
+    else:
+        for x,y in ((-.3,0),(.32,.08)): sph(.36,(x,y,.36),mat('#ff4f6d',.25,coat=1)); curve([(x,y,.66),(x*.6,y,.95),(0,0,1.15)],.035,mat('#5b9a4b',.7))
+        o=sph(.3,(.22,0,1.18),mat('#6ccb70',.7),sc=(1.3,.6,.3))
+    ortho(0,cy,w,(int(w*110),int(h*110)))
+elif k == 'hero':
+    _t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/ui/moba-models.js')).read(); sp = json.loads(_t[_t.index('export default')+14:].strip().rstrip(';'))[arg]
+    world('#e0dcff', .8); prims(sp); area((-4,-6,6),(0,0,1.2),4,430,'#fff2dc'); area((5,-3,3),(0,0,1.2),3,130,'#ffd0dc'); area((0,5,4),(0,0,1.6),4,330,'#cfdcff')
+    cam((-.9,-8,2.5),(0,0,1.22),56,(640,760))
+elif k == 'ic':
+    world('#ffffff', .9); pk=mat('#ffb3c7',.6); pd=mat('#ff86a8',.6); D=mat('#3a2438',.2,coat=1); gold=mat('#ffd34d',.3,coat=.6); wht=mat('#fff6ea',.5)
+    def snout(x,z,k,y=0): 
+        sph(.62*k,(x,y,z),pd,sc=(1.2,.55,.9)); [sph(.13*k,(x+s*.26*k,y-.34*k,z),D,sc=(.8,.5,1.3)) for s in (-1,1)]
+    def fish(x,z,k,rot,c='#5fb8ff',y=0):
+        n0=set(bpy.data.objects); m=mat(c,.35,coat=.8); sph(.75,(0,0,0),m,sc=(1.25,.5,.75)); 
+        for s in (-1,1): o=sph(.42,(1.12,0,s*.3),mat('#ffb347',.4),sc=(1,.3,.6)); o.rotation_euler=(0,s*-.8,0)
+        sph(.16,(-.5,-.3,.14),wht); sph(.09,(-.54,-.42,.14),D); o=sph(.3,(.05,0,.55),mat('#ffb347',.4),sc=(1.1,.3,.6))
+        e=bpy.data.objects.new('e',None); C.objects.link(e)
+        for o in set(bpy.data.objects)-n0-{e}: o.parent=e
+        e.location=(x,y,z); e.scale=(k,)*3; e.rotation_euler=(0,rot,0)
+    if arg=='heo1': star(1.45,.3,(.1,.4,0),gold,.55); snout(0,0,1.25,-.1)
+    elif arg=='heo2':
+        o=sph(1.2,(0,0,.12),mat('#a5714a',.45,coat=.6),sc=(1,.35,1.05)); o=sph(.98,(0,-.18,.14),mat('#c98f5c',.45,coat=.6),sc=(1,.3,1.05)); snout(0,.15,.8,-.5)
+        for x,z in ((-1,-.9),(1.05,-.8),(.1,-1.25)): sph(.24,(x,0,z),mat('#a5714a',.4,coat=.6))
+    elif arg=='heo3':
+        sph(.95,(-.2,0,-.25),pk); [cone(.32,.05,.55,(-.2+s*.6,0,.62),pd,rot=(0,s*.4,0)) for s in (-1,1)]; snout(-.2,-.3,.72,-.85); [sph(.11,(-.2+s*.42,-.86,.1),D) for s in (-1,1)]
+        for i in range(5): o=cone(.14,.0,1.0,(-.9+i*.55,.6,1.0+.12*(i%2)),mat('#ff9d3f',.4,emit=.5),v=16)
+    elif arg=='meo1': fish(0,0,1.0,.5)
+    elif arg=='meo2':
+        pw=mat('#8a7bd8',.6); pp=mat('#ffb3c7',.5); sph(.72,(.3,0,-.25),pw,sc=(1.1,.5,.9)); sph(.42,(.3,-.3,-.25),pp,sc=(1.1,.4,.8))
+        for i in range(4): an=.5+i*.72; x,z=.3+math.cos(an)*1.02,-.2+math.sin(an)*1.0; sph(.3,(x,0,z),pw,sc=(1,.5,1)); sph(.17,(x,-.16,z),pp,sc=(1,.4,1))
+        for i in range(3): cube((.85,.1,.13),(-1.15,0,-.6+i*.42),wht,.05)
+    elif arg=='meo3': fish(-.55,.35,.62,1.2); fish(.6,.6,.55,1.2,'#ff8fbd'); fish(.2,-.6,.7,1.2,'#ffd34d')
+    elif arg=='atk':
+        cube((.36,.12,1.9),(0,0,.35),mat('#e6f0ff',.2,metal=.4),.06).rotation_euler=(0,.7,0); cube((.95,.24,.24),(-.55,0,-.42),gold,.08).rotation_euler=(0,.7,0); cube((.24,.22,.6),(-.85,0,-.75),mat('#a56d42',.6),.08).rotation_euler=(0,.7,0)
+    elif arg=='home':
+        cube((1.6,1,1.15),(0,0,-.45),wht,.1); o=cone(1.45,.05,1.05,(0,0,.62),mat('#ff6f8f',.5),v=4); o.rotation_euler=(0,0,math.pi/4); cube((.45,.2,.7),(0,-.5,-.65),mat('#a56d42',.6),.06)
+    area((-3,-5,5),(0,0,0),3,300,'#fff6e6'); area((4,-4,1),(0,0,0),3,90,'#ffd9e6'); cam((0,-9,.5),(0,0,0),68,(200,200))
+S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.render.filepath = out
+bpy.ops.render.render(write_still=True)

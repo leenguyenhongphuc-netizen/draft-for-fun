@@ -16,6 +16,7 @@ import { ChessRoom } from './game/chess.js';
 import { XiangqiRoom } from './game/xiangqi.js';
 import { Chess4Room } from './game/chess4.js';
 import { SnakeRoom } from './game/snake.js';
+import { MobaRoom } from './game/moba.js';
 import { FoldRoom } from './game/fold.js';
 import { BauCuaRoom, TaiXiuRoom } from './game/dicebet.js';
 import { SpinRoom } from './game/spin.js';
@@ -32,9 +33,10 @@ import { DuaThuRoom } from './game/duathu.js';
 import { DoiQuaRoom } from './game/doiqua.js';
 import { banterFor } from './game/banter.js';
 
-const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, fold: FoldRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom, doiqua: DoiQuaRoom };
+const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, moba: MobaRoom, fold: FoldRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom, doiqua: DoiQuaRoom };
 // 📷 Đổi Quà: mọi người rời trang để chụp ảnh, điện thoại có thể tạm ngắt mạng -> chờ lâu hơn hẳn
 const AWAY_MS = { doiqua: 600000 };
+import { createFastLink } from './fastlink.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const THEMES = ['candy', 'garden', 'night', 'tet', 'ocean', 'winter', 'sakura', 'cafe', 'rainbow', 'space', 'icecream', 'jungle', 'autumn', 'midautumn', 'bakery', 'disco', 'farm', 'castle', 'milktea', 'halloween', 'christmas', 'pirate', 'circus', 'cinema', 'gaming', 'school', 'hotpot', 'dino', 'library'];
@@ -158,6 +160,20 @@ export function createNet(playerId) {
 
   const toast = (msg) => fire('toast', msg);
 
+  // ----- ⚡ Đường nhanh (Đấu Trường Pum) -----
+  let link = null, snapFn = null;
+  const fastLink = () => (link ||= createFastLink({
+    me: playerId, send: (m) => roomCh && roomCh.send(m),
+    onHostData: (from, d) => { if (host && host.room.onFast) { const s = host.room.seatOf(from); if (s >= 0) host.room.onFast(s, d); } },
+    onSnap: (d, direct) => { lastHostSeen = Date.now(); if (snapFn) snapFn(d, direct); },
+  }));
+  const fast = {
+    onSnap(fn) { snapFn = fn; },
+    connect(hostId) { if (!host && hostId && roomCh) fastLink().connect(hostId); },
+    input(d, urgent) { if (host) { d.ts = Math.round(performance.now()); const s = host.room.seatOf(playerId); if (s >= 0 && host.room.onFast) host.room.onFast(s, d); } else if (roomCh) fastLink().up(d, urgent); },
+    mode: () => (host ? 'host' : link && link.direct() ? 'direct' : 'relay'),
+  };
+
   // ----- Sảnh: danh sách phòng = presence của các chủ phòng -----
   const roomList = () => {
     if (!lobby) return [];
@@ -214,6 +230,14 @@ export function createNet(playerId) {
           if (p && p.isBot) hostHooks.emitEvent(room, { kind: 'chat', seat: b.seat, name: p.name, text: b.text, bot: true });
         }, 700 + Math.random() * 900);
       }
+    },
+    // ⚡ Hình trận gửi liên tục, không đi qua emitState (nặng)
+    fast(room, snap, n) {
+      if (!host || host.room !== room) return;
+      const msg = { g: room.g.id, n, s: snap, over: snap.over >= 0 };
+      if (snapFn) snapFn(msg, true);
+      const ids = room.seats.filter((p) => p && !p.isBot && p.connected && p.id !== playerId).map((p) => p.id).concat([...host.watchers.keys()]);
+      if (ids.length && roomCh) fastLink().down(ids, msg);
     },
     // 🎁 Ảnh quà: cất riêng, không ghi lại theo mỗi lần cập nhật bàn
     stash: (code, imgs) => store.set('dqimg', imgs ? { code, imgs } : null),
@@ -457,12 +481,16 @@ export function createNet(playerId) {
 
   function onRoomMessage(m) {
     if (!m || typeof m !== 'object') return;
+    if (m.t === 'rtc') { if (m.to === playerId) fastLink().signal(m); return; }
     if (host) {
+      if (m.t === 'fi' && typeof m.from === 'string') { fastLink().relayUp(m.from, m.d); return; }
       if (m.t === 'act' && typeof m.from === 'string') hostAction(m.from, m.type, m.p);
       return;
     }
     if (m.to && m.to !== playerId) return;
     lastHostSeen = Date.now();
+    if (m.t === 'fs') { if (snapFn && fast.mode() !== 'direct') snapFn(m.d, false); return; }
+    if (m.t === 'fi') return;
     switch (m.t) {
       case 'state': {
         const v = m.views && m.views[playerId];
@@ -510,6 +538,7 @@ export function createNet(playerId) {
       const ch = roomCh;
       setTimeout(() => ch.close(), 300);
     }
+    if (link) { link.close(); link = null; }
     if (host) { host.room.destroy(); host.dropTimers.forEach(clearTimeout); clearTimeout(host.watchTimer); }
     roomCh = null; roomCode = null; host = null; lastView = null;
     updateLobbyPresence();
@@ -616,5 +645,5 @@ export function createNet(playerId) {
   });
 
   if (useLocal) window.__tlcHost = () => host; // chỉ dùng khi thử nghiệm (?local=1)
-  return { on, emit, get mode() { return useLocal ? 'local' : 'online'; } };
+  return { on, emit, fast, get mode() { return useLocal ? 'local' : 'online'; } };
 }
