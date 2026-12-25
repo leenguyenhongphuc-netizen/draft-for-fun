@@ -1361,3 +1361,28 @@ test('moba phòng: 2 người chơi 3v3 có 4 bot, đổi được sang cùng đ
   assert.match(r.action(0, { a: 'quit' }), /chờ N1/); assert.equal(r.action(1, { a: 'quit' }), null); assert.equal(r.g.phase, 'done'); r.destroy();
   const q = mbRoom(5, 1); assert.equal(q.size, 3); assert.equal(q.playerCount(), 6); assert.match(q.action(0, { a: 'size', n: 2 }), /5 người/); q.destroy(); const w = mbRoom(3, 2); assert.equal(w.size, 2); assert.equal(w.playerCount(), 4); w.destroy();
 });
+import { KIT as MBKIT, SPELLS as MBSP, okKit as mbOk } from '../public/game/moba-bonus.js';
+const mbKit = (a, b, sp, ru, sp2 = [], ru2 = null) => { const m = new Match([{ hero: a, team: 0, sp, ru }, { hero: b, team: 1, sp: sp2, ru: ru2 }], [false, false]); m.waveAt = 1e9; m.heroes[0].x = 0; m.heroes[1].x = 1.8; m.heroes.forEach((h) => { h.z = 0; }); return m; };
+test('moba phép bổ trợ: nhảy, hồi máu, chạy nhanh, khiên, cay, buồn ngủ; hồi phép riêng', () => {
+  MBK.forEach((k) => assert.ok(mbOk(MBKIT[k]), k)); assert.ok(!mbOk({ sp: [1, 1], ru: [0, 0, 0, 0] })); assert.ok(!mbOk({ sp: [0, 1], ru: [9, 0, 0, 0] })); assert.ok(!mbOk({}));
+  let m = mbKit('heo', 'meo', [0, 1], null), [a, b] = m.heroes; assert.equal(m.spell(a, 0, { x: -9, z: 0 }), null); assert.ok(Math.abs(a.x + 4.5) < 0.01); assert.equal(m.spell(a, 0, {}), 'cd'); a.hp = 100; m.spell(a, 1); assert.ok(a.hp > 190); a.cd[0] = 5; mbRun(m, 1); assert.ok(a.cd[3] > 80 && a.cd[3] < MBSP[0].cd);
+  m = mbKit('heo', 'meo', [2, 3], null); [a] = m.heroes; m.slow(a, 0.5, 3); const v = m.speedOf(a); m.spell(a, 0); assert.ok(m.speedOf(a) > v * 2); m.spell(a, 1); assert.ok(a.sh > 100);
+  m = mbKit('heo', 'meo', [4, 5], null); [a, b] = m.heroes; b.x = 20; assert.equal(m.spell(a, 0), 'far'); assert.equal(a.cd[3], 0); b.x = 5; const hp = b.hp; m.spell(a, 0); m.spell(a, 1); assert.ok(b.weak > 0 && b.slow > 0); const o = a.hp; m.hurt(a, 100, b); const weak = o - a.hp; b.weak = 0; a.hp = o; m.hurt(a, 100, b); assert.ok(weak < (o - a.hp) * 0.7); mbRun(m, 4.2); assert.ok(hp - b.hp > 60 && hp - b.hp < 90, 'cay ' + (hp - b.hp)); assert.equal(b.burn, null);
+  b.hp = 1; b.dead = 0; a.cd = [0, 0, 0, 0, 0]; a.x = 0; b.x = 3; m.spell(a, 0); mbRun(m, 1); assert.ok(b.dead > 0); assert.equal(a.k, 1);
+});
+test('moba bảng ngọc: mỗi ngọc chính và ngọc phụ đều có tác dụng', () => {
+  const hit = (ru, n, kind = 'a') => { const m = mbKit('meo', 'heo', [], ru), [a, b] = m.heroes; const s = b.hp; for (let i = 0; i < n; i++) { m.hurt(b, 50, a, kind); m.t += 0.5; } return { m, a, b, d: s - b.hp }; }, no = [4, 2, 1, 1];
+  assert.ok(hit([0, 2, 1, 1], 3).d > hit(no, 3).d + 25); assert.ok(hit([1, 2, 1, 1], 1, 's').d > hit(no, 1, 's').d + 15); assert.equal(Math.round(hit([1, 2, 1, 1], 1).d), Math.round(hit(no, 1).d));
+  { const m = mbKit('meo', 'heo', [], [2, 2, 1, 1]), [a, b] = m.heroes; for (let i = 0; i < 6; i++) { m.hurt(b, 10, a); mbRun(m, 0.5); } assert.equal(a.heat, 5); b.x = 30; mbRun(m, 7); assert.equal(a.heat, 0); }
+  { const m = mbKit('meo', 'heo', [], [3, 2, 1, 1]), [a, b] = m.heroes, x = a.max; a.hp = 200; m.hurt(b, 10, a); assert.ok(a.max === x + 8 && a.hp > 225); }
+  { const m = mbKit('meo', 'heo', [], [5, 2, 1, 1]), [a, b] = m.heroes; a.hp = 200; m.hurt(b, 10, a); assert.ok(a.haste > 1 && a.hp > 210); }
+  const q = (ru) => mbKit('meo', 'heo', [1, 3], ru).heroes[0], n = q(null); assert.equal(q([0, 0, 0, 0]).max, n.max + 90); assert.equal(q([0, 0, 0, 0]).I.atk, 8); assert.ok(q([0, 1, 0, 0]).I.as > 0.1);
+  { const m = mbKit('meo', 'heo', [1, 3], [0, 0, 1, 0]), [a] = m.heroes, g = a.gold; m.pay(a, 100, a); assert.equal(a.gold - g, 112); m.buy(a, 6); assert.equal(a.I.ar, 25); }
+  { const m = mbKit('meo', 'heo', [1, 3], [4, 0, 1, 1]), [a] = m.heroes; a.hp = 100; m.spell(a, 0); assert.ok(a.hp > 230); assert.ok(Math.abs(a.cd[3] - 60) < 0.01); }
+});
+test('moba phòng: đổi phép và ngọc, đổi tướng thì về bộ gợi ý, bộ sai thì báo, bot cũng dùng phép', () => {
+  const r = mbRoom(1, 3), x = r.g.picks[0]; assert.ok(r.order().every((i) => mbOk(r.g.picks[i]))); assert.match(r.action(0, { a: 'kit', sp: [1, 1], ru: [0, 0, 0, 0] }), /Chọn đủ/); assert.equal(r.action(0, { a: 'kit', sp: [5, 2], ru: [2, 1, 2, 0] }), null); assert.deepEqual(x.sp, [5, 2]);
+  r.action(0, { a: 'ready' }); assert.deepEqual(r.match.heroes[r.g.order.indexOf(0)].sp, [5, 2]); r.onFast(0, { q: 1, m: [0, 0], c: [[1, 5, 0, 0]] }); assert.ok(r.match.heroes[r.g.order.indexOf(0)].cd[4] > 0); r.destroy();
+  const w = mbRoom(1, 1); w.action(0, { a: 'kit', sp: [5, 2], ru: [2, 1, 2, 0] }); const h = MBK.find((k) => k !== w.g.picks[0].hero); w.action(0, { a: 'hero', h }); assert.deepEqual(w.g.picks[0].sp, MBKIT[h].sp); w.destroy();
+  const m = new Match(MBK.map((hero, i) => ({ hero, team: i % 2, ...MBKIT[hero] })), Array(6).fill(true)), used = new Set(), f = m.spell; m.spell = function (h, j, a) { const e = f.call(this, h, j, a); if (!e) used.add(h.sp[j]); return e; }; while (m.over < 0 && m.t < 1500) m.step(); assert.ok(m.over >= 0); assert.ok(used.size >= 3, [...used].join());
+});

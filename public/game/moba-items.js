@@ -1,5 +1,6 @@
 // 🛒 Trang bị của Đấu Trường Pum. Mỗi món có 3 bậc, bậc 3 mở thêm công dụng riêng. Máy chủ phòng và máy khách dùng chung bảng này.
 // atk công, as tốc đánh, ls hút máu, pen xuyên giáp, sk sát thương chiêu, cdr giảm hồi chiêu, hp máu, ar giáp, sp tốc chạy (số lẻ = phần trăm)
+import { gemStats } from './moba-bonus.js';
 export const SLOTS = 5, SELL = 0.7, GOLD0 = 350;
 const it = (id, name, g, cost, lv, pass, p) => ({ id, name, g, cost, lv, pass, p });
 export const ITEMS = [
@@ -16,9 +17,9 @@ export const ITEMS = [
 ];
 const LAB = { atk: ['Công', 0], as: ['Tốc đánh', 1], ls: ['Hút máu', 1], pen: ['Xuyên giáp', 1], sk: ['Sát thương chiêu', 1], cdr: ['Giảm hồi chiêu', 1], hp: ['Máu', 0], ar: ['Giáp', 0], sp: ['Tốc chạy', 1] };
 export const statLines = (s) => Object.entries(s).map(([k, v]) => `${LAB[k][0]} +${LAB[k][1] ? Math.round(v * 100) + '%' : v}`);
-/** items: [[số thứ tự trong ITEMS, bậc 1-3], ...] -> tổng chỉ số */
-export function sumItems(items) {
-  const S = { atk: 0, as: 0, ls: 0, pen: 0, sk: 0, cdr: 0, hp: 0, ar: 0, sp: 0, p: {} };
+/** items: [[số thứ tự trong ITEMS, bậc 1-3], ...], ru: bảng ngọc -> tổng chỉ số */
+export function sumItems(items, ru) {
+  const S = { atk: 0, as: 0, ls: 0, pen: 0, sk: 0, cdr: 0, hp: 0, ar: 0, sp: 0, ...gemStats(ru) };
   for (const [i, lv] of items) { const I = ITEMS[i]; for (const [k, v] of Object.entries(I.lv[lv - 1])) S[k] += v; if (lv === 3) S.p[I.p] = 1; }
   return S;
 }
