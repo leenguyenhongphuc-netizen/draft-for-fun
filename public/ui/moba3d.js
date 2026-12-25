@@ -6,6 +6,7 @@ export const TEAM = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148']];
 const IMG = './img/moba/';
 // Máy quay nhìn chéo: đường đi luôn chạy từ góc dưới trái (nhà mình) lên góc trên phải (nhà địch), đội nào cũng vậy
 const YAW = (37 * Math.PI) / 180, PIT = (52 * Math.PI) / 180, FOV = 33;
+export const ZOOM = [13, 16, 19]; // số ô sân thấy được theo chiều cao màn hình: gần, vừa, xa
 const SP = Math.sin(PIT), CP = Math.cos(PIT), CY = Math.cos(YAW), SY = Math.sin(YAW);
 /** Hướng trên màn hình (phải, xuống) -> hướng trên sân */
 export const toWorld = (dx, dy, v) => { const s = v ? -1 : 1; return { x: s * (dx * CY - dy * SY), z: s * (dx * SY + dy * CY) }; };
@@ -95,6 +96,7 @@ class Batch { // a (độ đậm) âm = cộng sáng (phát sáng), dương = ph
       fragmentShader: 'uniform sampler2D map; varying vec2 u; varying vec4 c; void main(){ vec4 t=texture2D(map,u); float a=abs(c.a); gl_FragColor=vec4(t.rgb*c.rgb*a, c.a<0.?t.a*a*.5:t.a*a); }' });
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = order;
   }
+  k = 1; // phóng to thanh máu, con số khi máy quay lùi xa
   begin() { this.n = 0; }
   /** Bốn góc bất kỳ: trái dưới, phải dưới, phải trên, trái trên */
   quad(k, p, c, a) {
@@ -104,7 +106,7 @@ class Batch { // a (độ đậm) âm = cộng sáng (phát sáng), dương = ph
   }
   /** Ô ảnh luôn quay mặt về máy quay; ox, oy: lệch theo chiều ngang, dọc màn hình */
   add(k, x, y, z, w, h, c, a = 1, r = 0, ox = 0, oy = 0) {
-    const cs = Math.cos(r) / 2, sn = Math.sin(r) / 2, R = V.r, Q = V.u, p = tmp; let j = 0;
+    w *= this.k; h *= this.k; ox *= this.k; oy *= this.k; const cs = Math.cos(r) / 2, sn = Math.sin(r) / 2, R = V.r, Q = V.u, p = tmp; let j = 0;
     for (const [sx, sy] of CORNER) { const lx = ox + sx * w * cs - sy * h * sn, ly = oy + sx * w * sn + sy * h * cs; p[j++] = x + R[0] * lx + Q[0] * ly; p[j++] = y + Q[1] * ly; p[j++] = z + R[2] * lx + Q[2] * ly; }
     this.quad(k, p, c, a);
   }
@@ -148,8 +150,8 @@ async function make() {
   const fruit = [0, 1].map((q) => solo('fruit', q ? -0.3 : 0.3, q ? 4.9 : -4.9, 1.1, true));
   const at = atlas(), low = new Batch(500, at, -5, false), fx = new Batch(1200, at, 40, true), top = new Batch(1000, at, 50, false); scene.add(low.mesh, fx.mesh, top.mesh);
   const isHot = (u) => u.p.body.material === hot, X3 = new THREE.Vector3();
-  S = { renderer, scene, cam, low, fx, top, builds, fruit, ready, dpr: 0, W: 0, H: 0, vw: 24, cx: 0, cz: 0, team: 0,
-    size(W, H, dpr) { this.W = W; this.H = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); const vh = Math.min(17, Math.max(11.8, 21 / (W / H))); this.vw = (vh * W) / H; this.dist = vh / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = W / H; cam.updateProjectionMatrix(); },
+  S = { renderer, scene, cam, low, fx, top, builds, fruit, ready, dpr: 0, W: 0, H: 0, vw: 24, cx: 0, cz: 0, team: 0, zoom: 1,
+    size(W, H, dpr) { this.W = W; this.H = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); this.dpr = dpr; const z = ZOOM[this.zoom], vh = Math.min(z * 1.32, Math.max(z, (z * 1.78) / (W / H))); top.k = (z / 11.8) ** 0.7; this.vw = (vh * W) / H; this.dist = vh / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = W / H; cam.updateProjectionMatrix(); },
     side(v) { this.team = v; for (const b of builds) b.m.rotation.y = (v ? Math.PI : 0) - YAW; }, // công trình luôn quay mặt về phía người chơi
     look(x, z, y = 0.6) {
       this.cx = x = Math.max(-34, Math.min(34, x)); this.cz = z = Math.max(-3.5, Math.min(3.5, z)); const s = this.team ? -1 : 1, F = [s * SY, -s * CY], D = this.dist;

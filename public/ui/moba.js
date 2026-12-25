@@ -1,6 +1,7 @@
 // Giao diện ⚔️ Đấu Trường Pum: chọn tướng, cần điều khiển, nút chiêu kéo để ngắm, trận đấu 3D.
 // Máy nào cũng tự đoán trước bước đi của tướng mình để bấm là đi ngay, rồi chỉnh dần theo máy chủ phòng.
-import { HEROES, TOWERS, CHASE, aimScore, atkGap, skRank, cdOf, needXp, stepMove, MAXLV } from '../game/moba.js';
+import { HEROES, TOWERS, CHASE, aimScore, atkGap, SKMAX, whyNoUp, needLv, skDmg, cdOf, needXp, stepMove, MAXLV } from '../game/moba.js';
+import { ITEMS, SLOTS, statLines, sumItems, lvOf, whyNoBuy, sellOf, suggest } from '../game/moba-items.js';
 import { stage, rgb, toWorld, TEAM } from './moba3d.js';
 
 const IMG = './img/moba/';
@@ -8,9 +9,11 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const angLerp = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const COACH = [
+  ['up', 'Bấm dấu ＋ để học chiêu đầu tiên 👉'],
   ['move', '👈 Đặt ngón trái lên màn hình rồi kéo để đi'],
   ['atk', 'Bấm hoặc giữ ⚔️ để đánh 👉'],
   ['cast', 'Bấm chiêu là tự ngắm, giữ rồi kéo để chọn hướng 👉'],
+  ['shop', '👈 Hạ lính là có vàng. Bấm vào món gợi ý để mua nhanh'],
   ['push', '🐥 Đi sau lính nhà mình thì mới phá được trụ'],
 ];
 const W0 = [1, 1, 1], GREEN = rgb('#5fe08a'), RED = rgb('#ff5a6e'), BLUE = rgb('#4f9bff'), DARK = rgb('#2b1730'), GOLD = rgb('#ffd34d'), CREAM = rgb('#fff1d6'), MUD = rgb('#a5714a'), PURP = rgb('#b79bff'), CYAN = rgb('#8fe3ff'), ORANGE = rgb('#ffa53d'), HOT = rgb('#ff7a3d'), SEA = rgb('#3fb4ff');
@@ -78,26 +81,26 @@ function drawPick() {
 }
 
 // ---------- Vào trận ----------
-function stopFight() { cancelAnimationFrame(U.raf); clearInterval(U.iv); U.units?.forEach((u) => u.m.remove()); U.heroes?.forEach((h) => h && h.m.remove()); U.units = null; U.heroes = null; U.id = 0; }
+function stopFight() { U.shop = null; cancelAnimationFrame(U.raf); clearInterval(U.iv); U.units?.forEach((u) => u.m.remove()); U.heroes?.forEach((h) => h && h.m.remove()); U.units = null; U.heroes = null; U.id = 0; }
 async function startFight() {
   stopFight(); const me = U, id = U.g.id; U.mode = 'fight'; U.id = id;
   const v = Math.max(0, U.seat), hero = U.g.picks[v].hero, D = HEROES[hero]; // người xem đi theo tướng đội xanh
   Object.assign(U, { v, D, hero, play: U.seat >= 0, snaps: [], units: new Map(), heroes: [], parts: [], nums: [], decals: [], fxMax: -1, casts: [], castN: 0, q: Date.now(), joy: { x: 0, z: 0, id: null }, atk: 0, atkT: 0, aim: null, pred: null, hist: [], lat: 60, off: null, delay: 0.08, shakeT: 0, trails: [], slashes: [], falls: [], flashes: [], shot: new Map(), jobs: [], nextAtk: 0, tgt: 0, tgtT: 0, preC: [], preA: 0, over: -1, coach: 0, sfxT: {}, last: 0, sent: 0, fps: 60, slowT: 0, seen: performance.now(), tipT: 0 });
-  try { if (localStorage.getItem('tlc:mobaCoach')) U.coach = 99; } catch { /* không sao */ }
-  const sk = (i) => `<button class="mb-btn mb-s${i}" data-i="${i}"><img src="${IMG}ic_${D.sk[i].icon}.webp" alt=""><i class="mb-cd"></i><b></b></button>`;
+  try { if (localStorage.getItem('tlc:mobaCoach2')) U.coach = 99; } catch { /* không sao */ }
+  const sk = (i) => `<button class="mb-btn mb-s${i}" data-i="${i}"><img src="${IMG}ic_${D.sk[i].icon}.webp" alt=""><i class="mb-cd"></i><b></b></button><span class="mb-pip mb-p${i}">${'<i></i>'.repeat(SKMAX[i])}</span><button class="mb-up mb-u${i} hidden" data-i="${i}" aria-label="Nâng ${D.sk[i].name}">＋</button>`;
   U.root.innerHTML = `<div class="mb-view"></div><div class="mb-pad"></div>
     <div class="mb-hud"><div class="mb-score"><b class="b">0</b><span class="mb-time">0:00</span><b class="r">0</b></div><canvas class="mb-mini" width="520" height="44"></canvas></div>
-    <button class="mb-exit mb-quit">⬅ Thoát</button><div class="mb-net"></div>
+    <button class="mb-exit mb-quit">⬅ Thoát</button><button class="mb-zoom" aria-label="Đổi tầm nhìn gần xa">🔍</button><div class="mb-net"></div>
     <div class="mb-joy"><i></i></div>
-    ${U.play ? `<div class="mb-ctl"><button class="mb-btn mb-atk"><img src="${IMG}ic_atk.webp" alt=""></button>${sk(0)}${sk(1)}${sk(2)}</div><button class="mb-home"><img src="${IMG}ic_home.webp" alt=""><span>Về nhà</span></button><div class="mb-cancel">✕ Thả vào đây để huỷ</div>` : '<div class="mb-watch">👀 Đang xem</div>'}
-    <div class="mb-me"><img src="${IMG}hero_${hero}.webp" alt=""><span class="mb-lv">1</span><div class="mb-bars"><div class="mb-hp"><i></i><em></em></div><div class="mb-xp"><i></i></div></div></div>
+    ${U.play ? `<div class="mb-ctl"><button class="mb-btn mb-atk"><img src="${IMG}ic_atk.webp" alt=""></button>${sk(0)}${sk(1)}${sk(2)}</div><button class="mb-home"><img src="${IMG}ic_home.webp" alt=""><span>Về nhà</span></button><div class="mb-cancel">✕ Thả vào đây để huỷ</div><div class="mb-buy"><button class="mb-shop"><img src="${IMG}it_shop.webp" alt="Cửa hàng"><span><img src="${IMG}it_xu.webp" alt="vàng"><b>0</b></span></button><button class="mb-sug hidden"><img alt=""><span></span></button></div>` : '<div class="mb-watch">👀 Đang xem</div>'}
+    <div class="mb-me"><img src="${IMG}hero_${hero}.webp" alt=""><span class="mb-lv">1</span><div class="mb-bars"><div class="mb-hp"><i></i><em></em></div><div class="mb-xp"><i></i></div><div class="mb-its"></div></div></div>
     <div class="mb-coach hidden"></div><div class="mb-tip"></div><div class="mb-big"></div><div class="mb-dead hidden"></div><div class="mb-wait">Đang vào sân…</div>`;
   const $ = (q) => U.root.querySelector(q);
-  U.el = { time: $('.mb-time'), kb: $('.mb-score .b'), kr: $('.mb-score .r'), net: $('.mb-net'), joy: $('.mb-joy'), knob: $('.mb-joy i'), sk: [0, 1, 2].map((i) => $('.mb-s' + i)), atk: $('.mb-atk'), home: $('.mb-home'), cancel: $('.mb-cancel'), lv: $('.mb-lv'), hp: $('.mb-hp i'), hpt: $('.mb-hp em'), xp: $('.mb-xp i'), coach: $('.mb-coach'), tip: $('.mb-tip'), big: $('.mb-big'), dead: $('.mb-dead'), wait: $('.mb-wait'), mini: $('.mb-mini') };
+  U.el = { time: $('.mb-time'), kb: $('.mb-score .b'), kr: $('.mb-score .r'), net: $('.mb-net'), joy: $('.mb-joy'), knob: $('.mb-joy i'), sk: [0, 1, 2].map((i) => $('.mb-s' + i)), atk: $('.mb-atk'), home: $('.mb-home'), cancel: $('.mb-cancel'), lv: $('.mb-lv'), hp: $('.mb-hp i'), hpt: $('.mb-hp em'), xp: $('.mb-xp i'), coach: $('.mb-coach'), tip: $('.mb-tip'), big: $('.mb-big'), dead: $('.mb-dead'), wait: $('.mb-wait'), mini: $('.mb-mini'), up: [0, 1, 2].map((i) => $('.mb-u' + i)), pip: [0, 1, 2].map((i) => $('.mb-p' + i)), gold: $('.mb-shop b'), shop: $('.mb-shop'), sug: $('.mb-sug'), its: $('.mb-its') };
   C.fast.onSnap(onSnap); wireControls($);
   const st = await stage(); if (U !== me || U.id !== id) return;
   await Promise.race([st.ready, new Promise((r) => setTimeout(r, 6000))]); if (U !== me || U.id !== id) return;
-  U.st = st; st.side(v); U.dpr = Math.min(2, devicePixelRatio || 1); $('.mb-view').append(st.renderer.domElement); U.fit();
+  U.st = st; st.side(v); try { st.zoom = [0, 1, 2].includes(+localStorage.getItem('tlc:mobaZoom') - 1) ? +localStorage.getItem('tlc:mobaZoom') - 1 : 1; } catch { /* không sao */ } U.dpr = Math.min(2, devicePixelRatio || 1); $('.mb-view').append(st.renderer.domElement); U.fit();
   U.heroes = U.g.picks.map((p, t) => ({ m: st.unit(p.hero, t), k: p.hero, D: HEROES[p.hero], x: 0, z: 0, a: 0, walk: 0, mv: 0, swing: 0, seen: false }));
   U.raf = requestAnimationFrame(frame); U.iv = setInterval(hudSlow, 125);
 }
@@ -131,11 +134,11 @@ const latest = () => U.snaps[U.snaps.length - 1];
 // ---------- Điều khiển ----------
 const R_AIM = 62;
 function tip(t) { const e = U.el.tip; e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
-function coachDone(k) { if (U.coach < COACH.length && COACH[U.coach][0] === k) { U.coach++; U.coachT = performance.now(); if (U.coach >= COACH.length) try { localStorage.setItem('tlc:mobaCoach', '1'); } catch { /* không sao */ } } }
+function coachDone(k) { if (U.coach < COACH.length && COACH[U.coach][0] === k) { U.coach++; U.coachT = performance.now(); if (U.coach >= COACH.length) try { localStorage.setItem('tlc:mobaCoach2', '1'); } catch { /* không sao */ } } }
 function whyNot(i) { // lý do chưa dùng được chiêu, nói thẳng ra
   const L = latest(); if (!L) return 'Đang vào sân…'; const h = L.s.h[U.v], S = U.D.sk[i];
   if (h[8] > 0) return `Đang hồi sinh, còn ${Math.ceil(h[8])} giây`;
-  if (!skRank(i, h[6])) return `${S.name} mở khoá ở cấp ${i === 1 ? 2 : 4}`;
+  if (!h[18][i]) return h[6] < needLv(i, 1) ? `${S.name} học được từ cấp ${needLv(i, 1)}` : `Chưa học ${S.name}. Lên cấp có điểm rồi bấm dấu ＋ nha`;
   if (h[9][i] > 0.15) return `${S.name} hồi lại sau ${Math.ceil(h[9][i])} giây`;
   if (h[10] & 1) return 'Đang bị choáng 💫'; if (h[10] & (4 | 8)) return 'Đang lao đi, chờ chút';
   return null;
@@ -153,13 +156,21 @@ function cast(i, aim) {
   if (i < 3) { const l = hyp(aim.x, aim.z), h = U.heroes[U.v], q = l > 0.05 ? [aim.x / l, aim.z / l] : [Math.cos(h.a), Math.sin(h.a)], sp = U.D.sk[i].kind === 'spot'; U.preC[i] = performance.now(); castFx({ h: U.v, i, x: U.pred.x, z: U.pred.z, ax: sp ? aim.x : q[0], az: sp ? aim.z : q[1] }); }
   if (i < 3) { coachDone('cast'); if (U.D.sk[i].kind !== 'self') U.faceT = [Math.atan2(aim.z, aim.x), performance.now() + 260]; }
 }
+/** Lệnh gửi lặp tới khi máy chủ nhận: 10+ nâng chiêu, 20+ mua, 60+ bán. Đang chờ lệnh y hệt thì bỏ qua cú bấm đúp */
+function order(code) { if (U.casts.some((c) => c[1] === code)) return false; U.casts.push([++U.castN, code, 0, 0]); send(true); return true; }
+function levelUp(i) {
+  const h = latest()?.s.h[U.v]; if (!h) return; const why = whyNoUp(h[18], h[17], h[6], i); if (why) return tip(why);
+  if (!order(10 + i)) return; C.sfx.coin?.(); coachDone('up'); const r = h[18][i], n = U.D.sk[i].name, w = U.hero === 'meo' && i === 1 ? 'cộng vào đòn kế' : 'sát thương';
+  tip(r ? `${n} lên bậc ${r + 1}: ${w} ${skDmg(U.hero, i, r)} → ${skDmg(U.hero, i, r + 1)}` : `Đã học ${n}!`);
+}
+function buy(i) { const h = latest()?.s.h[U.v]; if (!h) return; const why = whyNoBuy(h[19], i, h[16]); if (why) return tip(why); if (!order(20 + i)) return; const lv = lvOf(h[19], i); C.sfx.coin?.(); coachDone('shop'); tip(lv ? `${ITEMS[i].name} lên bậc ${lv + 1}` : `Đã mua ${ITEMS[i].name}`); }
 function send(urgent) {
   if (!U.play || !U.snaps.length) return; U.sent = performance.now(); const j = U.joy;
-  C.fast.input({ q: ++U.q, m: [+j.x.toFixed(2), +j.z.toFixed(2)], a: U.atk || performance.now() < U.atkT ? 1 : 0, c: U.casts.slice(-6) }, urgent);
+  C.fast.input({ q: ++U.q, m: [+j.x.toFixed(2), +j.z.toFixed(2)], a: U.atk || performance.now() < U.atkT ? 1 : 0, c: U.casts.slice(0, 6) }, urgent);
 }
 /** Mục tiêu mà nút đánh sẽ nhắm (giống cách máy chủ chọn) để tướng ra đòn ngay, không đợi mạng */
 function findTarget() {
-  const s = latest()?.s, p = U.pred; if (!s || !p) return null; const me = s.h[U.v], foe = s.h[1 - U.v], R = U.D.range, atk = U.D.atk + U.D.atkL * (me[6] - 1), L = [];
+  const s = latest()?.s, p = U.pred; if (!s || !p) return null; const me = s.h[U.v], foe = s.h[1 - U.v], R = U.D.range, atk = U.D.atk + U.D.atkL * (me[6] - 1) + U.I.atk, L = [];
   const add = (id, x, z, r, hp, hero, b) => { const d = hyp(x - p.x, z - p.z) - r; if (d < R + CHASE) L.push({ id, x, z, r, hp, hero, b, d }); };
   if (foe[8] <= 0 && !(foe[10] & 8)) add(2 - U.v, foe[0], foe[1], U.heroes[1 - U.v].D.r, foe[3], true);
   for (const m of s.m) if (m[2] !== U.v) { const q = U.units.get(m[0]); add(m[0], q ? q.x : m[3], q ? q.z : m[4], m[1] ? 0.4 : 0.45, m[6] * (m[1] ? 160 : 250), false); }
@@ -173,6 +184,7 @@ function pressAtk() {
 }
 function wireControls($) {
   const pad = $('.mb-pad'), E = U.el, J = U.joy;
+  $('.mb-zoom').onclick = () => { const st = U.st; if (!st) return; st.zoom = (st.zoom + 1) % 3; try { localStorage.setItem('tlc:mobaZoom', st.zoom + 1); } catch { /* không sao */ } U.fit(); C.sfx.pop(); tip(`Tầm nhìn: ${['gần', 'vừa', 'xa'][st.zoom]}`); };
   $('.mb-quit').onclick = openMenu; if (U.menu) { closeMenu(); openMenu(); }
   if (!U.play) { E.joy.remove(); return; }
   const rad = () => 52 * clamp(U.H / 400, 0.82, 1.45);
@@ -198,7 +210,8 @@ function wireControls($) {
   E.sk.forEach((b, i) => {
     const S = U.D.sk[i]; let id = null, sx = 0, sy = 0;
     b.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); if (id != null) return; const why = whyNot(i); if (why) { tip(why); C.sfx.error?.(); return; }
+      e.preventDefault(); if (id != null) return; const hh = latest()?.s.h[U.v]; if (hh && !hh[18][i] && !whyNoUp(hh[18], hh[17], hh[6], i)) return levelUp(i); // chưa học mà đang có điểm: bấm là học luôn
+      const why = whyNot(i); if (why) { tip(why); C.sfx.error?.(); return; }
       id = e.pointerId; try { b.setPointerCapture(id); } catch { /* máy cũ */ } const p = local(e); sx = p.x; sy = p.y; b.classList.add('dn'); U.aim = { i, S, auto: true, ...(S.kind === 'self' ? { x: 0, z: 0 } : autoAim(i)), t: performance.now() };
     });
     b.addEventListener('pointermove', (e) => {
@@ -210,10 +223,13 @@ function wireControls($) {
     const end = (e, ok) => { if (e.pointerId !== id) return; id = null; b.classList.remove('dn'); E.cancel.classList.remove('on', 'hot'); const A = U.aim; U.aim = null; if (!A) return; if (!ok || A.cancel) { tip('Đã huỷ chiêu'); return; } cast(i, A.auto && S.kind !== 'self' ? autoAim(i) : A); };
     b.addEventListener('pointerup', (e) => end(e, true)); b.addEventListener('pointercancel', (e) => end(e, false));
   });
+  E.up.forEach((b, i) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); levelUp(i); }));
+  E.shop.onclick = () => openShop(); E.sug.onclick = () => { if (E.sug._i >= 0) buy(E.sug._i); };
   E.home.addEventListener('pointerdown', (e) => { e.preventDefault(); const h = latest()?.s.h[U.v]; if (!h) return; if (h[8] > 0) return tip(`Đang hồi sinh, còn ${Math.ceil(h[8])} giây`); if (hyp(U.joy.x, U.joy.z) > 0.1) return tip('Đứng yên rồi mới về nhà được'); tip('Đứng yên 4 giây để về nhà hồi máu'); cast(3, { x: 0, z: 0 }); });
 }
 // Bàn phím cho máy tính: WASD đi, J hoặc phím cách đánh, K L I chiêu, B về nhà
 const keys = new Set();
+addEventListener('keydown', (e) => { if (!U || U.mode !== 'fight' || !U.play || e.repeat || e.target.tagName === 'INPUT') return; if ('123'.includes(e.key)) levelUp(+e.key - 1); if (e.key === 'p') U.shop ? closeShop() : openShop(); });
 const kmap = { j: 'a', ' ': 'a', k: 0, l: 1, i: 2, b: 3 };
 addEventListener('keydown', (e) => {
   if (!U || U.mode !== 'fight' || !U.play || e.repeat || e.target.tagName === 'INPUT') return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys.add(k); kmove();
@@ -223,6 +239,28 @@ addEventListener('keyup', (e) => { const k = e.key.length === 1 ? e.key.toLowerC
 function kmove() {
   if (U.joy.id != null) return; const x = (keys.has('d') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('a') || keys.has('ArrowLeft') ? 1 : 0), z = (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('w') || keys.has('ArrowUp') ? 1 : 0), l = hyp(x, z) || 1, w = toWorld(x / l, z / l, U.v);
   if (w.x !== U.joy.x || w.z !== U.joy.z) { U.joy.x = w.x; U.joy.z = w.z; if (x || z) coachDone('move'); send(true); }
+}
+
+// ---------- Cửa hàng: trận vẫn chạy trong lúc mở ----------
+const icon = (i) => `${IMG}it_${ITEMS[i].id}.webp`, pips = (n) => `<span class="mb-dots">${[1, 2, 3].map((q) => `<i class="${q <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+function hudShop(h) {
+  const E = U.el, g = String(h[16]); setT(E.gold, g); const i = suggest(U.hero, h[19]), k = i + '|' + h[19].join(), lv = i < 0 ? 0 : lvOf(h[19], i), ok = i >= 0 && h[16] >= ITEMS[i].cost[lv];
+  if (E.sug._k !== k) { E.sug._k = k; E.sug._i = i; if (i >= 0) { E.sug.firstElementChild.src = icon(i); E.sug.lastElementChild.innerHTML = `<b>${lv ? 'Nâng' : 'Mua'}</b> ${ITEMS[i].cost[lv]}`; } E.its.innerHTML = h[19].map(([q, l]) => `<span><img src="${icon(q)}" alt=""><em>${l}</em></span>`).join(''); }
+  E.sug.classList.toggle('hidden', i < 0); E.sug.classList.toggle('can', ok); if (U.shop) drawShop();
+}
+function closeShop() { U.shop?.remove(); U.shop = null; C.sfx.pop(); }
+function openShop() {
+  if (U.shop || !latest()) return; C.sfx.pop(); coachDone('shop'); const h = latest().s.h[U.v], m = document.createElement('div'); m.className = 'mb-menu'; U.pick = Math.max(0, suggest(U.hero, h[19]));
+  m.innerHTML = `<div class="mb-store"><div class="mb-sh"><b>Cửa hàng</b><span class="mb-g"><img src="${IMG}it_xu.webp" alt="vàng"><em></em></span><span class="mb-foeit"></span><button class="mb-x" aria-label="Đóng">✕</button></div><div class="mb-sb"><div class="mb-grid"></div><div class="mb-det"></div></div></div>`;
+  m.onclick = (e) => { if (e.target === m || e.target.closest('.mb-x')) return closeShop(); const c = e.target.closest('[data-it]'), b = e.target.closest('[data-buy]'), v = e.target.closest('[data-sell]'); if (c) { U.pick = +c.dataset.it; C.sfx.select?.(); drawShop(); } if (b) buy(+b.dataset.buy); if (v) { const i = +v.dataset.sell, q = latest().s.h[U.v][19]; if (lvOf(q, i) && order(60 + i)) { C.sfx.coin?.(); tip(`Đã bán ${ITEMS[i].name}, nhận lại ${sellOf(q, i)} vàng`); } } };
+  U.shop = m; U.root.append(m); drawShop();
+}
+function drawShop() {
+  const L = latest().s, h = L.h[U.v], f = L.h[1 - U.v], it = h[19], i = U.pick, I = ITEMS[i], lv = lvOf(it, i), why = whyNoBuy(it, i, h[16]), sg = suggest(U.hero, it), q = (x) => U.shop.querySelector(x); setT(q('.mb-g em'), String(h[16]));
+  const k = [i, why && !/thiếu/.test(why) ? why : !!why, it.join(), f[19].join(), ITEMS.map((_, n) => +!whyNoBuy(it, n, h[16])).join('')].join('|'); if (why) setT(q('.mb-why'), why); if (U.shop._k === k) return; U.shop._k = k;
+  q('.mb-foeit').innerHTML = f[19].length ? 'Đối thủ: ' + f[19].map(([n, l]) => `<span><img src="${icon(n)}" alt="${ITEMS[n].name}"><em>${l}</em></span>`).join('') : '';
+  q('.mb-grid').innerHTML = ITEMS.map((x, n) => { const l = lvOf(it, n); return `<button data-it="${n}" class="${n === i ? 'on' : ''} ${whyNoBuy(it, n, h[16]) ? '' : 'can'} ${l ? 'own' : ''}">${n === sg ? '<u>Gợi ý</u>' : ''}<img src="${icon(n)}" alt=""><b>${x.name}</b>${pips(l)}<small>${l >= 3 ? 'Tối đa' : x.cost[l] + ' vàng'}</small></button>`; }).join('');
+  q('.mb-det').innerHTML = `<div class="mb-dt"><img src="${icon(i)}" alt=""><div><b>${I.name}</b><i>${I.g}</i></div></div>${I.lv.map((s, n) => `<p class="${n < lv ? 'got' : n === lv ? 'nx' : ''}"><em>Bậc ${n + 1}</em><span>${statLines(s).join(', ')}${n === 2 ? `<br>✨ ${I.pass}` : ''}</span></p>`).join('')}<div class="mb-act">${lv < 3 ? `<button class="btn ${why ? 'soft' : 'mint'}" data-buy="${i}">${lv ? 'Nâng' : 'Mua'} ${I.cost[lv]}</button>` : ''}${lv ? `<button class="btn soft" data-sell="${i}">Bán ${sellOf(it, i)}</button>` : ''}</div><small class="mb-why">${why || `Đang có ${it.length}/${SLOTS} món`}</small>`;
 }
 
 // ---------- Hiệu ứng ----------
@@ -263,7 +301,9 @@ function effect(e, s) {
     case 'n': if (near(e.x) && e.v > 0) { const mine = e.by === mineT; if (!mine && e.u !== mineT + 1) break; const o = U.nums.find((n) => n.u === e.u && n.m === e.s && n.t < 0.42); // cùng mục tiêu, đòn dồn dập: cộng dồn thành 1 số cho khỏi rối
       if (o) { o.v += e.v; o.x = e.x; o.z = e.z; o.t = Math.min(o.t, 0.1); } else U.nums.push({ u: e.u, m: e.s, v: e.v, x: e.x + rnd(-0.3, 0.3), y: mine ? 2 : 1.3, z: e.z, c: mine ? (e.s ? GOLD : W0) : RED, s: mine ? (e.s ? 0.82 : 0.66) : 0.46, t: 0 }); } break;
     case 'heal': U.nums.push({ v: e.v, x: e.x, y: 2.2, z: e.z, c: GREEN, s: 0.8, t: 0, p: 1 }); burst('heart', e.x, 1, e.z, 9, rgb('#ff8fb6'), { g: -2, v: 2, s: 0.45 }); decal('ring', e.x, e.z, 0.4, 1.8, GREEN, 0.5, -1); snd('coin'); break;
-    case 'atk': { const h = U.heroes[e.h], own = e.h === mineT && U.play, gap = atkGap(h.D, s.h[e.h][6]) * 1000; if (own) { U.tgt = e.to; U.tgtT = now; } if (own && now - U.preA < gap * 0.75) break; if (own) { U.preA = now; U.nextAtk = now + gap - 40; } swing(e.h, e.x, e.z); break; }
+    case 'gold': if (e.h === mineT && U.play) { U.nums.push({ v: e.v, coin: 1, x: e.x, y: 2.5, z: e.z, c: GOLD, s: 0.62, t: -0.12 }); snd('coin', 120); } break;
+    case 'shell': { const h = s.h[e.h]; decal('ring', h[0], h[1], 0.5, 2.4, GREEN, 0.5, -1); burst('spark', h[0], 1, h[1], 10, GREEN, { v: 4, up: 3, add: 1 }); break; }
+    case 'atk': { const h = U.heroes[e.h], own = e.h === mineT && U.play, gap = atkGap(h.D, s.h[e.h][6], sumItems(s.h[e.h][19]).as) * 1000; if (own) { U.tgt = e.to; U.tgtT = now; } if (own && now - U.preA < gap * 0.75) break; if (own) { U.preA = now; U.nextAtk = now + gap - 40; } swing(e.h, e.x, e.z); break; }
     case 'hit': if (near(e.x)) {
       if (e.w === 1) { flash(e.x, 1, e.z, 2.6, GOLD); decal('ring', e.x, e.z, 0.3, 1.5, ORANGE, 0.26, -0.9); burst('spark', e.x, 1, e.z, 7, [GOLD, CREAM], { v: 7, dir, sp: 0.9, up: 3, s: 0.42, l: 0.3, add: 1 }); burst('star', e.x, 1, e.z, 2, GOLD, { v: 4, up: 4, s: 0.35 }); if (e.fx != null && hyp(e.x - (U.pred?.x || 0), e.z - (U.pred?.z || 0)) < 4) shake(0.07); snd('knock', 110); }
       else if (e.w === 2) { flash(e.x, 1, e.z, 1.9, CREAM); burst('spark', e.x, 1, e.z, 5, GOLD, { v: 6, dir, sp: 1, up: 2, s: 0.36, l: 0.26, add: 1 }); snd('pop', 90); }
@@ -277,11 +317,11 @@ function effect(e, s) {
     case 'cast': if (e.h === mineT && U.play && now - (U.preC[e.i] || 0) < 2500) { U.preC[e.i] = 0; break; } castFx(e); break;
     case 'kill': { burst('puff', e.x, 0.8, e.z, 14, W0, { v: 4, up: 3, s: 1, g: -1, l: 0.8, grow: 1, a: 0.85 }); burst('star', e.x, 1, e.z, 10, GOLD, { v: 6, up: 6, s: 0.5 }); flash(e.x, 1, e.z, 5, W0, 0.25); shake(0.3); if (e.team === mineT) { big('Bạn bị hạ rồi', 'bad'); snd('lose', 500); } else { big(e.solo ? 'Hạ gục đối thủ!' : 'Đối thủ gục ngã', 'good'); snd('bigCombo', 500); } break; }
     case 'tower': { flash(e.x, 2, 0, 9, CREAM, 0.35); decal('ring', e.x, 0, 1, 7, TEAM[e.team].map(rgb)[0], 0.7, -1); burst('puff', e.x, 1, 0, 24, [CREAM, W0], { v: 6, up: 3, g: 1, s: 1.9, l: 1.1, grow: 1.5, a: 0.9 }); burst('disc', e.x, 2, 0, 22, [...TEAM[e.team].map(rgb), rgb('#d9ccd6')], { v: 7, up: 9, g: 18, s: 0.45, l: 1.1 }); shake(0.7); if (e.i >= 0) big(e.team === mineT ? 'Trụ nhà mình bị phá!' : 'Phá được trụ địch!', e.team === mineT ? 'bad' : 'good'); snd('thunder', 400); if (e.team !== mineT) coachDone('push'); break; }
-    case 'lv': { const h = s.h[e.h]; if (!near(h[0])) break; decal('ring', h[0], h[1], 0.5, 2.6, GOLD, 0.6, -1); decal('ring', h[0], h[1], 0.3, 1.8, CREAM, 0.8, -1); burst('spark', h[0], 0.4, h[1], 14, GOLD, { v: 2, up: 6, g: 2, s: 0.45, l: 0.8, r0: 0.9, add: 1 }); if (e.h === mineT) { snd('win', 900); const L = h[6]; if (L === 2 || L === 4) tip(`Mở chiêu mới: ${U.D.sk[L === 2 ? 1 : 2].name}!`); } break; }
+    case 'lv': { const h = s.h[e.h]; if (!near(h[0])) break; decal('ring', h[0], h[1], 0.5, 2.6, GOLD, 0.6, -1); decal('ring', h[0], h[1], 0.3, 1.8, CREAM, 0.8, -1); burst('spark', h[0], 0.4, h[1], 14, GOLD, { v: 2, up: 6, g: 2, s: 0.45, l: 0.8, r0: 0.9, add: 1 }); if (e.h === mineT) { snd('win', 900); const L = h[6]; if (L === 4) tip(`Mở được chiêu cuối ${U.D.sk[2].name}! Bấm ＋ để học`); else tip('Lên cấp! Bấm ＋ để nâng 1 chiêu'); } break; }
     case 'spawn': { const h = s.h[e.h]; decal('ring', h[0], h[1], 2.8, 0.6, GOLD, 0.6, -1); if (e.h === mineT) { U.pred = { x: h[0], z: h[1] }; U.hist = []; } break; }
   }
 }
-function endShow(w) { U.el.coach.classList.add('hidden'); const me = U.v === w; big(U.play ? (me ? 'CHIẾN THẮNG!' : 'Thua mất rồi') : w ? 'Đội Đỏ thắng!' : 'Đội Xanh thắng!', (me ? 'good' : 'bad') + ' end'); snd(me ? 'fanfare' : 'lose', 500); }
+function endShow(w) { if (U.shop) closeShop(); U.el.coach.classList.add('hidden'); const me = U.v === w; big(U.play ? (me ? 'CHIẾN THẮNG!' : 'Thua mất rồi') : w ? 'Đội Đỏ thắng!' : 'Đội Xanh thắng!', (me ? 'good' : 'bad') + ' end'); snd(me ? 'fanfare' : 'lose', 500); }
 
 // ---------- Mỗi khung hình ----------
 const ease = (q) => 1 - (1 - q) ** 3;
@@ -297,17 +337,17 @@ function frame() {
   if (now - U.sent > 33) send(false);
   U.jobs = U.jobs.filter(([t, fn]) => { if (now < t) return true; fn(); return false; });
   // --- Tướng mình: đoán trước bước đi và đòn đánh ---
-  const me = S.h[U.v]; let goA = null;
+  const me = S.h[U.v]; let goA = null; const ik = me[19].join(); if (U.ik !== ik) { U.ik = ik; U.I = sumItems(me[19]); }
   if (U.play && U.pred) {
     const p = U.pred, f = me[10], lock = me[8] > 0 || (f & (1 | 4 | 8 | 128)) || now - (U.lock || 0) < 90, mvn = hyp(U.joy.x, U.joy.z) > 0.12, want = U.atk || now < U.atkT; let jx = U.joy.x, jz = U.joy.z;
     if (!lock && !(f & 16) && U.over < 0) {
       const g = want || (!mvn && U.nextAtk < now) ? findTarget() : null;
-      if (g && want && g.d <= U.D.range && now >= U.nextAtk) { U.preA = now; U.nextAtk = now + atkGap(U.D, me[6]) * 1000; U.tgtT = now; swing(U.v, g.x, g.z); if (!U.atk) U.atkT = Math.max(U.atkT, now + U.lat + 180); }
+      if (g && want && g.d <= U.D.range && now >= U.nextAtk) { U.preA = now; U.nextAtk = now + atkGap(U.D, me[6], U.I.as) * 1000; U.tgtT = now; swing(U.v, g.x, g.z); if (!U.atk) U.atkT = Math.max(U.atkT, now + U.lat + 180); }
       else if (g && want && !mvn && g.d > U.D.range) { const l = hyp(g.x - p.x, g.z - p.z) || 1; jx = (g.x - p.x) / l; jz = (g.z - p.z) / l; goA = Math.atan2(jz, jx); }
       if (g && want) { U.tgt = g.id; U.tgtT = now; }
     }
     if (lock) { const q = hyp(me[0] - p.x, me[1] - p.z) > 6 ? 1 : 1 - Math.exp(-dt * 22); p.x = lerp(p.x, me[0], q); p.z = lerp(p.z, me[1], q); } else {
-      const home = me[0] * (U.v ? 1 : -1) > 32, sp = U.D.speed * (f & 2 ? 0.65 : 1) * (home ? 1.3 : 1) * (now - U.preA < 170 ? 0.35 : 1);
+      const sp = me[20] * (now - U.preA < 170 ? 0.35 : 1);
       const sol = st.builds.map((b, q) => ({ x: b.x, z: 0, r: q % 3 === 2 ? 1.9 : 1.25, hp: S.b[q] })).filter((b) => b.hp > 0); for (let left = gone; left > 0.0005; left -= 0.034) stepMove(p, jx, jz, sp, Math.min(0.034, left), sol);
     }
     U.hist.push({ t: now, x: p.x, z: p.z }); while (U.hist.length > 90) U.hist.shift();
@@ -386,7 +426,7 @@ function frame() {
   U.decals = U.decals.filter((d) => { d.t += dt; const q = d.t / d.l; if (q >= 1) return false; ell(d.k, d.x, d.z, lerp(d.r0, d.r1, ease(q)), d.c, d.a * (q < 0.35 ? 1 : 1 - (q - 0.35) / 0.65), d.spin ? (d.off || 0) + d.t * d.spin : d.rot); if (d.spin) fx.flat(d.k, d.x, d.z, lerp(d.r0, d.r1, ease(q)) * 2.17, lerp(d.r0, d.r1, ease(q)) * 2.17, d.c, d.a * (1 - q), (d.off || 0) + d.t * d.spin, 0.85); return true; });
   U.flashes = U.flashes.filter((p) => { p.t += dt; const q = p.t / p.l; if (q >= 1) return false; const s = p.s * (0.55 + 0.6 * ease(q)); top.add('flash', p.x, p.y, p.z, s, s, p.c, -(1 - q * q), p.r); top.add('soft', p.x, p.y, p.z, s * 0.42, s * 0.42, W0, -(1 - q) * 0.8); return true; });
   U.parts = U.parts.filter((p) => { p.t += dt; const q = p.t / p.l; if (q >= 1) return false; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.08) { p.y = 0.08; p.vy *= -0.35; p.vx *= 0.6; p.vz *= 0.6; } const s = p.s * (1 + p.grow * q), a = p.a * (1 - q * q); fx.add(p.k, p.x, p.y, p.z, s, s, p.c, p.add ? -a : a, p.r + p.t * 3); return true; });
-  U.nums = U.nums.filter((n) => { n.t += dt; const q = n.t / 0.8; if (q >= 1) return false; const s = n.s * (q < 0.15 ? 0.7 + (q / 0.15) * 0.75 : 1.45 - Math.min(0.45, (q - 0.15) * 2.4)), y = n.y + (1 - (1 - q) ** 2) * 1.2; if (n.p) top.add('plus', n.x, y, n.z, s * 0.7, s * 0.7, n.c, 1, 0, -0.95 * s); top.num(n.v, n.x, y, n.z, s, n.c, q > 0.65 ? (1 - q) / 0.35 : 1); return true; });
+  U.nums = U.nums.filter((n) => { n.t += dt; if (n.t < 0) return true; const q = n.t / (n.coin ? 1.1 : 0.8); if (q >= 1) return false; const s = n.s * (q < 0.15 ? 0.7 + (q / 0.15) * 0.75 : 1.45 - Math.min(0.45, (q - 0.15) * 2.4)), y = n.y + (1 - (1 - q) ** 2) * 1.2; if (n.coin) { top.add('disc', n.x, y, n.z, s * 0.86, s * 0.86, rgb('#a8641c'), 1, 0, -1.05 * s); top.add('disc', n.x, y, n.z, s * 0.68, s * 0.68, GOLD, 1, 0, -1.05 * s); } if (n.p) top.add('plus', n.x, y, n.z, s * 0.7, s * 0.7, n.c, 1, 0, -0.95 * s); top.num(n.v, n.x, y, n.z, s, n.c, q > 0.65 ? (1 - q) / 0.35 : 1); return true; });
   low.end(); fx.end(); top.end();
   // --- Máy quay: chừa nhiều chỗ phía trước mặt ---
   const h = U.heroes[U.v], sd = U.v ? -1 : 1; let tx = h.x + sd * 1.7, tz = h.z * 0.8; if (U.aim && !U.aim.auto) { tx += U.aim.x * 0.3; tz += U.aim.z * 0.25; } if (U.over >= 0) { tx = U.over ? -30.5 : 30.5; tz = 0; }
@@ -421,17 +461,18 @@ function perf(dt) { // máy đuối thì giảm độ nét, không để giật
 // ---------- Bảng thông số ----------
 const setT = (e, t) => { if (e && e._t !== t) { e._t = t; e.textContent = t; } };
 function hudFast(me) {
-  if (!U.play) return; U.el.sk.forEach((b, i) => { const c = me[9][i], tot = cdOf(U.hero, i, me[6]), q = b.firstElementChild.nextElementSibling, f = Math.ceil((c / tot) * 60) / 60; if (b._f !== f) { b._f = f; q.style.setProperty('--f', f); } setT(b.lastElementChild, !skRank(i, me[6]) ? '🔒' : c > 0.05 ? (c < 1 ? c.toFixed(1) : String(Math.ceil(c))) : ''); const off = c > 0.05 || !skRank(i, me[6]); if (b._o !== off) { b._o = off; b.classList.toggle('off', off); if (!off && U.go) b.classList.add('rdy'); setTimeout(() => b.classList.remove('rdy'), 500); } });
+  if (!U.play) return; U.el.sk.forEach((b, i) => { const c = me[9][i], rk = me[18][i], tot = cdOf(U.hero, i, rk, U.I?.cdr), q = b.firstElementChild.nextElementSibling, f = Math.ceil((c / tot) * 60) / 60; if (b._f !== f) { b._f = f; q.style.setProperty('--f', f); } setT(b.lastElementChild, !rk ? '🔒' : c > 0.05 ? (c < 1 ? c.toFixed(1) : String(Math.ceil(c))) : ''); const off = c > 0.05 || !rk; if (b._o !== off) { b._o = off; b.classList.toggle('off', off); if (!off && U.go) b.classList.add('rdy'); setTimeout(() => b.classList.remove('rdy'), 500); } const can = !whyNoUp(me[18], me[17], me[6], i) && !U.casts.some((c) => c[1] === 10 + i), u = U.el.up[i], pk = rk + '/' + can; if (u._k !== pk) { u._k = pk; u.classList.toggle('hidden', !can); [...U.el.pip[i].children].forEach((d, q) => d.classList.toggle('on', q < rk)); } });
 }
 function hudSlow() {
   if (!U || U.mode !== 'fight') return; const L = latest(), E = U.el, now = performance.now(); if (!L) { if (now - U.seen > 5000) E.wait.textContent = 'Đang nối tới máy chủ phòng, chờ chút nha…'; return; } const s = L.s, h = s.h[U.v];
   const stale = now - U.seen > 2200 && U.over < 0; E.wait.classList.toggle('hidden', !stale); if (stale) setT(E.wait, 'Mất tín hiệu với máy chủ phòng, đang nối lại…');
   setT(E.time, `${Math.floor(s.t / 60)}:${String(Math.floor(s.t % 60)).padStart(2, '0')}`); setT(E.kb, String(s.k[0])); setT(E.kr, String(s.k[1])); setT(E.lv, String(h[6]));
   E.hp.style.width = `${clamp((h[3] / h[4]) * 100, 0, 100)}%`; setT(E.hpt, `${Math.max(0, h[3])}/${h[4]}`); E.xp.style.width = `${h[6] >= MAXLV ? 100 : clamp((h[7] / needXp(h[6])) * 100, 0, 100)}%`;
+  if (U.play) hudShop(h);
   const md = C.fast.mode(); setT(E.net, md === 'host' ? '👑 Chủ phòng' : `${md === 'direct' ? '⚡ Nối thẳng' : '☁️ Đường vòng'} ${Math.round(U.lat)}ms`); E.net.classList.toggle('bad', md !== 'host' && U.lat > 180);
   const dead = h[8] > 0 && U.over < 0; E.dead.classList.toggle('hidden', !dead); if (dead) setT(E.dead, `Hồi sinh sau ${Math.ceil(h[8])} giây`); U.root.classList.toggle('mb-low', !dead && h[3] / h[4] < 0.3);
   if (U.play && U.over < 0) {
-    if (U.atk && U.coach < 99) coachDone('atk'); const c = COACH[U.coach]; if (c && c[0] === 'push' && now - (U.coachT || now) > 12000) coachDone('push'); const show = c && !dead && U.over < 0; E.coach.classList.toggle('hidden', !show); if (show) setT(E.coach, c[1]);
+    if (U.atk && U.coach < 99) coachDone('atk'); const c = COACH[U.coach]; if (c && c[0] === 'up' && !h[17]) coachDone('up'); if (c && c[0] === 'shop' && now - (U.coachT || now) > 14000) coachDone('shop'); if (c && c[0] === 'push' && now - (U.coachT || now) > 12000) coachDone('push'); const show = c && !dead && U.over < 0; E.coach.classList.toggle('hidden', !show); if (show) setT(E.coach, c[1]);
     const q = s.bt.findIndex((t, i) => t === U.v + 1 && Math.floor(i / 3) !== U.v); if (q >= 0 && now - U.tipT > 4500) { U.tipT = now; tip('Trụ đang bắn bạn, lùi ra khỏi vòng đỏ!'); }
     const bi = s.b.findIndex((hp, i) => hp > 0 && Math.floor(i / 3) !== U.v && Math.abs((i < 3 ? -1 : 1) * [...TOWERS, 30.5][i % 3] - h[0]) < U.D.range + 1.8);
     if (U.atk && bi >= 0 && q < 0 && now - U.tipT > 4500 && !s.m.some((m) => m[2] === U.v && Math.abs(m[3] - h[0]) < 7)) { U.tipT = now; tip('Đợi lính nhà mình tới rồi hãy đánh trụ'); }
