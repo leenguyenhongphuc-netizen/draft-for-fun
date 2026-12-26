@@ -428,7 +428,7 @@ export const sfx = {
   // 🔫 Biệt Đội Pum: v 0..1 là to nhỏ theo khoảng cách, pan -1..1 là trái phải
   fps(k, v = 1, pan = 0, x = 0) {
     if (!ok() || v < 0.02) return; const t = now(), g = ctx.createGain(); g.gain.value = v; let o = g; if (ctx.createStereoPanner && pan) { o = ctx.createStereoPanner(); o.pan.value = pan; g.connect(o); } o.connect(sfxBus); setTimeout(() => { try { o.disconnect(); g.disconnect(); } catch { /* đã gỡ */ } }, 1600);
-    const r = 0.94 + Math.random() * 0.12;
+    const r = (0.94 + Math.random() * 0.12) * ({ ak: 0.78, pd: 1.25, dm: 1.12, as: 1.2, mp: 1.3, hr: 0.7 }[k] || 1); k = { ak: 'ar', pd: 'sm', dm: 'rv', as: 'sg', mp: 'pt', hr: 'mg' }[k] || k; // súng cùng họ dùng chung cách tạo tiếng, khác cao độ
     if (k === 'ar') { noise(g, t, 0.09, { vol: 0.55, freq: 1500 * r, type: 'lowpass', sweep: 380 }); tone(g, 210 * r, t, 0.1, { type: 'triangle', vol: 0.5, glide: 0.3, attack: 0.001 }); noise(g, t, 0.03, { vol: 0.3, freq: 4200, type: 'highpass' }); noise(g, t + 0.03, 0.22, { vol: 0.07, freq: 700, type: 'lowpass' }); }
     else if (k === 'pt') { tone(g, 520 * r, t, 0.09, { type: 'triangle', vol: 0.42, glide: 0.3, attack: 0.001 }); noise(g, t, 0.07, { vol: 0.5, freq: 2300 * r, type: 'bandpass', q: 0.8, sweep: 700 }); noise(g, t + 0.02, 0.16, { vol: 0.07, freq: 900, type: 'lowpass' }); }
     else if (k === 'sm') { noise(g, t, 0.06, { vol: 0.45, freq: 2100 * r, type: 'lowpass', sweep: 600 }); tone(g, 300 * r, t, 0.06, { type: 'triangle', vol: 0.36, glide: 0.35, attack: 0.001 }); noise(g, t, 0.02, { vol: 0.22, freq: 5200, type: 'highpass' }); }
@@ -451,6 +451,12 @@ export const sfx = {
     else if (k === 'wall') noise(g, t, 0.05, { vol: 0.14, freq: 2400 * r, type: 'bandpass', q: 2 });
     else if (k === 'bounce') tone(g, 420 * r, t, 0.06, { type: 'triangle', vol: 0.16, glide: 0.6 });
     else if (k === 'boom') { noise(g, t, 0.55, { vol: 0.9, freq: 900, type: 'lowpass', sweep: 90 }); tone(g, 120, t, 0.5, { vol: 0.8, glide: 0.25, attack: 0.002 }); noise(g, t, 0.12, { vol: 0.35, freq: 2600, type: 'highpass' }); [0.1, 0.16, 0.24].forEach((d, i) => tone(g, 500 - i * 90, t + d, 0.08, { type: 'triangle', vol: 0.09, glide: 0.5 })); }
+    else if (k === 'flash') { noise(g, t, 0.18, { vol: 0.7, freq: 3800, type: 'highpass' }); tone(g, 2100, t, 0.9, { type: 'sine', vol: 0.1, attack: 0.002, glide: 0.92 }); }
+    else if (k === 'gas') noise(g, t, 1.1, { vol: 0.34, freq: 2600, type: 'bandpass', q: 0.7, sweep: 700 });
+    else if (k === 'ice') { noise(g, t, 0.25, { vol: 0.3, freq: 5200, type: 'highpass' }); [95, 90, 98, 86].forEach((n, i) => tone(g, midi(n), t + i * 0.045, 0.22, { type: 'triangle', vol: 0.09 })); }
+    else if (k === 'zturn') { tone(g, 190 * r, t, 0.5, { type: 'sawtooth', vol: 0.16, glide: 0.45, cutoff: 900 }); tone(g, 140 * r, t + 0.08, 0.5, { type: 'triangle', vol: 0.3, glide: 0.6 }); noise(g, t, 0.35, { vol: 0.12, freq: 500, type: 'lowpass' }); }
+    else if (k === 'act') { [67, 74, 79].forEach((n, i) => tone(g, midi(n), t + i * 0.05, 0.16, { type: 'triangle', vol: 0.14 })); noise(g, t, 0.2, { vol: 0.14, freq: 1200, type: 'bandpass', sweep: 3600 }); }
+    else if (k === 'sup') [72, 76, 79, 84].forEach((n, i) => tone(g, midi(n), t + i * 0.045, 0.14, { type: 'triangle', vol: 0.12 }));
     else if (k === 'poof') { noise(g, t, 0.2, { vol: 0.2, freq: 700, type: 'bandpass', sweep: 2600 }); [76, 83, 88].forEach((n, i) => tone(g, midi(n), t + i * 0.05, 0.12, { type: 'triangle', vol: 0.09 })); }
   },
   select() { if (!ok()) return; const t = now(); tone(sfxBus, 1250 + Math.random() * 150, t, 0.05, { vol: 0.08 }); },

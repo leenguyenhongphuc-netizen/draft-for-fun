@@ -1,31 +1,35 @@
-// Phần vẽ 3D của Biệt Đội Pum: phố Ngã Tư (ô gạch lặp × ánh sáng nướng sẵn), nhân vật cầm súng, súng trên tay, và lớp hiệu ứng.
+// Phần vẽ 3D của Biệt Đội Pum: phố Ngã Tư và Nông Trại (ô gạch lặp × ánh sáng nướng sẵn), nhân vật cầm súng, súng trên tay, và lớp hiệu ứng.
 // Dựng từ scripts/fps3d (level.py, units.py, tiles.py, signs.cjs).
 import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
+import { SIDE, isMelee, isNade } from '../game/fps.js';
 
-const IMG = './img/fps/', V = '?v=2';
+const IMG = './img/fps/', V = '?v=3';
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148']];
+export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#c23ad6', '#7d1f9c']]; // xanh, đỏ, tím của zombie
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
-const SUN = (() => { const a = (44 * Math.PI) / 180, b = (38 * Math.PI) / 180, v = [Math.sin(a) * Math.sin(b), Math.cos(a), Math.sin(a) * Math.cos(b)], l = Math.hypot(...v); return v.map((x) => x / l); })();
-const FOG = 'varying float vF; const vec3 FC=vec3(.70,.86,.98); vec3 fogy(vec3 c){ return mix(c, FC, clamp((vF-24.)/110.,0.,.5)); }';
+const sunAt = (p, q) => { const a = (p * Math.PI) / 180, b = (q * Math.PI) / 180, v = [Math.sin(a) * Math.sin(b), Math.cos(a), Math.sin(a) * Math.cos(b)], l = Math.hypot(...v); return v.map((x) => x / l); };
+/** Trời của từng sân: hướng nắng, màu sương xa, màu trời thấp và cao, màu quầng nắng */
+const SKY = { nga: { sun: sunAt(44, 38), fog: [0.7, 0.86, 0.98], lo: [0.8, 0.93, 1], hi: [0.33, 0.64, 0.97], glow: [1, 0.86, 0.55], cl: [1, 0.99, 0.96] }, trai: { sun: sunAt(56, -52), fog: [1, 0.8, 0.7], lo: [1, 0.8, 0.62], hi: [0.5, 0.52, 0.88], glow: [1, 0.72, 0.4], cl: [1, 0.86, 0.8] } };
+const SUN = [...SKY.nga.sun], sunU = { value: new THREE.Vector3(...SUN) }, fogU = { value: new THREE.Vector3(...SKY.nga.fog) };
+const FOG = 'varying float vF; uniform vec3 FC; vec3 fogy(vec3 c){ return mix(c, FC, clamp((vF-24.)/110.,0.,.5)); }';
 const TONE = 'vec3 tone(vec3 c){ float p=max(c.r,max(c.g,c.b)); return p>.72? c*(1.-.0784/(p-.44))/p : c; }';
 // Mặt lớn: ô gạch × màu × ánh sáng nướng (tính trong không gian tuyến tính cho nắng ra nắng)
-const tileMat = (map, lm, k) => new THREE.ShaderMaterial({ uniforms: { map: { value: map }, lm: { value: lm }, k: { value: k } }, vertexShader: `attribute vec2 l; attribute vec3 vc; varying vec2 u; varying vec2 w; varying vec3 c; uniform float k; ${FOG} void main(){ u=uv*k; w=l; c=vc; vec4 v=modelViewMatrix*vec4(position,1.); vF=-v.z; gl_Position=projectionMatrix*v; }`,
+const tileMat = (map, lm, k) => new THREE.ShaderMaterial({ uniforms: { FC: fogU, map: { value: map }, lm: { value: lm }, k: { value: k } }, vertexShader: `attribute vec2 l; attribute vec3 vc; varying vec2 u; varying vec2 w; varying vec3 c; uniform float k; ${FOG} void main(){ u=uv*k; w=l; c=vc; vec4 v=modelViewMatrix*vec4(position,1.); vF=-v.z; gl_Position=projectionMatrix*v; }`,
   fragmentShader: `uniform sampler2D map; uniform sampler2D lm; varying vec2 u; varying vec2 w; varying vec3 c; ${FOG} ${TONE} void main(){ vec3 a=texture2D(map,u).rgb*c, L=texture2D(lm,w).rgb; gl_FragColor=vec4(fogy(sqrt(tone(a*a*L*L*4.))),1.); }` });
-const propMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: `attribute vec3 vc; varying vec3 c; ${FOG} void main(){ c=vc; vec4 v=modelViewMatrix*vec4(position,1.); vF=-v.z; gl_Position=projectionMatrix*v; }`, fragmentShader: `varying vec3 c; ${FOG} void main(){ gl_FragColor=vec4(fogy(c),1.); }` });
+const propMat = () => new THREE.ShaderMaterial({ uniforms: { FC: fogU }, side: THREE.DoubleSide, vertexShader: `attribute vec3 vc; varying vec3 c; ${FOG} void main(){ c=vc; vec4 v=modelViewMatrix*vec4(position,1.); vF=-v.z; gl_Position=projectionMatrix*v; }`, fragmentShader: `varying vec3 c; ${FOG} void main(){ gl_FragColor=vec4(fogy(c),1.); }` });
 /** Nhân vật và súng: nắng một phía, trời hắt, bóng khuất, viền màu đội; lit: đang đứng ngoài nắng (1) hay trong bóng (0) */
-const unitMat = (gun) => new THREE.ShaderMaterial({ uniforms: { lit: { value: 1 }, hot: { value: 0 }, rim: { value: new THREE.Vector3(1, 0.95, 0.85) }, rk: { value: 0.35 }, sun: { value: new THREE.Vector3(...SUN) } },
+const unitMat = (gun) => new THREE.ShaderMaterial({ uniforms: { lit: { value: 1 }, hot: { value: 0 }, rim: { value: new THREE.Vector3(1, 0.95, 0.85) }, rk: { value: 0.35 }, zo: { value: 0 }, sun: gun ? { value: new THREE.Vector3(...SUN) } : sunU },
   vertexShader: 'attribute vec3 vc; attribute float ao; varying vec3 c; varying vec3 n; varying vec3 e; varying float o; void main(){ c=vc; o=ao; n=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); e=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-  fragmentShader: `varying vec3 c; varying vec3 n; varying vec3 e; varying float o; uniform float lit; uniform float hot; uniform vec3 rim; uniform float rk; uniform vec3 sun;
-  void main(){ vec3 N=normalize(n), E=normalize(e); float d=dot(N,sun); vec3 a=c*c; float s=smoothstep(-.12,.75,d)*lit;
+  fragmentShader: `varying vec3 c; varying vec3 n; varying vec3 e; varying float o; uniform float lit; uniform float hot; uniform vec3 rim; uniform float rk; uniform float zo; uniform vec3 sun;
+  void main(){ vec3 N=normalize(n), E=normalize(e); float d=dot(N,sun); vec3 k=c; if(zo>0.){ float g=dot(c,vec3(.35,.45,.2)), v=smoothstep(.16,.3,min(c.r,c.b)-c.g); vec3 z=g>.1? vec3(.56,.93,.40)*(.2+g*.84) : vec3(.26,.08,.36); k=mix(c, mix(z,c*vec3(.86,1.,.95),v), zo); } vec3 a=k*k; float s=smoothstep(-.12,.75,d)*lit;
   vec3 L=mix(vec3(.30,.27,.42),vec3(.62,.70,.95),N.y*.5+.5)*mix(.78,1.,lit)*o + vec3(1.35,1.16,.86)*s*mix(.6,1.,o) + vec3(.16,.12,.08)*(1.-o)*.5;
   float f=pow(1.-max(dot(N,E),0.),3.), h=pow(max(dot(N,normalize(sun+E)),0.),${gun ? '46.' : '22.'})*${gun ? '.55' : '.12'}*(.25+.75*lit)*o; vec3 q=a*L+rim*f*rk+h;
   float p=max(q.r,max(q.g,q.b)); if(p>.72) q*=(1.-.0784/(p-.44))/p; gl_FragColor=vec4(mix(sqrt(q),vec3(1.,.95,.9),hot),1.); }` });
-const skyMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); }',
-  fragmentShader: `varying vec3 d; uniform float t; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-  void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(vec3(.80,.93,1.),vec3(.33,.64,.97),pow(y,.55)); float s=max(dot(v,vec3(${SUN.map((x) => x.toFixed(3)).join(',')})),0.); c+=vec3(1.,.86,.55)*(pow(s,260.)*1.2+pow(s,14.)*.16);
-  if(v.y>.02){ vec2 p=v.xz/(v.y+.16)*1.25+t*.006; float n=ns(p)*.55+ns(p*2.1+7.)*.28+ns(p*4.3)*.17, m=smoothstep(.52,.66,n)*smoothstep(.02,.16,v.y), g=smoothstep(.52,.86,ns(p+vec2(.12,.1))*.6+n*.45); c=mix(c,mix(vec3(1.,.99,.96),vec3(.80,.87,.98),g),m*.94); } gl_FragColor=vec4(c,1.); }` });
+const skyMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { t: { value: 0 }, sun: sunU, lo: { value: new THREE.Vector3(...SKY.nga.lo) }, hi: { value: new THREE.Vector3(...SKY.nga.hi) }, glow: { value: new THREE.Vector3(...SKY.nga.glow) }, cl: { value: new THREE.Vector3(...SKY.nga.cl) } }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); }',
+  fragmentShader: `varying vec3 d; uniform float t; uniform vec3 sun; uniform vec3 lo; uniform vec3 hi; uniform vec3 glow; uniform vec3 cl; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+  void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(lo,hi,pow(y,.55)); float s=max(dot(v,sun),0.); c+=glow*(pow(s,260.)*1.2+pow(s,14.)*.16);
+  if(v.y>.02){ vec2 p=v.xz/(v.y+.16)*1.25+t*.006; float n=ns(p)*.55+ns(p*2.1+7.)*.28+ns(p*4.3)*.17, m=smoothstep(.52,.66,n)*smoothstep(.02,.16,v.y), g=smoothstep(.52,.86,ns(p+vec2(.12,.1))*.6+n*.45); c=mix(c,mix(cl,cl*vec3(.80,.88,1.),g),m*.94); } gl_FragColor=vec4(c,1.); }` });
 
 // ---------- Tải ----------
 async function bin(f) {
@@ -92,17 +96,30 @@ async function make(onPart) {
   let done = 0; const names = Object.keys(REP), total = names.length + 3, tick = (v) => { done++; onPart?.(done / total); return v; }, L = new THREE.TextureLoader(), tex = (f) => new Promise((ok, no) => L.load(IMG + f + V, (t) => ok(tick(t)), undefined, no));
   const [LV, UN, lm, ...T] = await Promise.all([bin('level.bin.gz').then(tick), bin('units.bin.gz').then(tick), tex('lm.webp'), ...names.map((k) => tex(k === 'signs' ? 'signs.webp' : `t_${k}.webp`))]);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.domElement.className = 'fp-cv';
-  const scene = new THREE.Scene(), hand = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 2, 0.05, 160), hcam = new THREE.PerspectiveCamera(46, 2, 0.02, 6); lm.anisotropy = 2;
+  const scene = new THREE.Scene(), hand = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 2, 0.05, 160), hcam = new THREE.PerspectiveCamera(46, 2, 0.02, 6);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), skyMat()); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
-  for (const [k, e] of Object.entries(LV.h.tiles)) { const t = T[names.indexOf(k)]; if (k !== 'signs') t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); const g = new THREE.BufferGeometry(), A = (n, X, o, len, s, nr) => g.setAttribute(n, new THREE.BufferAttribute(new X(LV.b.slice(LV.o + o, LV.o + o + len * X.BYTES_PER_ELEMENT)), s, nr)); A('position', Float32Array, e.p, e.n * 3, 3); A('uv', Float32Array, e.uv, e.n * 2, 2); A('l', Uint16Array, e.l, e.n * 2, 2, true); g.setAttribute('vc', u8n(new Uint8Array(LV.b, LV.o + e.c, e.n * 4).slice(), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(LV.b, LV.o + e.i, e.t).slice(), 1)); const m = new THREE.Mesh(g, tileMat(t, lm, REP[k])); m.frustumCulled = false; m.renderOrder = -4; scene.add(m); }
-  const pm = propMat(); for (const e of LV.h.props) { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos(LV, e)); g.setAttribute('vc', u8n(pad3(new Uint8Array(LV.b, LV.o + e.c, e.n * 3), e.n), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(LV.b, LV.o + e.i, e.t).slice(), 1)); const m = new THREE.Mesh(g, pm); m.renderOrder = -5; scene.add(m); }
+  const pm = propMat(), areas = {}, build = (LV, lm) => {
+    lm.anisotropy = 2; const G0 = new THREE.Group(); scene.add(G0);
+    for (const [k, e] of Object.entries(LV.h.tiles)) { const t = T[names.indexOf(k)]; if (k !== 'signs') t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); const g = new THREE.BufferGeometry(), A = (n, X, o, len, s, nr) => g.setAttribute(n, new THREE.BufferAttribute(new X(LV.b.slice(LV.o + o, LV.o + o + len * X.BYTES_PER_ELEMENT)), s, nr)); A('position', Float32Array, e.p, e.n * 3, 3); A('uv', Float32Array, e.uv, e.n * 2, 2); A('l', Uint16Array, e.l, e.n * 2, 2, true); g.setAttribute('vc', u8n(new Uint8Array(LV.b, LV.o + e.c, e.n * 4).slice(), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(LV.b, LV.o + e.i, e.t).slice(), 1)); const m = new THREE.Mesh(g, tileMat(t, lm, REP[k])); m.frustumCulled = false; m.renderOrder = -4; G0.add(m); }
+    for (const e of LV.h.props) { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos(LV, e)); g.setAttribute('vc', u8n(pad3(new Uint8Array(LV.b, LV.o + e.c, e.n * 3), e.n), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(LV.b, LV.o + e.i, e.t).slice(), 1)); const m = new THREE.Mesh(g, pm); m.renderOrder = -5; G0.add(m); }
+    return G0;
+  };
+  areas.nga = build(LV, lm);
   const at = atlas(), fx = new Sprites(1400, at, 5), hx = new Sprites(60, at, 5); scene.add(fx.mesh); hand.add(hx.mesh);
   const geos = {}, G = (k, n, fur, t) => (geos[[k, n, fur, t]] ||= partGeo(UN, UN.h.m[k].parts.find((e) => e.name === n), fur, COL[t || 0][0], COL[t || 0][1])), names2 = (k) => UN.h.m[k].parts.map((e) => e.name), meta = (k) => UN.h.m[k].meta;
   const gunMesh = (k, mat, fur, t) => { const g = new THREE.Group(), p = {}; for (const n of names2(k)) { p[n] = new THREE.Mesh(G(k, n, fur, t), mat); p[n].frustumCulled = false; g.add(p[n]); } g.p = p; return g; };
-  const nadeM = unitMat(true), nades = []; const handMat = unitMat(true); handMat.uniforms.rk.value = 0.16;
-  const HM = Object.fromEntries(['ar', 'pt', 'kn', 'nade', 'sm', 'sg', 'sn', 'mg', 'rv'].map((k) => [k, gunMesh('g_' + k, handMat)])), HG = new THREE.Group(); hand.add(HG); Object.values(HM).forEach((m) => { m.visible = false; HG.add(m); }); let paws = null, pawKey = '';
+  const nadeM = unitMat(true), nades = {}; const handMat = unitMat(true); handMat.uniforms.rk.value = 0.16;
+  const HG = new THREE.Group(), HM = new Proxy({}, { get(o, k) { if (typeof k !== 'string') return undefined; if (!o[k]) { o[k] = gunMesh('g_' + k, handMat); o[k].visible = false; HG.add(o[k]); } return o[k]; } }); hand.add(HG);
+  let paws = null, pawKey = ''; // súng nào cầm tới mới dựng
   const v3 = new THREE.Vector3();
-  S = { renderer, scene, cam, fx, hx, HG, HM, hcam, meta, W: 0, H: 0, dpr: 0, handMat, SC, pool: {},
+  S = { renderer, scene, cam, fx, hx, HG, HM, hcam, map: 'nga',
+    /** Đổi sân: sân nào chơi tới mới tải. Trả về lời hứa, xong thì sân đã hiện */
+    async area(id) {
+      this.want = id; if (!areas[id]) { const [B, m] = await Promise.all([bin(`level_${id}.bin.gz`), new Promise((ok, no) => L.load(`${IMG}lm_${id}.webp${V}`, ok, undefined, no))]); areas[id] ||= build(B, m); } if (this.want !== id) return;
+      this.map = id; for (const k in areas) areas[k].visible = k === id; const Y = SKY[id], q = sky.material.uniforms; SUN.splice(0, 3, ...Y.sun); sunU.value.set(...Y.sun); fogU.value.set(...Y.fog); for (const k of ['lo', 'hi', 'glow', 'cl']) q[k].value.set(...Y[k]);
+    },
+    /** Chỉ hiện món đang cầm trên tay */
+    hold(k) { HG.children.forEach((m) => { if (m.p) m.visible = false; }); HM[k].visible = true; return HM[k]; }, meta, W: 0, H: 0, dpr: 0, handMat, SC, pool: {},
     size(W, H, dpr) { this.W = W; this.H = H; this.dpr = dpr; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cam.aspect = hcam.aspect = W / H; cam.updateProjectionMatrix(); hcam.updateProjectionMatrix(); },
     fov(v) { if (Math.abs(cam.fov - v) > 0.05) { cam.fov = v; cam.updateProjectionMatrix(); } },
     paws(fur, team) { const k = fur + team; if (k === pawKey) return paws; paws && Object.values(paws).forEach((m) => HG.remove(m)); pawKey = k; paws = { L: new THREE.Mesh(G('pawL', 'body', fur, team), handMat), R: new THREE.Mesh(G('pawR', 'body', fur, team), handMat) }; HG.add(paws.L, paws.R); paws.L.frustumCulled = paws.R.frustumCulled = false; return paws; },
@@ -110,8 +127,8 @@ async function make(onPart) {
     view(x, y, z, yaw, pit, roll) { cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(x + Math.cos(yaw) * Math.cos(pit), y + Math.sin(pit), z + Math.sin(yaw) * Math.cos(pit)); if (roll) cam.rotateZ(roll); cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; fx.R = [e[0], e[1], e[2]]; fx.Q = [e[4], e[5], e[6]]; fx.eye = [x, y, z]; hx.eye = [0, 0, 0]; },
     /** Tủ súng: một khẩu xoay chậm bên phải màn hình; t0: lúc vừa đổi súng */
     show(k, t, t0) {
-      for (const w in HM) HM[w].visible = w === k; if (paws) paws.L.visible = paws.R.visible = false; const m = HM[k], c = (m.mid ||= new THREE.Box3().setFromObject(m.p.body).applyMatrix4(HG.matrixWorld.clone().invert()).getCenter(new THREE.Vector3())), big = !['pt', 'rv'].includes(k); for (const n in m.p) { m.p[n].position.set(0, 0, 0); m.p[n].visible = !(k === 'sg' && n === 'mag'); }
-      const a = Math.PI * 1.5 + 0.25 + Math.sin(t * 0.7) * 0.4, s = (big ? (k === 'sn' ? 0.8 : k === 'sm' ? 1.05 : 0.95) : 1.6) * Math.min(1, 0.7 + (t - t0) * 2), W2 = Math.tan((23 * Math.PI) / 180) * 1.5, x = 0.44 * W2 * hcam.aspect, y = 0.3 * W2; HG.rotation.order = 'YXZ'; HG.rotation.set(0.12, a, 0); HG.scale.setScalar(s); v3.copy(c).multiplyScalar(s).applyEuler(HG.rotation); HG.position.set(x - v3.x, y - v3.y + Math.sin(t * 1.6) * 0.008, -1.5 - v3.z); handMat.uniforms.lit.value = 1; handMat.uniforms.hot.value = 0; handMat.uniforms.sun.value.set(-0.45, 0.75, 0.5);
+      this.hold(k); if (paws) paws.L.visible = paws.R.visible = false; const m = HM[k], c = (m.mid ||= (HG.updateWorldMatrix(true, true), new THREE.Box3()).setFromObject(m.p.body).applyMatrix4(HG.matrixWorld.clone().invert()).getCenter(new THREE.Vector3())), big = !SIDE.includes(k), SZ = { sn: 0.8, sm: 1.05, pd: 1.05, dm: 0.92, kn: 1.35, sp: 1.05, pn: 1.25, zs: 0.86, zh: 1.05, zc: 3.4, helm: 2.5, boot: 2.7, soup: 2.7, bone: 2.6 }[k] || (isNade(k) ? 3.4 : big ? 0.95 : 1.6); for (const n in m.p) { m.p[n].position.set(0, 0, 0); m.p[n].visible = !(k === 'sg' && n === 'mag'); }
+      const a = Math.PI * 1.5 + 0.25 + Math.sin(t * 0.7) * 0.4, s = SZ * Math.min(1, 0.7 + (t - t0) * 2), W2 = Math.tan((23 * Math.PI) / 180) * 1.5, x = 0.44 * W2 * hcam.aspect, y = 0.3 * W2; HG.rotation.order = 'YXZ'; HG.rotation.set(0.12, a, 0); HG.scale.setScalar(s); v3.copy(c).multiplyScalar(s).applyEuler(HG.rotation); HG.position.set(x - v3.x, y - v3.y + Math.sin(t * 1.6) * 0.008, -1.5 - v3.z); handMat.uniforms.lit.value = 1; handMat.uniforms.hot.value = 0; handMat.uniforms.sun.value.set(-0.45, 0.75, 0.5);
     },
     /** Nắng chiếu trong khung súng trên tay, đổi theo hướng nhìn */
     handSun() { v3.set(...SUN).applyQuaternion(cam.quaternion.clone().invert()); handMat.uniforms.sun.value.copy(v3); },
@@ -121,15 +138,15 @@ async function make(onPart) {
       const key = hero + t, L2 = (this.pool[key] ||= []); let u = L2.pop();
       if (!u) {
         const M = meta(hero), mat = unitMat(false), g = new THREE.Group(), top = new THREE.Group(), mk = (n, to) => { const m = new THREE.Mesh(G(hero, n, null, t), mat); m.position.set(...(M.at[n] || [0, 0, 0])); to.add(m); return m; }; g.add(top); g.scale.setScalar(SC);
-        const PY = 0.85, up = mk('up', top), head = mk('head', top); top.position.y = PY; up.position.y -= PY; head.position.y -= PY; const legL = mk('legL', g), legR = mk('legR', g), guns = {};
-        const gun = (k) => { if (!guns[k]) { const q = (guns[k] = gunMesh('g_' + k, mat)), big = !['pt', 'rv', 'kn', 'nade'].includes(k); q.scale.setScalar(big ? 1.5 : 1.75); q.position.set(M.gun[0], M.gun[1] - PY, M.gun[2] - (big ? 0.02 : 0)); if (k === 'sg') q.p.mag.visible = false; top.add(q); } for (const j in guns) guns[j].visible = j === k; return guns[k]; }; gun('ar'); // súng nào cầm tới mới dựng
+        const gm = mat.clone(); gm.uniforms = { ...mat.uniforms, zo: { value: 0 } }; const PY = 0.85, up = mk('up', top), head = mk('head', top); top.position.y = PY; up.position.y -= PY; head.position.y -= PY; const legL = mk('legL', g), legR = mk('legR', g), guns = {};
+        const gun = (k) => { if (!guns[k]) { const q = (guns[k] = gunMesh('g_' + k, gm)), big = !SIDE.includes(k) && !isMelee(k) && !isNade(k); q.scale.setScalar(big || k === 'zs' ? 1.5 : 1.75); q.position.set(M.gun[0], M.gun[1] - PY, M.gun[2] - (big ? 0.02 : 0)); if (k === 'sg') q.p.mag.visible = false; top.add(q); } for (const j in guns) guns[j].visible = j === k; return guns[k]; }; gun('ar'); // súng nào cầm tới mới dựng
         u = { g, top, up, head, legL, legR, gun, mat, hero, t, key, PY, hy: head.position.y, remove() { if (!u.on) return; u.on = false; scene.remove(g); L2.push(u); } };
       }
-      u.on = true; u.g.visible = true; u.mat.uniforms.hot.value = 0; u.mat.uniforms.rim.value.set(...rim); u.mat.uniforms.rk.value = 0.75; u.g.rotation.set(0, 0, 0); u.g.scale.setScalar(SC); scene.add(u.g); return u;
+      u.on = true; u.g.visible = true; u.mat.uniforms.hot.value = 0; u.mat.uniforms.rim.value.set(...rim); u.mat.uniforms.rk.value = 0.75; u.mat.uniforms.zo.value = 0; u.g.rotation.set(0, 0, 0); u.g.scale.setScalar(SC); scene.add(u.g); return u;
     },
     /** Đang ở ngoài nắng hay trong bóng */
     lit(x, y, z) { return ray(x, y, z, SUN[0], SUN[1], SUN[2], 40) >= 40 ? 1 : 0; },
-    nades(L3) { while (nades.length < L3.length) { const m = gunMesh('g_nade', nadeM); m.scale.setScalar(1.5); scene.add(m); nades.push(m); } nades.forEach((m, i) => { const q = L3[i]; m.visible = !!q; if (q) { m.position.set(q.x, q.y, q.z); m.rotation.set(q.r, q.r * 0.7, 0); } }); },
+    nades(L3) { const n = {}; for (const q of L3) { const k = q.k || 'nade', P = (nades[k] ||= []), i = (n[k] = (n[k] || 0) + 1) - 1; if (!P[i]) { P[i] = gunMesh('g_' + k, nadeM); P[i].scale.setScalar(1.5); scene.add(P[i]); } P[i].position.set(q.x, q.y, q.z); P[i].rotation.set(q.r, q.r * 0.7, 0); P[i].visible = true; } for (const k in nades) for (let i = n[k] || 0; i < nades[k].length; i++) nades[k][i].visible = false; },
     draw(t, showHand) { sky.material.uniforms.t.value = t; fx.end(); hx.end(); renderer.clear(); renderer.render(scene, cam); if (showHand) { renderer.clearDepth(); renderer.render(hand, hcam); } },
     floorAt,
   };

@@ -263,6 +263,8 @@ def props():
         for j in range(12): bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=14, radius=r); bmesh.ops.delete(bm, geom=[f for f in bm.faces if int(((math.atan2(f.calc_center_median().y, f.calc_center_median().x) % math.tau) / math.tau) * 12) != j], context='FACES'); me = bpy.data.meshes.new('kc'); [setattr(v, 'co', Vector((v.co.x * (1 if v.co.z > 0 else 1 + v.co.z / r * .55), v.co.y * (1 if v.co.z > 0 else 1 + v.co.z / r * .55), v.co.z * (1 if v.co.z > 0 else 1.25)))) for v in bm.verts]; bm.to_mesh(me); bm.free(); me.shade_smooth(); me.materials.append(mat(c1 if j % 2 else c2, .6)); o = bpy.data.objects.new('kc', me); C.objects.link(o); o.location = (x, -z, y)
         box(x - .9, y - r * 1.25 - 2.6, z - .9, x + .9, y - r * 1.25 - 1.3, z + .9, '#b9764a', .1); [rod(.05, 2.2, x + e * .8, y - r * 1.25 - .6, z + f * .8, '#8a5a3c', 6) for e in (-1, 1) for f in (-1, 1)]
 
+LAMPS = None; CAMS = (((-20, 1.6, 3), (0, 1.8, -1)), ((2.5, 1.6, 12), (-1, 2, 0)), ((-30, 1.6, -9), (-10, 2, 0)), ((0, 26, 30), (0, 0, 2)))
+if os.environ.get('SAN') == 'trai': exec(open(os.path.join(HERE, 'farm.py')).read())  # sân Nông Trại
 ground(); walls(); houses(); props(); print('KHOI', len(bpy.data.objects), 'MAT', len(Q), flush=True)
 
 # ---------- Gộp, xếp bản đồ sáng ----------
@@ -294,12 +296,15 @@ for h_ in mats:
     m = mat(h_, .9).copy(); m.name = 'A' + h_; nd = m.node_tree.nodes.new('ShaderNodeTexImage'); nd.image = img; m.node_tree.nodes.active = nd; me.materials.append(m)
 me.polygons.foreach_set('material_index', mi); A = bpy.data.objects.new('A', me); PR = [o for o in bpy.data.objects if o is not A and o.type in ('MESH', 'CURVE')]; C.objects.link(A)
 # ánh sáng: nắng chiều ấm, trời xanh hắt, đèn trong quán
-world('#bcd3ff', .95); sun((math.radians(44), math.radians(10), math.radians(38)), 4.2, '#ffe2b0', .06); sun((math.radians(-50), 0, math.radians(38)), .55, '#a9c0ff', .6)
-for s in (1, -1):
+if LAMPS:
+    sky()
+    for x, y, z, e in LAMPS: l = bpy.data.lights.new('d', 'POINT'); l.energy = e; l.color = lin('#ffd9a0')[:3]; l.shadow_soft_size = .25; o = bpy.data.objects.new('d', l); C.objects.link(o); o.location = (x, -z, y)
+else: world('#bcd3ff', .95); sun((math.radians(44), math.radians(10), math.radians(38)), 4.2, '#ffe2b0', .06); sun((math.radians(-50), 0, math.radians(38)), .55, '#a9c0ff', .6)
+for s in (() if LAMPS else (1, -1)):
     for x, z in ((-15, -10.5), (-9, -9), (-15.5, -14), (-7.5, -13.5)): l = bpy.data.lights.new('d', 'POINT'); l.energy = 62; l.color = lin('#ffd9a0')[:3]; l.shadow_soft_size = .25; o = bpy.data.objects.new('d', l); C.objects.link(o); o.location = (x * s, -z * s, 2.35)
 if view:
     S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = True; S.render.resolution_x, S.render.resolution_y = 1280, 640; c = bpy.data.cameras.new('c'); c.angle = math.radians(80); o = bpy.data.objects.new('c', c); C.objects.link(o); S.camera = o
-    for n, (p, t) in enumerate((((-20, 1.6, 3), (0, 1.8, -1)), ((2.5, 1.6, 12), (-1, 2, 0)), ((-30, 1.6, -9), (-10, 2, 0)), ((0, 26, 30), (0, 0, 2)))): o.location = (p[0], -p[2], p[1]); o.rotation_euler = (Vector((t[0], -t[2], t[1])) - o.location).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = view.replace('.png', f'{n}.png'); bpy.ops.render.render(write_still=True)
+    for n, (p, t) in enumerate(CAMS): o.location = (p[0], -p[2], p[1]); o.rotation_euler = (Vector((t[0], -t[2], t[1])) - o.location).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = view.replace('.png', f'{n}.png'); bpy.ops.render.render(write_still=True)
     sys.exit()
 # ---------- Nướng ----------
 S.cycles.samples = spp; B = S.render.bake; B.margin = PAD; B.margin_type = 'EXTEND'; bpy.ops.object.select_all(action='DESELECT'); A.select_set(True); bpy.context.view_layer.objects.active = A
@@ -322,7 +327,21 @@ for o in PR:
     bb = [o.matrix_world @ Vector(c) for c in o.bound_box] if o.type == 'MESH' else [o.matrix_world @ Vector((*sp.points[0].co[:3],)) if sp.points else o.matrix_world @ sp.bezier_points[0].co for sp in o.data.splines]; cx = sum(v.x for v in bb) / len(bb); cz = -sum(v.y for v in bb) / len(bb)
     k = 'xa' if abs(cx) > 36 or abs(cz) > 26 else (int((cx + 32) // 21.4), int((cz + 22) // 22.1)); grp.setdefault(k, []).append(o)
 for k, L in grp.items():
-    o = join(L); c = bake(o, 'COMBINED'); DEN = c.max(1) < .035; c = heal(o, c); ww = c.max(1) < .02; print('TOI', k, int(DEN.sum()), '->', int(ww.sum()), flush=True); np.save(lmout + f'_den{k}.npy', np.array([v.co for v in o.data.vertices])[ww]); v, nr, t = tris(o); 
+    o = join(L); c = bake(o, 'COMBINED')
+    if LAMPS:  # thanh dài hai đầu cắm vào khối khác thì đỉnh nào cũng tối: chia nhỏ thêm rồi nướng lại
+        import bmesh; q = heal(o, c); bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); seen = set(); E = []
+        for v0 in bm.verts:
+            if v0.index in seen: continue
+            st = [v0]; seen.add(v0.index); I = []
+            while st:
+                w = st.pop(); I.append(w)
+                for e in w.link_edges:
+                    z = e.other_vert(w)
+                    if z.index not in seen: seen.add(z.index); st.append(z)
+            if len(I) < 60 and np.median([q[w.index].max() for w in I]) < .16: E += list({e for w in I for e in w.link_edges if e.calc_length() > .3})
+        if E: bmesh.ops.subdivide_edges(bm, edges=E, cuts=3, use_grid_fill=True); bm.to_mesh(o.data); o.data.color_attributes.remove(o.data.color_attributes['bk']); c = bake(o, 'COMBINED'); print('CHIA', k, len(E), flush=True)
+        bm.free()
+    DEN = c.max(1) < .035; c = heal(o, c); ww = c.max(1) < .02; print('TOI', k, int(DEN.sum()), '->', int(ww.sum()), flush=True); np.save(lmout + f'_den{k}.npy', np.array([v.co for v in o.data.vertices])[ww]); v, nr, t = tris(o); 
     # chia khối quá 65k đỉnh
     order = np.arange(len(t) // 3); T = t.reshape(-1, 3); start = 0
     while start < len(T):
