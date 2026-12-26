@@ -176,6 +176,8 @@ export function createNet(playerId) {
   const fast = {
     onSnap(fn) { snapFn = fn; },
     connect(hostId) { if (!host && hostId && roomCh) fastLink().connect(hostId); },
+    /** Chủ phòng: tính trận ngay trước mỗi khung hình, khỏi lệch nhịp với đồng hồ riêng */
+    pump() { host?.room?.onFrame?.(); },
     input(d, urgent) { if (host) { d.ts = Math.round(performance.now()); const s = host.room.seatOf(playerId); if (s >= 0 && host.room.onFast) host.room.onFast(s, d); } else if (roomCh) fastLink().up(d, urgent); },
     mode: () => (host ? 'host' : link && link.direct() ? 'direct' : 'relay'),
   };

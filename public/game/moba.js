@@ -16,7 +16,7 @@ export const bushAt = (x, z) => BUSHES.findIndex((b) => ((x - b.x) / BUSH_R[0]) 
 // kind: dir = theo hướng, spot = chọn chỗ, self = quanh mình. stat: con số của chiêu nghĩa là gì. air: giây bay lên. ally: tự ngắm vào đồng đội
 export const HEROES = {
   heo: {
-    name: 'Heo Pum', role: 'Đỡ đòn, áp sát', hp: 860, hpL: 112, atk: 68, atkL: 6, as: 0.85, range: 1.9, speed: 5.1, armor: 32, armorL: 4.5, r: 0.75,
+    name: 'Heo Pum', role: 'Đỡ đòn, áp sát', hp: 840, hpL: 107, atk: 63, atkL: 5.3, as: 0.85, range: 1.9, speed: 5.1, armor: 30, armorL: 3.8, r: 0.75,
     sk: [
       { name: 'Húc', icon: 'heo1', cd: 8, range: 5.5, kind: 'dir', w: 1.1, stat: 'sát thương', tip: 'Lao thẳng tới, trúng tướng thì hất văng và làm choáng' },
       { name: 'Khiên bùn', icon: 'heo2', cd: 11, range: 0, kind: 'self', w: 2.9, stat: 'sát thương', tip: 'Có lá chắn, quẫy bùn gây sát thương và làm chậm quanh mình' },
@@ -24,7 +24,7 @@ export const HEROES = {
     ],
   },
   meo: {
-    name: 'Mèo Mun', role: 'Bắn xa, lướt nhanh', hp: 575, hpL: 74, atk: 52, atkL: 5.2, as: 1, range: 5.6, speed: 5.3, armor: 18, armorL: 3, r: 0.65,
+    name: 'Mèo Mun', role: 'Bắn xa, lướt nhanh', hp: 570, hpL: 73, atk: 52, atkL: 5.4, as: 1, range: 5.6, speed: 5.3, armor: 18, armorL: 3, r: 0.65,
     sk: [
       { name: 'Phóng cá', icon: 'meo1', cd: 6, range: 9, kind: 'dir', w: 0.6, stat: 'sát thương', tip: 'Phóng cá bay thẳng, trúng mục tiêu đầu tiên và làm chậm' },
       { name: 'Lướt', icon: 'meo2', cd: 9, range: 3.8, kind: 'dir', w: 0.7, stat: 'cộng vào đòn kế', run: 1, tip: 'Lướt một đoạn, đòn đánh kế tiếp mạnh hơn' },
@@ -32,7 +32,7 @@ export const HEROES = {
     ],
   },
   tho: {
-    name: 'Thỏ Cà Rốt', role: 'Hồi máu cho đội', hp: 575, hpL: 73, atk: 45, atkL: 4.2, as: 0.9, range: 5.2, speed: 5.2, armor: 21, armorL: 3.2, r: 0.65,
+    name: 'Thỏ Cà Rốt', role: 'Hồi máu cho đội', hp: 595, hpL: 75, atk: 46, atkL: 4.2, as: 0.9, range: 5.2, speed: 5.2, armor: 21, armorL: 3.2, r: 0.65,
     sk: [
       { name: 'Cà rốt bay', icon: 'tho1', cd: 7, range: 8.5, kind: 'dir', w: 0.75, stat: 'sát thương', tip: 'Ném cà rốt xuyên qua mọi kẻ địch trên đường, kèm làm chậm' },
       { name: 'Kẹo hồi máu', icon: 'tho2', cd: 14, range: 0, kind: 'self', w: 5, stat: 'hồi máu', tip: 'Hồi máu và cho mình cùng đồng đội đứng gần chạy nhanh hơn' },
@@ -40,7 +40,7 @@ export const HEROES = {
     ],
   },
   gau: {
-    name: 'Gấu Mật', role: 'Che chở đồng đội', hp: 790, hpL: 102, atk: 54, atkL: 4.7, as: 0.8, range: 1.9, speed: 5, armor: 34, armorL: 4.6, r: 0.8,
+    name: 'Gấu Mật', role: 'Che chở đồng đội', hp: 825, hpL: 105, atk: 57, atkL: 4.7, as: 0.8, range: 1.9, speed: 5, armor: 31, armorL: 3.8, r: 0.8,
     sk: [
       { name: 'Hũ mật', icon: 'gau1', cd: 9, range: 7, kind: 'spot', w: 2.2, stat: 'sát thương', tip: 'Ném hũ mật, vũng mật dính làm địch đi rất chậm' },
       { name: 'Ôm ấm', icon: 'gau2', cd: 13, range: 0, kind: 'self', w: 4.8, stat: 'lá chắn', tip: 'Cho mình và đồng đội đứng gần lá chắn, địch sát bên bị chậm' },
@@ -48,7 +48,7 @@ export const HEROES = {
     ],
   },
   cao: {
-    name: 'Cáo Lửa', role: 'Phép lửa tầm xa', hp: 570, hpL: 72, atk: 46, atkL: 4.2, as: 0.88, range: 5.4, speed: 5.2, armor: 18, armorL: 2.8, r: 0.65,
+    name: 'Cáo Lửa', role: 'Phép lửa tầm xa', hp: 550, hpL: 70, atk: 42, atkL: 3.7, as: 0.88, range: 5.4, speed: 5.2, armor: 18, armorL: 2.8, r: 0.65,
     sk: [
       { name: 'Cầu lửa', icon: 'cao1', cd: 6, range: 8.5, kind: 'dir', w: 0.6, boom: 1.9, stat: 'sát thương', tip: 'Bắn cầu lửa, chạm ai là nổ lan ra xung quanh' },
       { name: 'Vòng lửa', icon: 'cao2', cd: 11, range: 7, kind: 'spot', w: 2.2, stat: 'sát thương', tip: 'Lửa bùng lên sau nửa giây, ai còn đứng trong vòng thì choáng' },
@@ -56,11 +56,43 @@ export const HEROES = {
     ],
   },
   soc: {
-    name: 'Sóc Nâu', role: 'Tàng hình, đánh lén', hp: 860, hpL: 118, atk: 77, atkL: 7.8, as: 1.08, range: 1.8, speed: 5.6, armor: 30, armorL: 4.4, r: 0.62,
+    name: 'Sóc Nâu', role: 'Tàng hình, đánh lén', hp: 760, hpL: 104, atk: 80, atkL: 8.6, as: 1.08, range: 1.8, speed: 5.6, armor: 26, armorL: 3.4, r: 0.62,
     sk: [
       { name: 'Lăn vèo', icon: 'soc1', cd: 7, range: 5.2, kind: 'dir', w: 1, stat: 'sát thương', tip: 'Cuộn tròn lăn xuyên qua mọi kẻ địch trên đường' },
       { name: 'Tàng hình', icon: 'soc2', cd: 14, range: 0, kind: 'self', w: 1.2, stat: 'cộng vào đòn kế', tip: 'Địch không thấy mình, chạy nhanh hơn, đòn kế tiếp rất đau' },
       { name: 'Hạt dẻ rơi', icon: 'soc3', cd: 42, range: 6.5, kind: 'spot', w: 2, air: 0.55, stat: 'sát thương', tip: 'Nhảy bổ xuống chỗ đã chọn, địch yếu máu thì đau gấp rưỡi' },
+    ],
+  },
+  vit: {
+    name: 'Vịt Xạ Thủ', role: 'Bắn tỉa từ rất xa', hp: 525, hpL: 66, atk: 51, atkL: 5.4, as: 0.9, range: 6.4, speed: 5.1, armor: 17, armorL: 2.7, r: 0.65,
+    sk: [
+      { name: 'Bắn tỉa', icon: 'vit1', cd: 7, range: 12, kind: 'dir', w: 0.55, stat: 'sát thương', tip: 'Đạn xuyên qua lính, bay càng xa thì trúng tướng càng đau' },
+      { name: 'Nhảy né', icon: 'vit2', cd: 11, range: 3.6, kind: 'dir', w: 0.7, stat: '% tốc đánh', run: 1, tip: 'Nhảy một đoạn để né, rồi bắn nhanh hẳn lên trong 3 giây' },
+      { name: 'Trứng đại bác', icon: 'vit3', cd: 48, range: 16, kind: 'dir', w: 0.9, boom: 2.6, stat: 'sát thương', tip: 'Bắn trứng khổng lồ bay rất xa, địch càng ít máu càng đau' },
+    ],
+  },
+  coc: {
+    name: 'Ếch Cốm', role: 'Kéo địch, khống chế', hp: 800, hpL: 104, atk: 62, atkL: 5.4, as: 0.82, range: 2, speed: 5.1, armor: 28, armorL: 3.5, r: 0.75,
+    sk: [
+      { name: 'Thè lưỡi', icon: 'coc1', cd: 11, range: 7.5, kind: 'dir', w: 0.7, stat: 'sát thương', tip: 'Lưỡi phóng xuyên qua lính, dính tướng nào thì kéo người đó về sát mình' },
+      { name: 'Nhảy cóc', icon: 'coc2', cd: 10, range: 5.5, kind: 'spot', w: 2.2, air: 0.5, stat: 'sát thương', tip: 'Nhảy tới chỗ đã chọn, đáp xuống làm địch xung quanh bị chậm' },
+      { name: 'Ộp ộp!', icon: 'coc3', cd: 46, range: 0, kind: 'self', w: 4.2, stat: 'sát thương', tip: 'Kêu thật to, mọi địch quanh mình bị choáng, mình có lá chắn' },
+    ],
+  },
+  nhim: {
+    name: 'Nhím Gai', role: 'Đấu sĩ, quay gai', hp: 765, hpL: 99, atk: 69, atkL: 6.5, as: 0.95, range: 1.9, speed: 5.3, armor: 26, armorL: 3.3, r: 0.7,
+    sk: [
+      { name: 'Phóng gai', icon: 'nhim1', cd: 6.5, range: 5.6, kind: 'dir', w: 0.5, fan: 1, stat: 'sát thương mỗi gai', tip: 'Bắn 5 chiếc gai toả ra như quạt, đứng gần thì trúng nhiều gai' },
+      { name: 'Quay gai', icon: 'nhim2', cd: 10, range: 0, kind: 'self', w: 2.4, stat: 'sát thương mỗi vòng', tip: 'Xoay tròn 2,4 giây: vừa chạy vừa cắt địch xung quanh, nhận ít hơn 20% sát thương' },
+      { name: 'Rừng gai', icon: 'nhim3', cd: 46, range: 6.5, kind: 'spot', w: 2.8, stat: 'sát thương', tip: 'Gai nhọn đâm lên từ mặt đất, ai còn đứng đó thì bị choáng' },
+    ],
+  },
+  cut: {
+    name: 'Cụt Tuyết', role: 'Phép băng, làm chậm', hp: 570, hpL: 72, atk: 43, atkL: 3.8, as: 0.88, range: 5.4, speed: 5.1, armor: 19, armorL: 2.9, r: 0.65,
+    sk: [
+      { name: 'Cầu tuyết', icon: 'cut1', cd: 6.5, range: 9, kind: 'dir', w: 0.8, stat: 'sát thương', tip: 'Lăn cầu tuyết xuyên qua mọi địch trên đường, kèm làm chậm' },
+      { name: 'Trượt băng', icon: 'cut2', cd: 12, range: 5, kind: 'dir', w: 1.2, stat: 'sát thương mỗi nhịp', run: 1, tip: 'Trượt đi một đoạn, để lại đường băng làm địch chậm và đau' },
+      { name: 'Bão tuyết', icon: 'cut3', cd: 48, range: 8, kind: 'spot', w: 3.1, stat: 'sát thương mỗi nhịp', tip: 'Bão phủ một vùng 2,6 giây, ai còn ở trong lúc bão tan thì bị đóng băng' },
     ],
   },
 };
@@ -76,7 +108,12 @@ export function whyNoUp(rk, pts, lv, i) {
 }
 export const cdOf = (hero, i, rk, cdr = 0) => HEROES[hero].sk[i].cd * (1 - 0.07 * (Math.max(1, rk) - 1)) * (1 - cdr);
 /** Sát thương gốc của chiêu theo bậc (chưa tính công và trang bị) */
-const SKD = { heo: [76, 49, 50, 38, 165, 138], meo: [65, 46, 25, 27, 42, 36], tho: [38, 27, 26, 20, 12, 9], gau: [60, 42, 70, 58, 140, 115], cao: [52, 33, 43, 30, 134, 100], soc: [104, 67, 92, 67, 228, 168] };
+/** Tướng trâu: hệ số cỡ trận chỉ đổi sức đánh, không làm trâu thêm */
+const TANK = { heo: 1, gau: 1, coc: 1 };
+/** Cân riêng theo cỡ trận [1v1, 2v2, 3v3]: >1 là đánh tướng đau hơn và chịu đòn tốt hơn. Cận chiến khoẻ khi đấu đơn nhưng dễ bị dồn khi đánh hội, đánh xa thì ngược lại */
+export const MODE = { heo: [0.95, 1.06, 1.11], meo: [1.03, 0.92, 0.93], tho: [1.12, 0.92, 0.86], gau: [0.98, 1.03, 1], cao: [0.99, 0.89, 0.9], soc: [0.92, 1.06, 1.13], vit: [1.03, 0.97, 0.92], coc: [1.1, 1.14, 1.13], nhim: [0.89, 1.02, 1.17], cut: [1.02, 0.92, 0.89] };
+export const SKD = { heo: [65, 38, 44, 29, 137, 105], meo: [61, 40, 23, 24, 36, 31], tho: [42, 29, 24, 17, 12, 9], gau: [59, 38, 70, 53, 127, 100], cao: [60, 37, 46, 29, 126, 90], soc: [94, 61, 83, 61, 214, 159],
+  vit: [50, 32, 22, 10, 130, 94], coc: [62, 40, 56, 36, 138, 106], nhim: [32, 19, 18, 11, 162, 119], cut: [53, 33, 14, 8, 31, 23] };
 export const skDmg = (hero, i, rk) => SKD[hero][i * 2] + SKD[hero][i * 2 + 1] * rk;
 const GOLD = { mel: 34, ran: 28, kill: 260, help: 110, tower: 180, tick: 1.6 };
 const HEAT = 0.035, RICH = 1.12;
@@ -85,12 +122,18 @@ export const TOWERS = [10, 21];
 const NEXUS = 30.5, FOUNT = 36.2;
 /** Máu công trình theo số người mỗi đội */
 export const buildHp = (tower, n) => Math.round((tower < 0 ? 1500 : 1200) * [1, 1.7, 2.4][n - 1]);
-const TW = { r: 1.25, range: 6.4, atk: 125, cd: 1.15 };
-const NX = { r: 1.9 };
+const TW = { r: 1.25, range: 6.4, atk: 125, cd: 1.15 }, NT = { r: 1.9, range: 7.4, atk: 150, cd: 0.95 };
+/** Chỉ số bắn của công trình: nhà chính cũng bắn như trụ, tầm xa hơn và mau hơn */
+export const twOf = (b) => (b.tower < 0 ? NT : TW);
+/** Bệ hồi máu: đài pha lê phóng sét vào tướng và lính địch xông vào, càng đứng lâu càng đau */
+export const FT = { x: 36.2, range: 5.6, cd: 0.45 };
+/** Lúc vung tay thì đi chậm lại một chút, tướng bắn xa gần như không khựng */
+export const windK = (D) => (D.range > 3 ? 0.75 : 0.6);
 const MIN = { mel: { hp: 250, atk: 13, range: 1.3, speed: 3.5, r: 0.45, xp: 26 }, ran: { hp: 160, atk: 21, range: 4.6, speed: 3.5, r: 0.4, xp: 20 } };
 const WAVE_S = 21;
-const LAND = { slam: 0, nut: 1, blast: 2, meteor: 3 }, ZK = { slam: 0, rain: 1, garden: 2, honey: 3, blast: 4, meteor: 5, nut: 6 };
-export const ZT = [0.75, 3, 4.2, 3.4, 0.6, 0.95, 0.55]; // vùng chiêu tồn tại bao lâu
+const LAND = { slam: 0, nut: 1, blast: 2, meteor: 3, plop: 5, croak: 6, spikes: 7 }, ZK = { slam: 0, rain: 1, garden: 2, honey: 3, blast: 4, meteor: 5, nut: 6, plop: 7, croak: 8, spikes: 9, ice: 10, blizz: 11 };
+const SHK = { ball: 0, fish: 1, dot: 2, orb: 3, carrot: 4, fire: 5, wave: 6, seed: 7, ember: 8, snipe: 9, egg: 10, tongue: 11, quill: 12, snow: 13, cork: 14, ice: 15 }, HITW = { ball: 2, orb: 3, seed: 4, ember: 5, cork: 6, ice: 7 }, BALL = { meo: 'ball', tho: 'seed', cao: 'ember', vit: 'cork', cut: 'ice' };
+export const ZT = [0.75, 3, 4.2, 3.4, 0.6, 0.95, 0.55, 0.5, 0.35, 0.6, 2.6, 2.6]; // vùng chiêu tồn tại bao lâu
 /** Con số công dụng món đồ p đang đeo (0 = không đeo) */
 const fxOf = (h, p) => (h.I.p[p] ? FX[p][h.I.p[p] - 1] : 0);
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -107,6 +150,7 @@ export function stepMove(p, mx, mz, speed, dt, solids) {
 /** Đánh thường: chọn mục tiêu nào trước (tướng → lính sắp chết → lính gần → trụ). d: khoảng cách tới mép mục tiêu. Máy khách dùng chung để đoán trước */
 export const CHASE = 4.5; // đứng yên giữ nút đánh thì tự chạy tới mục tiêu trong khoảng này
 export const aimScore = (o, R, atk, last) => o.d + (o.hero ? -3 : o.b ? 2 : 0) + (o.id === last ? -1.2 : 0) + (!o.hero && !o.b && o.hp < atk * 0.9 ? -1.5 : 0) + (o.d > R ? 4 : 0);
+export const RAPID = (rk) => skDmg('vit', 1, rk) / 100;
 export const atkGap = (D, lv, as = 0) => 1 / (D.as * (1 + 0.03 * (lv - 1) + as));
 
 /** Trận đấu thuần tính toán (không đụng tới mạng, màn hình) nên kiểm thử được */
@@ -119,16 +163,18 @@ export class Match {
     this.minions = []; this.shots = []; this.zones = []; this.fruit = [{ x: 0.3, z: -6.6, at: 20 }, { x: -0.3, z: 6.6, at: 20 }];
     this.builds = [0, 1].flatMap((team) => { const s = team ? 1 : -1, H = buildHp(0, this.size), N = buildHp(-1, this.size); return [
       ...TOWERS.map((x, i) => ({ id: this.n++, b: 1, tower: i, team, x: s * x, z: 0, r: TW.r, hp: H, max: H, armor: 40, cd: 0, tgt: 0, heat: 0 })),
-      { id: this.n++, b: 1, tower: -1, team, x: s * NEXUS, z: 0, r: NX.r, hp: N, max: N, armor: 40, cd: 0 }]; });
+      { id: this.n++, b: 1, tower: -1, team, x: s * NEXUS, z: 0, r: NT.r, hp: N, max: N, armor: 40, cd: 0, tgt: 0, heat: 0 }]; }); this.fz = [{ cd: 0, on: new Map() }, { cd: 0, on: new Map() }];
   }
   mkHero(k, team, bot, ix, slot, { sp = [], ru = null } = {}) {
     const D = HEROES[k], I = sumItems([], ru), hp = D.hp + I.hp, hz = (slot - (this.size - 1) / 2) * 1.7;
-    return { id: this.n++, ix, slot, hz, hero: k, team, bot, D, r: D.r, x: (team ? 1 : -1) * FOUNT, z: hz, a: team ? Math.PI : 0, lv: 1, xp: 0, pts: 1, rk: [0, 0, 0], gold: GOLD0, items: [], I, sp, ru, rcd: 0, heat: 0, heatT: 0, ba: null, burn: null, weak: 0, aid: ru && ru[0] === 4 ? 1.25 : 1, hits: 0, shell: 0, hp, max: hp, sh: 0, shT: 0, stun: 0, slow: 0, slowK: 0, haste: 0, hasteK: 0, hide: 0, reveal: 0, hid: false, cd: [0, 0, 0, 0, 0], acd: 0, wind: null, dash: null, buff: 0, dead: 0, recall: 0, k: 0, d: 0, as: 0, cs: 0, hitT: 9, inp: { mx: 0, mz: 0, atk: 0 }, castN: 0, brain: { t: 0 }, by: new Map(), swing: 0, zapN: 0, starT: 0, auraT: 0, streak: 0, st: { dh: 0, db: 0, dm: 0, tk: 0, hl: 0, sd: 0, g: GOLD0, best: 0, cc: 0, src: { a: 0, s: 0, i: 0, x: 0 }, it: {} } };
+    return { id: this.n++, ix, slot, hz, hero: k, team, bot, D, r: D.r, x: (team ? 1 : -1) * FOUNT, z: hz, a: team ? Math.PI : 0, lv: 1, xp: 0, pts: 1, rk: [0, 0, 0], gold: GOLD0, items: [], I, sp, ru, rcd: 0, heat: 0, heatT: 0, ba: null, burn: null, weak: 0, aid: ru && ru[0] === 4 ? 1.25 : 1, hits: 0, shell: 0, hp, max: hp, sh: 0, shT: 0, stun: 0, slow: 0, slowK: 0, haste: 0, hasteK: 0, hide: 0, reveal: 0, hid: false, cd: [0, 0, 0, 0, 0], acd: 0, wind: null, dash: null, buff: 0, dead: 0, recall: 0, k: 0, d: 0, as: 0, cs: 0, hitT: 9, inp: { mx: 0, mz: 0, atk: 0 }, castN: 0, brain: { t: 0 }, by: new Map(), mk: MODE[k]?.[this.size - 1] || 1, swing: 0, rapid: 0, spin: null, crack: 0, crackN: 0, crackK: 0, boomT: 0, pep: 0, pepK: 0, chill: 0, ice: 0, trail: 0, zapN: 0, starT: 0, auraT: 0, streak: 0, st: { dh: 0, db: 0, dm: 0, tk: 0, hl: 0, sd: 0, g: GOLD0, best: 0, cc: 0, src: { a: 0, s: 0, i: 0, x: 0 }, it: {} } };
   }
   // ---------- Chỉ số ----------
   atkOf(h) { return h.D.atk + h.D.atkL * (h.lv - 1) + h.I.atk; }
-  armorOf(u) { return u.D ? u.D.armor + u.D.armorL * (u.lv - 1) + u.I.ar + (this.size > 1 ? (u.D.range < 3 ? 36 : 7) : 0) : u.armor || 0; }
-  speedOf(h) { return h.D.speed * (1 + h.I.sp) * (h.slow > 0 ? 1 - h.slowK : 1) * (h.haste > 0 ? 1 + h.hasteK : 1) * (h.x * (h.team ? 1 : -1) > 32 ? 1.3 : 1); }
+  armorOf(u) { return u.D ? u.D.armor + u.D.armorL * (u.lv - 1) + u.I.ar : u.armor || 0; }
+  /** Tốc đánh cộng thêm lúc này (đồ và chiêu Nhảy né của Vịt) */
+  asOf(h) { return h.I.as + (h.rapid > 0 ? RAPID(h.rk[1]) : 0); }
+  speedOf(h) { return h.D.speed * (1 + h.I.sp) * (h.slow > 0 ? 1 - h.slowK : 1) * (h.haste > 0 ? 1 + h.hasteK : 1) * (h.spin ? 1.12 : 1) * (h.x * (h.team ? 1 : -1) > 32 ? 1.3 : 1); }
   emit(k, o = {}) { this.fx.push({ id: this.fxId++, at: this.t, k, ...o }); }
   solids() { return this.builds.filter((b) => b.hp > 0); }
   vulnerable(b) { // phải phá lần lượt: trụ ngoài → trụ trong → nhà chính
@@ -147,10 +193,10 @@ export class Match {
     }
   }
   /** Hồi máu lặng lẽ (hút máu, tự hồi): chỉ cộng máu và ghi sổ */
-  mend(u, v, by = u, tag = '') { const o = u.hp; u.hp = Math.min(u.max, u.hp + v); const d = u.hp - o; if (d > 0) { by.st.hl += d; if (tag) this.note(by, tag, d); } return d; }
+  mend(u, v, by = u, tag = '') { v *= Math.min(u.burn ? 0.5 : 1, u.pep > 0 ? 1 - u.pepK : 1); const o = u.hp; u.hp = Math.min(u.max, u.hp + v); const d = u.hp - o; if (d > 0) { by.st.hl += d; if (tag) this.note(by, tag, d); } return d; }
   /** Ghi sổ món đồ đã giúp được bao nhiêu, để cuối trận xem lại */
   note(h, tag, v) { h.st.it[tag] = (h.st.it[tag] || 0) + v; }
-  heal(u, v, by = u) { if (u.dead) return; if (u.burn) v *= 0.5; this.mend(u, v, by); this.emit('heal', { u: u.ix, x: u.x, z: u.z, v: Math.round(v) }); }
+  heal(u, v, by = u) { if (u.dead) return; v = this.mend(u, v, by) || v * Math.min(u.burn ? 0.5 : 1, u.pep > 0 ? 1 - u.pepK : 1); this.emit('heal', { u: u.ix, x: u.x, z: u.z, v: Math.round(v) }); }
   shield(u, v, t, by = u, tag = '') { if (u.dead) return; if (v >= u.sh) { u.shBy = by; u.shTag = tag; } u.sh = Math.max(u.sh, v); u.shT = t; }
 
   // ---------- Sát thương ----------
@@ -159,23 +205,29 @@ export class Match {
     if (!u || u.hp <= 0 || u.dead || u.air) return 0;
     if (u.b && !this.vulnerable(u)) return 0;
     const I = src && src.D ? src.I : null; if (I) { if (src.weak > 0) dmg *= 0.65; if (kind !== 't' && src.ru && src.ru[0] === 2) dmg *= 1 + HEAT * src.heat; if (kind === 's') dmg *= 1 + I.sk; if (u.b && I.p.siege) dmg *= 1 + fxOf(src, 'siege'); }
-    const am = this.armorOf(u), ar = kind === 't' ? 1 : 100 / (100 + am * (I && kind === 'a' ? 1 - I.pen : 1)); let d = dmg * ar;
+    const am = this.armorOf(u) * (u.crack > 0 ? 1 - u.crackN * u.crackK : 1), ar = kind === 't' ? 1 : 100 / (100 + am * (I && (kind === 'a' || kind === 's') ? 1 - I.pen : 1)); let d = dmg * ar; if (src && u.D && kind !== 't') { if (!TANK[u.hero]) d /= u.mk; if (src.D) d *= TANK[src.hero] ? src.mk * src.mk : src.mk; }
     if (u.b && src && src.D) { // đánh trụ khi không có lính đi cùng thì rất yếu
       if (!this.minions.some((m) => m.team === src.team && hyp(m.x - u.x, m.z - u.z) < TW.range)) d *= 0.2;
       if (kind === 's') d *= 0.35;
     }
-    if (u.D && u.I.p.tough && u.hp < u.max * 0.35) d *= 0.8;
+    if (u.D && u.I.p.tough && u.hp < u.max * 0.35) d *= 0.8; if (u.spin) d *= 0.8;
     const real = Math.min(d, u.hp + (u.sh || 0)); // phần thật sự ăn vào, tính cả lá chắn
     if (u.sh > 0) { const q = Math.min(u.sh, d); u.sh -= q; d -= q; const w = u.shBy || u; w.st.sd += q; if (u.shTag) this.note(w, u.shTag, q); }
     u.hp -= d; if (u.D) u.st.tk += real;
     if (I) {
-      const S = src.st; S[u.D ? 'dh' : u.b ? 'db' : 'dm'] += real; if (u.D) S.src[kind === 'a' || kind === 's' || kind === 'i' ? kind : 'x'] += real; if (tag) this.note(src, tag, real);
-      if (kind === 'a' && I.p.siege) this.note(src, 'ot', real * (1 - (100 + am * (1 - I.pen)) / (100 + am) / (u.b ? 1 + fxOf(src, 'siege') : 1)));
+      const S = src.st; S[u.D ? 'dh' : u.b ? 'db' : 'dm'] += real; if (u.D) S.src[tag ? 'i' : kind === 'a' || kind === 's' || kind === 'i' ? kind : 'x'] += real; if (tag) this.note(src, tag, real);
+      if ((kind === 'a' || kind === 's') && I.p.siege) this.note(src, 'ot', real * (1 - (100 + am * (1 - I.pen)) / (100 + am) / (u.b ? 1 + fxOf(src, 'siege') : 1)));
     }
     if (I && !src.dead) { // công dụng trang bị của người đánh
       if (kind === 'a' && I.ls) this.mend(src, d * I.ls * (I.p.thirst && src.hp < src.max * 0.35 ? fxOf(src, 'thirst') : 1), src, 'nanh');
       if (kind === 's' && u.D && I.p.star && !(src.starT > 0)) { src.starT = 3; this.emit('star', { h: src.ix, x: u.x, z: u.z }); const v = fxOf(src, 'star') + src.lv * 3; this.foes(src.team, 1).forEach((q) => { if (!q.b && hyp(q.x - u.x, q.z - u.z) < 2.2) this.hurt(q, v, src, 'i', 'gay'); }); }
-      if (kind === 'a' && !u.b && I.p.chill && u.hp > 0) { this.slow(u, fxOf(src, 'chill'), 1); if (u.D) this.note(src, 'gang', 1); }
+      if (kind === 'a' && !u.b && I.p.chill && u.hp > 0) { this.slow(u, fxOf(src, 'chill'), 1); u.chill = 1; if (u.D) this.note(src, 'gang', 1); }
+      if ((kind === 'a' || kind === 's') && u.D && u.hp > 0) {
+        if (I.p.frost && kind === 's') { this.slow(u, fxOf(src, 'frost'), 1.2); if (!(src.frostAt > this.t - 0.4)) { src.frostAt = this.t; this.note(src, 'kem', 1); this.emit('frost', { h: src.ix, x: u.x, z: u.z }); if (I.p.frost === 3) this.foes(src.team, 1).forEach((q) => { if (q !== u && !q.b && hyp(q.x - u.x, q.z - u.z) < 2.4) this.slow(q, fxOf(src, 'frost'), 1.2); }); } }
+        if (I.p.pepper) { if (!(u.pep > 0)) { this.note(src, 'tieu', 1); this.emit('pepper', { h: src.ix, x: u.x, z: u.z }); } u.pep = 3; u.pepK = fxOf(src, 'pepper'); }
+        if (I.p.crack && !(src.crackAt === this.t)) { src.crackAt = this.t; u.crackK = Math.max(u.crack > 0 ? u.crackK : 0, fxOf(src, 'crack')); u.crackN = Math.min(4, (u.crack > 0 ? u.crackN : 0) + 1); u.crack = 4; this.note(src, 'bua', real * am * (1 - I.pen) * u.crackN * u.crackK / 100);
+          if (u.crackN === 4 && !(u.boomT > 0)) { u.boomT = 6; this.emit('crack', { h: src.ix, x: u.x, z: u.z }); if (I.p.crack === 3) this.hurt(u, u.max * 0.06, src, 't', 'bua'); } }
+      }
       if (kind === 'a' && u.D && u.I.p.thorn && u.hp > 0) { src.by.set(u.ix, this.t); this.emit('thorn', { h: u.ix, to: src.ix, x: src.x, z: src.z }); this.hurt(src, d * fxOf(u, 'thorn'), u, 'i', 'giap'); }
     }
     if (u.D && u.hp > 0 && u.I.p.shell && !(u.shell > 0) && u.hp < u.max * 0.3) { u.shell = 45; this.shield(u, u.max * fxOf(u, 'shell'), 3.5, u, 'rua'); this.emit('shell', { h: u.ix }); }
@@ -223,7 +275,7 @@ export class Match {
   die(u, src) {
     u.hp = 0;
     if (u.D) {
-      u.dead = 4 + u.lv * 1.6; u.d++; u.streak = 0; u.dash = null; u.wind = null; u.stun = 0; u.slow = 0; u.haste = 0; u.hide = 0; u.sh = 0; u.recall = 0; u.buff = 0; u.burn = null; u.weak = 0; u.heat = 0; u.ba = null;
+      u.dead = 4 + u.lv * 1.6; u.d++; u.streak = 0; u.dash = null; u.wind = null; u.stun = 0; u.slow = 0; u.haste = 0; u.hide = 0; u.sh = 0; u.recall = 0; u.buff = 0; u.burn = null; u.weak = 0; u.heat = 0; u.ba = null; u.spin = null; u.rapid = 0; u.crack = 0; u.pep = 0; u.chill = 0; u.ice = 0; u.trail = 0;
       const hit = [...u.by].filter(([, t]) => this.t - t < 8).sort((a, b) => b[1] - a[1]).map(([i]) => this.heroes[i]), foe = (src && src.D && src) || hit[0], help = hit.filter((q) => q !== foe); u.by.clear();
       if (foe) {
         const q = this.size > 1 ? clamp(1 + (u.lv - foe.lv) * 0.22, 0.35, 1.8) : 1; // hạ người mạnh hơn được thưởng nhiều, hạ người yếu hơn được ít
@@ -254,7 +306,9 @@ export class Match {
     if (h.lv >= MAXLV) h.xp = 0;
   }
   slow(u, k, t) { if (u.b) return; if (u.D && u.I.p.hop) k *= 1 - fxOf(u, 'hop'); u.slowK = u.slow > 0 ? Math.max(k, u.slowK) : k; u.slow = Math.max(u.slow || 0, t); }
-  stun(u, t) { if (u.b) return; u.stun = Math.max(u.stun || 0, t); if (u.D) { u.wind = null; u.recall = 0; } }
+  stun(u, t) { if (u.b) return; u.stun = Math.max(u.stun || 0, t); if (u.D) { u.wind = null; u.recall = 0; u.spin = null; } }
+  /** Cú Ộp, chớp băng: báo cho máy khách vẽ khối băng */
+  freeze(u, t) { if (u.b) return; this.stun(u, t); u.ice = Math.max(u.ice || 0, t); }
 
   // ---------- Ra chiêu ----------
   /** aim: {x,z} hướng hoặc độ lệch so với tướng (đơn vị sân). Trả về lý do nếu chưa dùng được */
@@ -299,6 +353,22 @@ export class Match {
       if (i === 0) h.dash = { vx: ax * 17, vz: az * 17, t: S.range / 17, hit: new Set(), dmg: dm + A * 0.4 };
       if (i === 1) { h.hide = 1.9 + 0.3 * rk; h.reveal = 0; h.haste = h.hide; h.hasteK = 0.3; h.buff = dm; h.buffT = h.hide + 2.5; h.acd = 0; }
       if (i === 2) { leap(); zone('nut', S.air, { dmg: dm + A * 0.6 }); }
+    } else if (h.hero === 'vit') {
+      if (i === 0) shot('snipe', 24, { dmg: dm + A * 0.5, far: 0.6, pass: new Set() });
+      if (i === 1) { h.dash = { vx: ax * 15, vz: az * 15, t: S.range / 15 }; h.rapid = 3; h.acd = 0; }
+      if (i === 2) shot('egg', 15, { dmg: dm + A * 0.7, boom: S.boom, fly: 1, exec: 0.5, stun: 0.4 });
+    } else if (h.hero === 'coc') {
+      if (i === 0) shot('tongue', 21, { dmg: dm + A * 0.3, fly: 1, yank: 1 });
+      if (i === 1) { leap(); zone('plop', S.air, { dmg: dm + A * 0.3, slow: 0.4 }); }
+      if (i === 2) { this.shield(h, (60 + 50 * rk + h.max * 0.05) * h.aid, 3.5); zone('croak', 0.35, { dmg: dm + A * 0.4, stun: 0.9 }); }
+    } else if (h.hero === 'nhim') {
+      if (i === 0) { const seen = new Map(), a0 = Math.atan2(az, ax); for (const q of [-0.44, -0.22, 0, 0.22, 0.44]) shot('quill', 18, { x: h.x + Math.cos(a0 + q) * 0.6, z: h.z + Math.sin(a0 + q) * 0.6, vx: Math.cos(a0 + q) * 18, vz: Math.sin(a0 + q) * 18, dmg: dm + A * 0.25, seen, hit: new Set() }); }
+      if (i === 1) h.spin = { t: 2.4, next: 2.4, dmg: dm + A * 0.2 };
+      if (i === 2) zone('spikes', 0.6, { dmg: dm + A * 0.5, stun: 0.8 });
+    } else if (h.hero === 'cut') {
+      if (i === 0) shot('snow', 14, { dmg: dm + A * 0.35, slow: 0.35, hit: new Set() });
+      if (i === 1) { h.dash = { vx: ax * 16, vz: az * 16, t: S.range / 16, ice: dm + A * 0.06, last: null }; }
+      if (i === 2) zone('blizz', 2.6, { next: 2.5, dmg: dm + A * 0.12 });
     }
     return null;
   }
@@ -314,7 +384,7 @@ export class Match {
     const dt = DT; this.t += dt;
     if (this.t >= this.waveAt) { this.waveAt += WAVE_S; this.spawnWave(); }
     for (const h of this.heroes) { this.stepHero(h, dt); if (this.over >= 0) return; } // nhà chính vừa sập giữa nhịp thì dừng luôn
-    this.sight(); this.stepMinions(dt); this.stepTowers(dt); this.stepShots(dt); this.stepZones(dt);
+    this.sight(); this.stepMinions(dt); this.stepTowers(dt); this.stepFount(dt); this.stepShots(dt); this.stepZones(dt);
     this.fruit.forEach((f) => { if (this.t < f.at) return; const h = this.heroes.find((q) => !q.dead && !q.air && hyp(q.x - f.x, q.z - f.z) < 1.1); if (h) { f.at = this.t + 28; this.heal(h, 60 + h.max * 0.14); } });
     this.minions = this.minions.filter((m) => m.hp > 0);
     while (this.fx.length && this.t - this.fx[0].at > 0.45) this.fx.shift();
@@ -325,7 +395,7 @@ export class Match {
   }
   stepHero(h, dt) {
     const dec = (k) => { if (h[k] > 0) h[k] = Math.max(0, h[k] - dt); };
-    h.cd = h.cd.map((c) => Math.max(0, c - dt)); h.hitT += dt; dec('hitHero'); dec('swing'); dec('haste'); dec('hide'); dec('reveal'); dec('shell'); dec('rcd'); dec('weak'); dec('heatT'); dec('starT'); if (!(h.heatT > 0)) h.heat = 0; if (this.t > 8) { const v = GOLD.tick * dt * (h.I.p.rich ? RICH : 1); h.gold += v; h.st.g += v; } if (h.bot) this.spend(h);
+    h.cd = h.cd.map((c) => Math.max(0, c - dt)); h.hitT += dt; dec('hitHero'); dec('swing'); dec('haste'); dec('hide'); dec('reveal'); dec('shell'); dec('rcd'); dec('weak'); dec('heatT'); dec('starT'); dec('rapid'); dec('crack'); dec('pep'); dec('chill'); dec('ice'); dec('boomT'); if (!(h.heatT > 0)) h.heat = 0; if (this.t > 8) { const v = GOLD.tick * dt * (h.I.p.rich ? RICH : 1); h.gold += v; h.st.g += v; } if (h.bot) this.spend(h);
     if (h.dead > 0) {
       h.dead -= dt;
       if (h.dead <= 0) { h.dead = 0; h.hp = h.max; h.x = (h.team ? 1 : -1) * FOUNT; h.z = h.hz; h.by.clear(); h.air = 0; this.emit('spawn', { h: h.ix }); }
@@ -336,10 +406,10 @@ export class Match {
     dec('slow'); dec('stun'); dec('acd');
     h.hp = Math.min(h.max, h.hp + dt * (2 + h.lv * 0.5) * (h.hitT > 6 ? 2.5 : 1));
     if (h.I.p.regen && h.hitT > 4) this.mend(h, h.max * fxOf(h, 'regen') * dt, h, 'tim');
-    if (h.I.p.burn && !h.hid && !h.air && (h.auraT -= dt) <= 0) { h.auraT = 0.5; const v = (fxOf(h, 'burn') + (h.I.p.burn === 3 ? h.max * 0.01 : 0)) / 2; this.foes(h.team).forEach((u) => { if (!u.b && hyp(u.x - h.x, u.z - h.z) < AURA_R + u.r) this.hurt(u, v * (u.D ? 1 : 1.4), h, 'i', 'lua'); }); if (h.dead) return; }
+    if (h.I.p.burn && !h.hid && !h.air && (h.auraT -= dt) <= 0) { h.auraT = 0.5; const v = (fxOf(h, 'burn') + (h.I.p.burn === 3 ? h.max * 0.006 : 0)) / 2; this.foes(h.team).forEach((u) => { if (!u.b && hyp(u.x - h.x, u.z - h.z) < AURA_R + u.r) this.hurt(u, v * (u.D ? 1 : 1.4), h, 'i', 'lua'); }); if (h.dead) return; }
     if (hyp(h.x - (h.team ? 1 : -1) * FOUNT, h.z) < 3.4) h.hp = Math.min(h.max, h.hp + h.max * 0.16 * dt);
-    if (hyp(h.x + (h.team ? 1 : -1) * FOUNT, h.z) < 4.2) this.hurt(h, 420 * dt, null);
     if (h.dead) return;
+    if (h.spin && !h.air) { const P = h.spin; P.t -= dt; if (P.t <= P.next) { P.next -= 0.4; this.foes(h.team, 1).forEach((u) => { if (!u.b && hyp(u.x - h.x, u.z - h.z) < h.D.sk[1].w + u.r * 0.6) { this.hurt(u, P.dmg, h, 's'); this.emit('hit', { x: u.x, z: u.z, w: 1, fx: h.x, fz: h.z }); } }); if (h.dead) return; } if (h.spin && P.t <= 0) h.spin = null; }
     if (h.burn) { const b = h.burn; b.t -= dt; if (b.t <= b.next) { b.next -= 0.5; const v = h.sh; h.sh = 0; this.hurt(h, b.d, b.h, 't'); if (h.dead) return; h.sh = v; } if (b.t <= 0) h.burn = null; }
     const sol = this.solids();
     if (h.air > 0) { h.air -= dt; const k = clamp(1 - h.air / h.airT, 0, 1); h.x = h.airFrom.x + (h.airTo.x - h.airFrom.x) * k; h.z = h.airFrom.z + (h.airTo.z - h.airFrom.z) * k; if (h.air <= 0) { h.air = 0; stepMove(h, 0, 0, 0, dt, sol); } return; }
@@ -351,6 +421,7 @@ export class Match {
         D.hit.add(u.id); this.hurt(u, D.dmg, h, 's'); if (!D.ram) { this.emit('hit', { x: u.x, z: u.z, w: 1, fx: h.x, fz: h.z }); continue; } this.stun(u, u.D ? 0.75 : 0.5);
         if (u.D) { u.push = { vx: D.vx * 0.5, vz: D.vz * 0.5, t: 0.22 }; D.t = 0; this.emit('ram', { x: u.x, z: u.z, ax: D.vx / 17, az: D.vz / 17 }); }
       }
+      if (D.ice && (!D.last || hyp(D.last.x - h.x, D.last.z - h.z) > 1.3)) { D.last = { x: h.x, z: h.z }; this.zones.push({ id: this.n++, k: 'ice', team: h.team, x: h.x, z: h.z, r: 1.25, t: 2.6, next: 2.5, dmg: D.ice, h }); }
       if (D.t <= 0) h.dash = null;
       return;
     }
@@ -365,26 +436,26 @@ export class Match {
     if (h.wind) { h.wind.t -= dt; if (h.wind.t <= 0) { const u = this.byId(h.wind.id); h.wind = null; if (u) this.strike(h, u); } } // đã vung tay là ra đòn, không bị mất đòn
     let mx = I.mx, mz = I.mz;
     const auto = !h.bot && !I.atk && !moving; // đứng yên thì tự đánh mục tiêu trong tầm (không tự đánh công trình, không tự gây sự dưới trụ địch)
-    if ((I.atk || auto) && !h.wind) {
+    if ((I.atk || auto) && !h.wind && !h.spin) {
       const T = this.target(h);
-      if (T && !(auto && (T.d > h.D.range || T.u.b || (T.u.D && this.builds.some((b) => b.team !== h.team && b.hp > 0 && b.tower >= 0 && hyp(b.x - h.x, b.z - h.z) < TW.range + 1))))) {
+      if (T && !(auto && (T.d > h.D.range || T.u.b || (T.u.D && this.builds.some((b) => b.team !== h.team && b.hp > 0 && hyp(b.x - h.x, b.z - h.z) < twOf(b).range + 1))))) {
         h.tgt = T.u.id;
-        if (T.d <= h.D.range) { if (h.acd <= 0) { h.a = Math.atan2(T.u.z - h.z, T.u.x - h.x); h.acd = atkGap(h.D, h.lv, h.I.as); h.wind = { t: 0.16, id: T.u.id }; h.swing = 0.34; h.hide = 0; h.reveal = 1.2; this.emit('atk', { h: h.ix, to: T.u.id, x: T.u.x, z: T.u.z }); } }
+        if (T.d <= h.D.range) { if (h.acd <= 0) { h.a = Math.atan2(T.u.z - h.z, T.u.x - h.x); h.acd = atkGap(h.D, h.lv, this.asOf(h)); h.wind = { t: 0.16, id: T.u.id }; h.swing = 0.34; h.hide = 0; h.reveal = 1.2; this.emit('atk', { h: h.ix, to: T.u.id, x: T.u.x, z: T.u.z }); } }
         else if (!moving) { const l = hyp(T.u.x - h.x, T.u.z - h.z); mx = (T.u.x - h.x) / l; mz = (T.u.z - h.z) / l; }
       }
     }
-    if (h.wind) { mx *= 0.35; mz *= 0.35; } if (h.I.p.hop && moving) this.note(h, 'giay', h.D.speed * h.I.sp * dt);
+    if (h.wind) { const k = windK(h.D); mx *= k; mz *= k; } if (h.I.p.hop && moving) this.note(h, 'giay', h.D.speed * h.I.sp * dt);
     if (hyp(mx, mz) > 0.12) { if (!h.wind) h.a = Math.atan2(mz, mx); stepMove(h, mx, mz, this.speedOf(h), dt, sol); }
   }
   strike(h, u) {
     h.hits = (h.hits + 1) % 4; const big = h.I.p.four && !h.hits ? 1 + fxOf(h, 'four') : 0, dmg = (this.atkOf(h) + h.buff) * (big || 1), z = h.I.p.zap && !u.b && ++h.zapN >= 4; if (z) h.zapN = 0; h.buff = 0;
-    if (h.D.range < 3) { if (hyp(u.x - h.x, u.z - h.z) - u.r < h.D.range + 0.8) this.land(h, u, dmg, 1, h.x, h.z, big, z); } else this.shots.push({ id: this.n++, k: h.hero === 'meo' ? 'ball' : h.hero === 'tho' ? 'seed' : 'ember', team: h.team, x: h.x, z: h.z, to: u.id, sp: 15, src: h, dmg, big, zap: z });
+    if (h.D.range < 3) { if (hyp(u.x - h.x, u.z - h.z) - u.r < h.D.range + 0.8) this.land(h, u, dmg, 1, h.x, h.z, big, z); } else this.shots.push({ id: this.n++, k: BALL[h.hero], team: h.team, x: h.x, z: h.z, to: u.id, sp: 17, src: h, dmg, big, zap: z });
   }
   stepMinions(dt) {
     const L = this.minions;
     for (const m of L) {
       if (m.hp <= 0) continue;
-      if (m.slow > 0) m.slow -= dt; m.cd -= dt;
+      if (m.slow > 0) m.slow -= dt; if (m.chill > 0) m.chill -= dt; if (m.ice > 0) m.ice -= dt; m.cd -= dt;
       if (m.stun > 0) { m.stun -= dt; continue; }
       const M = MIN[m.kind]; m.look -= dt; let u = m.tgt ? this.byId(m.tgt) : null;
       if (u && (u.air || u.hid)) u = null;
@@ -407,30 +478,43 @@ export class Match {
   }
   stepTowers(dt) {
     for (const b of this.builds) {
-      if (b.hp <= 0 || b.tower < 0) continue;
+      if (b.hp <= 0) continue; const W = twOf(b);
       b.cd -= dt;
-      const inR = (u) => u && !u.air && !u.hid && hyp(u.x - b.x, u.z - b.z) - u.r < TW.range, H = this.heroes.filter((q) => q.team !== b.team && !q.dead && inR(q)), bully = H.find((q) => q.hitHero > 0);
+      const inR = (u) => u && !u.air && !u.hid && hyp(u.x - b.x, u.z - b.z) - u.r < W.range, H = this.heroes.filter((q) => q.team !== b.team && !q.dead && inR(q)), bully = H.find((q) => q.hitHero > 0);
       let u = b.tgt ? this.byId(b.tgt) : null; if (!inR(u)) u = null;
-      if (bully && !(u && u.D && u.hitHero > 0) && this.mates(b.team).some((q) => hyp(q.x - b.x, q.z - b.z) < TW.range + 3)) u = bully; // đánh tướng dưới trụ là bị trụ bắn
+      if (bully && !(u && u.D && u.hitHero > 0) && this.mates(b.team).some((q) => hyp(q.x - b.x, q.z - b.z) < W.range + 3)) u = bully; // đánh tướng dưới trụ là bị trụ bắn
       if (!u) { let bd = 99; for (const m of this.minions) if (m.team !== b.team && m.hp > 0 && inR(m)) { const d = hyp(m.x - b.x, m.z - b.z); if (d < bd) { bd = d; u = m; } } if (!u) u = H.sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z))[0]; }
       if ((u ? u.id : 0) !== b.tgt) { b.tgt = u ? u.id : 0; b.heat = 0; }
-      if (u && b.cd <= 0) { b.cd = TW.cd; const A = TW.atk * (0.7 + 0.3 * this.size), dmg = u.D ? A * (1 + 0.3 * b.heat) : A * 1.1; if (u.D) b.heat = Math.min(4, b.heat + 1); this.shots.push({ id: this.n++, k: 'orb', team: b.team, x: b.x, z: b.z, to: u.id, sp: 13, src: b, dmg }); }
+      if (u && b.cd <= 0) { b.cd = W.cd; const A = W.atk * (0.7 + 0.3 * this.size), dmg = u.D ? A * (1 + 0.3 * b.heat) : A * 1.1; if (u.D) b.heat = Math.min(4, b.heat + 1); this.shots.push({ id: this.n++, k: 'orb', team: b.team, x: b.x, z: b.z, to: u.id, sp: 13, src: b, dmg }); }
     }
+  }
+  /** Bệ hồi máu tự vệ: phóng sét vào mọi tướng địch và lính địch trong vòng, mỗi nhịp một đau hơn, bỏ qua giáp */
+  stepFount(dt) {
+    this.fz.forEach((F, team) => {
+      F.cd -= dt; if (F.cd > 0) return; const x = (team ? 1 : -1) * FOUNT, inn = (u) => hyp(u.x - x, u.z) - u.r < FT.range, L = this.heroes.filter((h) => h.team !== team && !h.dead && !h.air && inn(h)), M = this.minions.filter((m) => m.team !== team && m.hp > 0 && inn(m)).slice(0, 2);
+      if (!L.length && !M.length) { F.on.clear(); return; } F.cd = FT.cd; for (const k of [...F.on.keys()]) if (!L.some((h) => h.ix === k)) F.on.delete(k);
+      for (const u of [...L, ...M]) { const n = u.D ? F.on.get(u.ix) || 0 : 0; if (u.D) { F.on.set(u.ix, n + 1); u.hide = 0; u.reveal = 1.2; } this.emit('fount', { t: team, u: u.D ? u.ix : -1, x: u.x, z: u.z, n }); this.hurt(u, u.D ? (90 + u.max * 0.13) * (1 + 0.4 * n) : 400, null, 't'); }
+    });
   }
   stepShots(dt) {
     this.shots = this.shots.filter((s) => {
       if (s.to) {
         const u = this.byId(s.to); if (!u) return false;
         const dx = u.x - s.x, dz = u.z - s.z, d = hyp(dx, dz), st = s.sp * dt;
-        if (d <= st + 0.35) { if (s.src.D) { this.land(s.src, u, s.dmg, { ball: 2, seed: 4, ember: 5 }[s.k], s.x, s.z, s.big, s.zap); return false; } this.hurt(u, s.dmg, s.src); this.emit('hit', { x: u.x, z: u.z, w: { ball: 2, orb: 3, seed: 4, ember: 5 }[s.k] || 0, fx: s.x, fz: s.z }); return false; }
+        if (d <= st + 0.35) { if (s.src.D) { this.land(s.src, u, s.dmg, HITW[s.k], s.x, s.z, s.big, s.zap); return false; } this.hurt(u, s.dmg, s.src); this.emit('hit', { x: u.x, z: u.z, w: HITW[s.k] || 0, fx: s.x, fz: s.z }); return false; }
         s.x += (dx / d) * st; s.z += (dz / d) * st; return true;
       }
       s.t -= dt; s.x += s.vx * dt; s.z += s.vz * dt;
-      const boom = () => { this.foes(s.team, 1).forEach((u) => { if (!u.b && hyp(u.x - s.x, u.z - s.z) < s.boom + u.r * 0.6) this.hurt(u, s.dmg, s.src, 's'); }); this.emit('boom', { x: s.x, z: s.z, r: s.boom }); return false; };
+      const boom = () => { this.foes(s.team, 1).forEach((u) => { if (!u.b && hyp(u.x - s.x, u.z - s.z) < s.boom + u.r * 0.6) { this.hurt(u, s.dmg * (s.exec && u.D ? 1 + s.exec * (1 - u.hp / u.max) : 1), s.src, 's'); if (s.stun) this.stun(u, s.stun); } }); this.emit('boom', { x: s.x, z: s.z, r: s.boom, ...(s.k === 'egg' ? { k2: 1 } : {}) }); return false; };
       for (const u of this.foes(s.team, 1)) if (!u.b && !(s.hit && s.hit.has(u.id)) && hyp(u.x - s.x, u.z - s.z) < u.r + s.w) {
+        if (s.fly && !u.D) continue; // bay vượt qua lính
         if (s.boom) return boom();
+        if (s.pass && !u.D) { if (!s.pass.has(u.id)) { s.pass.add(u.id); this.hurt(u, s.dmg, s.src, 's'); this.emit('splash', { x: u.x, z: u.z, k2: 3 }); } continue; }
+        if (s.far) { const S = s.src.D.sk[0], q = 1 - Math.max(0, s.t) * hyp(s.vx, s.vz) / S.range; this.hurt(u, s.dmg * (1 + s.far * q), s.src, 's'); this.emit('splash', { x: u.x, z: u.z, k2: 3, big: q > 0.6 ? 1 : 0 }); return false; }
+        if (s.yank) { this.hurt(u, s.dmg, s.src, 's'); const h = s.src, a = Math.atan2(u.z - h.z, u.x - h.x), T = 0.26, tx = h.x + Math.cos(a) * (h.r + u.r + 0.2), tz = h.z + Math.sin(a) * (h.r + u.r + 0.2); if (u.hp > 0) { u.dash = null; u.push = { vx: (tx - u.x) / T, vz: (tz - u.z) / T, t: T }; this.stun(u, 0.55); } this.emit('yank', { h: h.ix, u: u.ix, x: u.x, z: u.z }); return false; }
+        if (s.seen) { const n = s.seen.get(u.id) || 0; s.seen.set(u.id, n + 1); s.hit.add(u.id); this.hurt(u, s.dmg * (n ? 0.4 : 1), s.src, 's'); this.slow(u, 0.2, 1); this.emit('splash', { x: u.x, z: u.z, k2: 4 }); continue; }
         this.hurt(u, s.dmg, s.src, 's'); if (s.slow) this.slow(u, s.slow, 1.5); if (s.stun) this.stun(u, s.stun);
-        this.emit('splash', { x: u.x, z: u.z, k2: { fish: 0, carrot: 1, wave: 2 }[s.k] }); if (!s.hit) return false; s.hit.add(u.id);
+        this.emit('splash', { x: u.x, z: u.z, k2: { fish: 0, carrot: 1, wave: 2, snow: 5 }[s.k] }); if (!s.hit) return false; s.hit.add(u.id);
       }
       if (s.boom && s.t <= 0) return boom();
       return s.t > 0 && Math.abs(s.z) < ZM + 2;
@@ -441,12 +525,14 @@ export class Match {
       z.t -= dt;
       const area = (f) => this.foes(z.team, 1).forEach((u) => { if (hyp(u.x - z.x, u.z - z.z) < z.r + u.r * 0.6) f(u); });
       if (LAND[z.k] != null && z.t <= 0) { // rơi xuống / bùng lên một lần
-        if (z.k === 'slam' || z.k === 'nut' ? !z.h.dead : true) { area((u) => { this.hurt(u, z.dmg * (z.k === 'nut' && u.D && u.hp < u.max * 0.4 ? 1.5 : 1), z.h, 's'); if (z.stun) this.stun(u, z.stun); if (z.slow) this.slow(u, z.slow, 1.5); }); this.emit('slam', { x: z.x, z: z.z, r: z.r, k2: LAND[z.k] }); }
+        if (['slam', 'nut', 'plop', 'croak'].includes(z.k) ? !z.h.dead : true) { area((u) => { this.hurt(u, z.dmg * (z.k === 'nut' && u.D && u.hp < u.max * 0.4 ? 1.5 : 1), z.h, 's'); if (z.stun) this.stun(u, z.stun); if (z.slow) this.slow(u, z.slow, 1.5); }); this.emit('slam', { x: z.x, z: z.z, r: z.r, k2: LAND[z.k] }); }
         return false;
       }
       if (z.k === 'garden' && z.t <= z.next) { z.next -= 0.5; this.mates(z.team).forEach((u) => { if (hyp(u.x - z.x, u.z - z.z) < z.r + 0.3 && u.hp < u.max) this.heal(u, z.dmg * (1 + z.h.I.sk) * z.h.aid, z.h); }); area((u) => { this.hurt(u, z.dmg * 0.7, z.h, 's'); this.slow(u, 0.3, 0.7); }); }
       if (z.k === 'honey' && z.t <= z.next) { if (z.next === 3) { area((u) => this.hurt(u, z.dmg, z.h, 's')); this.emit('slam', { x: z.x, z: z.z, r: z.r, k2: 4 }); } z.next -= 0.25; area((u) => this.slow(u, 0.45, 0.45)); }
       if (z.k === 'rain' && z.t <= z.next) { z.next -= 0.4; area((u) => { this.hurt(u, z.dmg, z.h, 's'); this.slow(u, 0.3, 0.6); }); this.emit('drop', { x: z.x, z: z.z, r: z.r }); }
+      if (z.k === 'ice' && z.t <= z.next) { z.next -= 0.4; area((u) => { if (u.b) return; if (!(u.iceAt > this.t - 0.35)) { u.iceAt = this.t; this.hurt(u, z.dmg, z.h, 's'); } this.slow(u, 0.4, 0.6); }); }
+      if (z.k === 'blizz') { if (z.t <= z.next && z.t > 0) { z.next -= 0.5; area((u) => { this.hurt(u, z.dmg, z.h, 's'); this.slow(u, 0.4, 0.7); }); } if (z.t <= 0) { area((u) => this.freeze(u, 1)); this.emit('slam', { x: z.x, z: z.z, r: z.r, k2: 8 }); } }
       return z.t > 0;
     });
   }
@@ -460,9 +546,9 @@ export class Match {
     const go = (x, z) => { const dx = x - h.x, dz = z - h.z, l = hyp(dx, dz); if (l < 0.35) { I.mx = I.mz = 0; } else { I.mx = dx / l; I.mz = dz / l; } }, off = (h.slot - (this.size - 1) / 2) * 1.8;
     const mine = this.minions.filter((m) => m.team === h.team), theirs = this.minions.filter((m) => m.team !== h.team), ok = (i) => h.rk[i] && h.cd[i] <= 0;
     const home = -s * FOUNT, dest = this.builds.filter((b) => b.team !== h.team && b.hp > 0).sort((a, b) => a.x * s - b.x * s)[0];
-    const under = this.builds.find((b) => b.team !== h.team && b.hp > 0 && b.tower >= 0 && dd(b) < TW.range + 1.6);
-    const tank = under && mine.filter((m) => hyp(m.x - under.x, m.z - under.z) < TW.range).length, H = h.hero, low = pals.some((q) => K(q) < 0.62);
-    I.atk = 0;
+    const under = this.builds.find((b) => b.team !== h.team && b.hp > 0 && dd(b) < twOf(b).range + 1.6);
+    const tank = under && mine.filter((m) => hyp(m.x - under.x, m.z - under.z) < twOf(under).range).length, H = h.hero, low = pals.some((q) => K(q) < 0.62);
+    I.atk = 0; if (hyp(h.x - s * FOUNT, h.z) < FT.range + 1.6) { I.mx = -s; I.mz = 0; return; } // không lao vào bệ của địch
     if (H === 'tho' && ok(1) && low) { this.cast(h, 1, {}); return; }
     if (H === 'tho' && ok(2) && d < 9 && low) { const q = pals.sort((a, b) => K(a) - K(b))[0]; this.cast(h, 2, { x: q.x - h.x, z: q.z - h.z }); return; }
     if (H === 'gau' && ok(1) && d < 6 && pals.some((q) => q.hitT < 0.8 && K(q) < 0.85)) { this.cast(h, 1, {}); return; }
@@ -475,7 +561,8 @@ export class Match {
     if (B.retreat ? hpK < 0.85 : hpK < 0.26) {
       B.retreat = true;
       if ((H === 'heo' || H === 'soc') && d < 5 && ok(1)) this.cast(h, 1, {});
-      if (H === 'meo' && d < 5 && ok(1)) this.cast(h, 1, { x: -s, z: 0 });
+      if ((H === 'meo' || H === 'vit' || H === 'cut') && d < 5 && ok(1)) this.cast(h, 1, { x: -s, z: 0 });
+      if (H === 'coc' && d < 6 && ok(1)) this.cast(h, 1, { x: -s * 5.5, z: 0 });
       if (H === 'soc' && d < 5 && ok(0) && !(h.hide > 0)) this.cast(h, 0, { x: -s, z: 0 });
       if ((H === 'cao' || H === 'gau') && d < 5 && ok(H === 'cao' ? 1 : 0)) this.cast(h, H === 'cao' ? 1 : 0, { x: foe.x - h.x, z: foe.z - h.z });
       const safe = d > 13 && h.hitT > 3 && !theirs.some((m) => dd(m) < 8);
@@ -485,7 +572,7 @@ export class Match {
     B.retreat = false;
     if (under && (!tank || under.tgt === h.id) && !(foeK < 0.18 && d < h.D.range + 1)) { I.mx = -s; I.mz = clamp(-h.z * 0.2, -0.4, 0.4); return; }
     const lead = mine.length ? Math.max(...mine.map((m) => m.x * s)) * s : null;
-    const duel = foe && d < 9 && !(foe.x * s > 0 && this.builds.some((b) => b.team === foe.team && b.hp > 0 && b.tower >= 0 && hyp(b.x - foe.x, b.z - foe.z) < TW.range && !tank));
+    const duel = foe && d < 9 && !(foe.x * s > 0 && this.builds.some((b) => b.team === foe.team && b.hp > 0 && hyp(b.x - foe.x, b.z - foe.z) < twOf(b).range && !tank)) && !(foe && hyp(foe.x - s * FOUNT, foe.z) < FT.range + 2);
     const sum = (L) => L.reduce((a, q) => a + pow(q), 0), fight = duel && (sum(pals) > sum(foes.filter((q) => hyp(q.x - foe.x, q.z - foe.z) < 8)) * 0.82 || foeK < 0.3);
     if (foe && d < 11 && R() < 0.5) {
       const miss = () => (R() - 0.5) * 1.6, vx = foe.inp.mx * foe.D.speed, vz = foe.inp.mz * foe.D.speed, aim = (t) => ({ x: foe.x + vx * t - h.x + miss(), z: foe.z + vz * t - h.z + miss() }), use = (i, t) => { this.cast(h, i, aim(t)); return true; }, held = foe.slow > 0 || foe.stun > 0, crowd = foes.filter((q) => hyp(q.x - foe.x, q.z - foe.z) < 3).length > 1;
@@ -493,19 +580,24 @@ export class Match {
         : H === 'tho' ? d < 8 && ok(0) && use(0, d / 16)
         : H === 'cao' ? (d < 8.8 && ok(2) && (held || foeK < 0.5 || crowd) && use(2, 0.5)) || (d < 6.8 && ok(1) && (d < 4 || fight) && use(1, 0.4)) || (d < 8.2 && ok(0) && use(0, d / 15))
         : H === 'gau' ? (d < 6.8 && ok(0) && fight && use(0, 0.3)) || (d < 7 && ok(2) && fight && (held || crowd || foeK < 0.6) && use(2, d / 13))
+        : H === 'vit' ? (d < 11.5 && ok(0) && use(0, d / 24)) || (d < 14 && ok(2) && foeK < 0.5 && use(2, d / 15)) || ((d < 3.4 || (d < 6.6 && fight)) && ok(1) && (this.cast(h, 1, { x: -s * (d < 4.5 ? 1 : 0.15), z: h.z > 0 ? -1 : 1 }), true))
+        : H === 'cut' ? (d < 8 && ok(2) && (held || foeK < 0.6 || crowd) && use(2, 0.4)) || (d < 8.6 && ok(0) && use(0, d / 14)) || (d < 3.2 && ok(1) && (this.cast(h, 1, { x: -s, z: R() - 0.5 }), true))
+        : H === 'coc' ? fight && ((d < 3.6 && ok(2) && (crowd || foeK < 0.75) && (this.cast(h, 2, {}), true)) || (d > 2.6 && d < 7.2 && ok(0) && use(0, d / 21)) || (d < 6 && ok(1) && use(1, 0.35)))
+        : H === 'nhim' ? (d < 5 && ok(0) && use(0, d / 18)) || (fight && ((d < 2.6 && ok(1) && (this.cast(h, 1, {}), true)) || (d < 6.3 && ok(2) && (held || foeK < 0.65 || crowd) && use(2, 0.4))))
         : H === 'soc' ? fight && ((d > 3 && d < 8 && ok(1) && (this.cast(h, 1, {}), true)) || (d < 6.3 && ok(2) && foeK < 0.6 && use(2, 0.3)) || (d < 4.8 && ok(0) && !(h.hide > 0) && use(0, d / 17)))
         : fight && ((d < 5.2 && d > 1.6 && ok(0) && use(0, d / 17)) || (d < 3 && ok(1) && (this.cast(h, 1, {}), true)) || (d < 6.8 && ok(2) && (foeK < 0.7 || crowd) && use(2, 0.4)));
       if (did) return;
     }
-    if (H === 'heo' && ok(1) && theirs.filter((m) => dd(m) < 3).length >= 3) this.cast(h, 1, {});
-    if ((H === 'cao' || H === 'tho') && ok(0) && R() < 0.12) { const L = theirs.filter((m) => dd(m) < 7.5); if (L.length >= 4) { this.cast(h, 0, { x: L[0].x - h.x, z: L[0].z - h.z }); return; } }
+    if ((H === 'heo' || H === 'nhim') && ok(1) && theirs.filter((m) => dd(m) < (H === 'heo' ? 3 : 2.3)).length >= 3) this.cast(h, 1, {});
+    if ((H === 'coc' || H === 'gau') && R() < 0.2) { const i = H === 'coc' ? 1 : 0, L = theirs.filter((m) => dd(m) < 5.5); if (ok(i) && L.length >= 3 && hpK > 0.4) { this.cast(h, i, { x: L[1].x - h.x, z: L[1].z - h.z }); return; } }
+    if ((H === 'cao' || H === 'tho' || H === 'cut') && ok(0) && R() < 0.12) { const L = theirs.filter((m) => dd(m) < 7.5); if (L.length >= 4) { this.cast(h, 0, { x: L[0].x - h.x, z: L[0].z - h.z }); return; } }
     const f = this.fruit.find((q) => this.t >= q.at && dd(q) < 8); if (f && hpK < 0.7 && d > 5) return go(f.x, f.z);
     const want = h.D.range * 0.85, far = h.D.range > 3;
     if (fight) { I.atk = h.hide > 0 && d > h.D.range ? 0 : 1; if (d > want + foe.r) return go(foe.x, foe.z + (d > 4 ? off * 0.6 : 0)); if (far && d < 3.6) { I.atk = 0; return go(h.x - s * 3, h.z + (h.z > 0 ? -1 : 1)); } I.mx = I.mz = 0; return; }
     if (far && d < 4.2) { I.mx = -s; I.mz = R() - 0.5; return; }
     const m = theirs.filter((q) => dd(q) < 11).sort((a, b) => a.hp - b.hp || a.x * s - b.x * s)[0];
     if (m && mine.length) { const dm = dd(m); I.atk = 1; if (dm > want + m.r) return go(m.x - s * want * 0.8, m.z + (this.size > 1 ? off * 0.5 : h.team ? 0.5 : -0.5)); I.mx = I.mz = 0; return; }
-    if (dest && lead != null && (dest.x - lead) * s < TW.range && !theirs.length) { I.atk = 1; const q = want + dest.r; if (dd(dest) > q) return go(dest.x, dest.z + 0.6 + off); I.mx = I.mz = 0; return; }
+    if (dest && lead != null && (dest.x - lead) * s < twOf(dest).range && !theirs.length) { I.atk = 1; const q = want + dest.r; if (dd(dest) > q) return go(dest.x, dest.z + 0.6 + off); I.mx = I.mz = 0; return; }
     if (lead != null) return go(lead - s * (far ? 3.2 : 1.8), this.size > 1 ? off : 0.9 * (h.id % 2 ? 1 : -1));
     const own = this.builds.filter((b) => b.team === h.team && b.hp > 0).sort((a, b) => b.x * s - a.x * s)[0]; go(own.x + s * 1.5, off || 1.8);
   }
@@ -525,10 +617,10 @@ export class Match {
     const r = (v) => Math.round(v * 100) / 100, i = Math.round;
     return {
       t: r(this.t),
-      h: this.heroes.map((h) => { const q = [r(h.x), r(h.z), r(h.a), i(h.hp), i(h.max), i(h.sh), h.lv, i(h.xp), r(h.dead), h.cd.map(r), (h.stun > 0 ? 1 : 0) | (h.slow > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.air ? 8 : 0) | (h.recall > 0 ? 16 : 0) | (h.buff > 0 ? 32 : 0) | (h.swing > 0 ? 64 : 0) | (h.push ? 128 : 0) | (h.hid ? 256 : 0) | (h.hide > 0 ? 512 : 0) | (h.haste > 0 ? 1024 : 0) | (h.burn ? 2048 : 0) | (h.weak > 0 ? 4096 : 0) | (h.heat === 5 ? 8192 : 0) | (h.I.p.four && h.hits === 3 ? 16384 : 0) | (h.I.p.zap && h.zapN === 3 ? 32768 : 0) | (h.I.p.shell && !(h.shell > 0) ? 65536 : 0), h.k, h.d, h.as, r(h.air ? h.air : h.recall), h.castN]; if (full) q.push(Math.floor(h.gold), h.pts, h.rk.slice(), h.items); q.push(r(this.speedOf(h))); return q; }),
-      m: this.minions.map((m) => [m.id, m.kind === 'mel' ? 0 : 1, m.team, r(m.x), r(m.z), r(m.a), r(m.hp / m.max), this.t - (m.hitAt || -9) < 0.25 ? 1 : 0]),
+      h: this.heroes.map((h) => { const q = [r(h.x), r(h.z), r(h.a), i(h.hp), i(h.max), i(h.sh), h.lv, i(h.xp), r(h.dead), h.cd.map(r), (h.stun > 0 ? 1 : 0) | (h.slow > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.air ? 8 : 0) | (h.recall > 0 ? 16 : 0) | (h.buff > 0 ? 32 : 0) | (h.swing > 0 ? 64 : 0) | (h.push ? 128 : 0) | (h.hid ? 256 : 0) | (h.hide > 0 ? 512 : 0) | (h.haste > 0 ? 1024 : 0) | (h.burn ? 2048 : 0) | (h.weak > 0 ? 4096 : 0) | (h.heat === 5 ? 8192 : 0) | (h.I.p.four && h.hits === 3 ? 16384 : 0) | (h.I.p.zap && h.zapN === 3 ? 32768 : 0) | (h.I.p.shell && !(h.shell > 0) ? 65536 : 0) | (h.chill > 0 ? 131072 : 0) | (h.crack > 0 ? (h.crackN > 3 ? 786432 : 262144 * Math.min(2, h.crackN)) : 0) | (h.pep > 0 ? 1048576 : 0) | (h.spin ? 2097152 : 0) | (h.ice > 0 ? 4194304 : 0) | (h.rapid > 0 ? 8388608 : 0), h.k, h.d, h.as, r(h.air ? h.air : h.recall), h.castN]; if (full) q.push(Math.floor(h.gold), h.pts, h.rk.slice(), h.items); q.push(r(this.speedOf(h))); return q; }),
+      m: this.minions.map((m) => [m.id, m.kind === 'mel' ? 0 : 1, m.team, r(m.x), r(m.z), r(m.a), r(m.hp / m.max), (this.t - (m.hitAt || -9) < 0.25 ? 1 : 0) | (m.chill > 0 ? 2 : 0) | (m.ice > 0 ? 4 : 0)]),
       b: this.builds.map((b) => i(b.hp)), bt: this.builds.map((b) => b.tgt || 0),
-      s: this.shots.map((s) => [s.id, { ball: 0, fish: 1, dot: 2, orb: 3, carrot: 4, fire: 5, wave: 6, seed: 7, ember: 8 }[s.k], s.team, r(s.x), r(s.z), s.vx ? r(Math.atan2(s.vz, s.vx)) : 0]),
+      s: this.shots.map((s) => [s.id, SHK[s.k], s.team, r(s.x), r(s.z), s.vx ? r(Math.atan2(s.vz, s.vx)) : 0]),
       z: this.zones.map((z) => [z.id, ZK[z.k], z.team, r(z.x), r(z.z), z.r, r(z.t)]),
       f: this.fruit.map((f) => (this.t >= f.at ? 1 : 0)), k: this.kills,
       e: this.fx.map(({ at, ...e }) => ({ ...e, ...(e.x != null ? { x: r(e.x), z: r(e.z) } : {}) })), over: this.over,
@@ -616,6 +708,8 @@ export class MobaRoom extends BaseRoom {
     const c = this.match.heroes.reduce((a, h) => a + h.castN, 0); this.nf++; if (c !== this.cn) { this.cn = c; this.fullTo = this.nf + 9; }
     this.hooks.fast?.(this, this.match.snap(this.nf < 8 || this.nf <= this.fullTo || this.nf % 4 === 0 || this.match.over >= 0), this.nf);
   }
+  /** Máy chủ phòng gọi trước mỗi khung hình; đồng hồ 30 lần/giây vẫn chạy để giữ trận khi hình đứng */
+  onFrame() { if (this.g?.phase === 'fight' && this.match) this.loop(); }
   loop() {
     const M = this.match, g = this.g; if (!M || g.phase !== 'fight') return;
     const now = performance.now(); this.acc = Math.min(0.2, this.acc + (now - this.last) / 1000); this.last = now;

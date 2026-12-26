@@ -54,8 +54,12 @@ def m_rubble():
 def m_fruit():
     for x,y in ((-.3,0),(.32,.08)): sph(.36,(x,y,.4),mat('#ff3f62',.3),seg=16)
     curve([(-.3,0,.7),(-.18,0,1.0),(0,0,1.2)],.04,mat('#5b9a4b',.7)); curve([(.32,.08,.7),(.2,.04,1.0),(0,0,1.2)],.04,mat('#5b9a4b',.7)); sph(.3,(.24,0,1.22),mat('#5cc56a',.7),sc=(1.3,.6,.3),seg=12)
+def m_fount(t):                                    # đài pha lê ở bệ hồi máu: bắn tia sét vào kẻ địch xông vào
+    a,b,c,d=TEAM[t]; g=mat('#ffd06a',.35); cyl(1.0,.35,(0,0,.17),mat('#e6d9dc',.8),.08,v=16); cone(.7,.42,1.0,(0,0,.8),mat('#f3e6ec',.8),v=12); cyl(.62,.16,(0,0,1.32),g,.04,v=16)
+    crystal(.52,1.9,(0,0,2.35),mat(a,.12,coat=1,emit=.6))
+    for i in range(4): an=i*math.pi/2+.78; x,y=math.cos(an),math.sin(an); cone(.12,.02,.95,(x*.62,y*.62,1.75),g,v=6,rot=(-y*.3,x*.3,0)); sph(.13,(x*.78,y*.78,2.25),mat(b,.3,emit=1.6),seg=10)
 STATIC = {'treeA':lambda:m_tree(('#2f8f5b','#3aa066','#279060','#4bb170')),'treeB':lambda:m_tree(('#4c9f45','#5fb350','#73c25b','#499a48'),2),'treeP':lambda:m_tree(('#f27fab','#ff9cc2','#e96c9d','#ffb2cf'),4),'pine':m_pine,'rock0':lambda:m_rock(0),'rock1':lambda:m_rock(1),'bush':m_bush,'mush':m_mush,'tuft':m_tuft,'reed':m_reed,
-  'lamp_b':lambda:m_lamp('b'),'lamp_r':lambda:m_lamp('r'),'bridge':m_bridge,'rubble':m_rubble,'fruit':m_fruit,'tower_b':lambda:tower('b'),'tower_r':lambda:tower('r'),'nexus_b':lambda:nexus('b'),'nexus_r':lambda:nexus('r')}
+  'lamp_b':lambda:m_lamp('b'),'lamp_r':lambda:m_lamp('r'),'bridge':m_bridge,'rubble':m_rubble,'fruit':m_fruit,'fount_b':lambda:m_fount('b'),'fount_r':lambda:m_fount('r'),'tower_b':lambda:tower('b'),'tower_r':lambda:tower('r'),'nexus_b':lambda:nexus('b'),'nexus_r':lambda:nexus('r')}
 
 # ---------- Vị trí (toạ độ game: x dọc đường, z ngang) ----------
 def river(z): return .9*math.sin(z*.42)
@@ -214,7 +218,7 @@ else:
     only=os.environ.get('ONLY')
     for k,f in STATIC.items():
         if only and k not in only.split(','): continue
-        clear(); sunlight(); n0=set(bpy.data.objects); f(); o=slim(join([q for q in bpy.data.objects if q not in n0]), {'tower':.3,'nexus':.3,'bridg':.5,'rubbl':.6,'lamp_':.7}.get(k[:5],1))
+        clear(); sunlight(); n0=set(bpy.data.objects); f(); o=slim(join([q for q in bpy.data.objects if q not in n0]), {'tower':.3,'nexus':.3,'bridg':.5,'rubbl':.6,'lamp_':.7,'treeA':.5,'treeB':.5,'treeP':.5,'pine':.6,'bush':.6}.get(k[:5],1))
         if k[:5] in ('tower','nexus','bridg','lamp_'): cut(o,.42)
         P.primitive_plane_add(size=30,location=(0,0,0)); bpy.context.object.data.materials.append(mat('#5fb552',.95))
         c=heal(o,bake(o,'COMBINED')); v,nr,t=tris(o); put(k,v,None,t,{'c':enc(tone(c))}); print('MODEL',k,len(v),len(t)//3,flush=True)

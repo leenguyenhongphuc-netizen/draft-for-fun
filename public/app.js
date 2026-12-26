@@ -61,7 +61,7 @@ const GAMES = {
   chess4: { icon: '♟️', name: 'Cờ Vua 4 Người', desc: 'Bàn chữ thập · 4 màu · thiếu thì có bot', ui: uiChess4 },
   xiangqi: { icon: '🀄', name: 'Cờ Tướng', desc: 'Đỏ – Đen · sông Hán · 2 người', ui: uiXiangqi },
   banca: { icon: '🐠', name: 'Bắn Cá Đại Dương', desc: 'Cả nhà chung một vùng biển, bắn cá kiếm xu, sắm súng xịn · tới 4 người', ui: uiBanCa },
-  moba: { icon: '⚔️', name: 'Đấu Trường Pum', desc: 'Đấu 3 với 3, 6 tướng: đi lính, nấp bụi, tung chiêu, phá trụ', ui: uiMoba },
+  moba: { icon: '⚔️', name: 'Đấu Trường Pum', desc: 'Đấu 3 với 3, 10 tướng: đi lính, nấp bụi, tung chiêu, phá trụ', ui: uiMoba },
   snake: { icon: '🐍', name: 'Rắn Săn Mồi', desc: 'Ăn trái cây & xu dài ra · tới 6 người', ui: uiSnake },
   fold: { icon: '📐', name: 'Gấp Hình Đua', desc: 'Gấp giấy khớp hình đích · đua tới 8 người', ui: uiFold },
   oanquan: { icon: '🥣', name: 'Ô Ăn Quan', desc: 'Trò dân gian · 2 người', ui: uiOanQuan },
@@ -1750,7 +1750,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261226-0459';
+const APP_VERSION = '20261226-0651';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
