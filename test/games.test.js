@@ -1576,3 +1576,12 @@ test('moba 1v1v1: phòng 3 người mỗi người một nhà, thêm người th
   start(); assert.ok(r.match.ffa); r.action(1, { a: 'quit' }); assert.equal(r.match.gone.length, 1); assert.equal(r.g.phase, 'fight'); r.action(2, { a: 'quit' }); assert.equal(r.g.phase, 'done'); assert.equal(r.match.over, r.g.picks[0].team); assert.equal(r.g.sum.ffa, true); r.destroy();
   const q = mbRoom3(4).r; q.meta.size = 'ffa'; const L = q.lobby().filter(Boolean); assert.equal(q.ffa, false); assert.equal(q.size, 2); assert.equal(L.filter((x) => x.team === 0).length, 2); assert.match(q.lobAct(0, { a: 'size', n: 'ffa' }), /không xếp vừa/); q.destroy();
 });
+
+import { multiGap as mbGap } from '../public/game/moba.js';
+test('moba báo hạ gục: double tới penta đếm đúng khoảng giờ, chuỗi chỉ đứt khi ngã, có chiến công đầu, quét sạch, chặn chuỗi', () => {
+  const m = new Match(['heo', 'meo', 'cao', 'vit'].map((hero, i) => ({ hero, team: i < 2 ? 0 : 1 })), [false, false, false, false], () => 0.5), [a, b, c, d] = m.heroes, kill = (u, by) => { m.fx = []; u.dead = 0; u.hp = 1; m.die(u, by); return m.fx.find((q) => q.k === 'kill'); };
+  let e = kill(c, a); assert.deepEqual([e.m, e.s, e.one, e.ace, e.cut], [1, 1, 1, 0, 0]);
+  m.t += 9; e = kill(d, a); assert.deepEqual([e.m, e.s, e.one, e.ace], [2, 2, 0, 1]); m.t += 9; e = kill(c, a); assert.equal(e.m, 3); m.t += mbGap(3) - 1; e = kill(c, a); assert.equal(e.m, 4); m.t += mbGap(4) - 1; e = kill(c, a); assert.deepEqual([e.m, e.s], [5, 5]);
+  m.t += 40; e = kill(c, a); assert.deepEqual([e.m, e.s], [1, 6], 'hết giờ thì đếm lại, nhưng chuỗi vẫn còn');
+  e = kill(a, c); assert.equal(e.cut, 6); assert.equal(a.streak, 0); e = kill(c, a); assert.deepEqual([e.m, e.s], [1, 1]); const r = m.summary().rows[0]; assert.deepEqual([r.best, r.multi], [6, 5]); assert.equal(b.streak, 0);
+});

@@ -571,6 +571,13 @@ export const sfx = {
     [72, 76, 79, 84, 88].forEach((m, i) => tone(sfxBus, midi(m), t + i * 0.08, 0.22, { type: 'square', vol: 0.05, cutoff: 4500, release: 0.25 }));
     [96, 100, 103].forEach((m, i) => tone(sfxBus, midi(m), t + 0.45 + i * 0.07, 0.14, { vol: 0.05, release: 0.2 }));
   },
+  // Hạ gục: tiếng trống + hợp âm, bậc n càng cao càng nhiều nốt và sáng; phe địch thì trầm hơn
+  killUp(n = 1, low = false) {
+    if (!ok()) return; const t = now(), b = low ? 50 : 62, N = [0, 7, 12, 16, 19, 24, 28];
+    tone(sfxBus, low ? 62 : 82, t, 0.35, { vol: 0.42, glide: 0.5, release: 0.25 }); noise(sfxBus, t, 0.1, { vol: 0.16, freq: 1500, type: 'bandpass', q: 0.8 });
+    for (let i = 0; i <= Math.min(n, 5) + (n > 1 ? 1 : 0); i++) tone(sfxBus, midi(b + N[i]), t + 0.05 + i * 0.075, 0.3, { type: low ? 'triangle' : 'square', vol: low ? 0.13 : 0.055, cutoff: 3800, release: 0.3 });
+    if (n > 2 && !low) [0, 4, 7, 12].forEach((m) => tone(sfxBus, midi(74 + m), t + 0.12 + n * 0.08, 0.6, { type: 'triangle', vol: 0.06, release: 0.6 }));
+  },
   // Nhập thành: hai tiếng cộc nối nhau
   castle() { if (!ok()) return; sfx.knock(1.1); setTimeout(() => sfx.knock(0.9, 1.2), 140); },
   // Tiếng "vút" khi quân đi xa

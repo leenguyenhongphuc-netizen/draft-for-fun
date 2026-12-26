@@ -116,6 +116,8 @@ export const SKD = { heo: [65, 38, 44, 29, 137, 105], meo: [61, 40, 23, 24, 36, 
 export const SKA = { heo: [0.3, 0.2, 0.5], meo: [0.45, 0, 0.14], tho: [0.35, 0, 0], gau: [0.3, 0, 0.5], cao: [0.4, 0.18, 0.5], soc: [0.4, 0, 0.6], vit: [0.5, 0.3, 0.7], coc: [0.3, 0.3, 0.4], nhim: [0.25, 0.2, 0.5], cut: [0.35, 0.25, 0.12] };
 export const mudSh = (rk, max) => 90 + 68 * rk + max * 0.05, croakSh = (rk, max) => 60 + 50 * rk + max * 0.05, hideT = (rk) => 1.9 + 0.3 * rk;
 export const skDmg = (hero, i, rk) => SKD[hero][i * 2] + SKD[hero][i * 2 + 1] * rk;
+/** Hạ tiếp trong bấy nhiêu giây thì tính là hạ liền tay (double, triple...); càng về sau càng rộng, vì địch cần thời gian hồi sinh */
+export const multiGap = (n) => (n < 3 ? 10 : n < 4 ? 20 : 30);
 export const GOLD = { mel: 34, ran: 28, nam: 45, cua: 105, kill: 260, help: 110, tower: 180, tick: 1.6 };
 const HEAT = 0.035, RICH = 1.12;
 export const needXp = (lv) => 70 + 62 * lv;
@@ -172,7 +174,7 @@ export class Match {
   home(h) { Object.assign(h, this.map.pos(h.team, this.map.fount, h.hz)); }
   mkHero(k, team, bot, ix, slot, { sp = [], ru = null } = {}) {
     const D = HEROES[k], I = sumItems([], ru), hp = D.hp + I.hp, hz = (slot - (this.size - 1) / 2) * 1.7;
-    return { id: this.n++, ix, slot, hz, hero: k, team, bot, D, r: D.r, ...this.map.pos(team, this.map.fount, hz), a: this.map.rot(team), lv: 1, xp: 0, pts: 1, rk: [0, 0, 0], gold: GOLD0, items: [], I, sp, ru, rcd: 0, heat: 0, heatT: 0, ba: null, burn: null, weak: 0, aid: ru && ru[0] === 4 ? 1.25 : 1, hits: 0, shell: 0, hp, max: hp, sh: 0, shT: 0, stun: 0, slow: 0, slowK: 0, haste: 0, hasteK: 0, hide: 0, reveal: 0, hid: false, cd: [0, 0, 0, 0, 0], acd: 0, wind: null, dash: null, buff: 0, dead: 0, recall: 0, k: 0, d: 0, as: 0, cs: 0, hitT: 9, inp: { mx: 0, mz: 0, atk: 0 }, castN: 0, brain: { t: 0 }, by: new Map(), mk: MODE[k]?.[this.ffa ? 3 : this.size - 1] || 1, swing: 0, rapid: 0, spin: null, mud: null, puff: null, wisp: null, crack: 0, crackN: 0, crackK: 0, boomT: 0, pep: 0, pepK: 0, chill: 0, ice: 0, trail: 0, zapN: 0, starT: 0, auraT: 0, streak: 0, st: { dh: 0, db: 0, dm: 0, tk: 0, hl: 0, sd: 0, g: GOLD0, best: 0, cc: 0, src: { a: 0, s: 0, i: 0, x: 0 }, it: {} } };
+    return { id: this.n++, ix, slot, hz, hero: k, team, bot, D, r: D.r, ...this.map.pos(team, this.map.fount, hz), a: this.map.rot(team), lv: 1, xp: 0, pts: 1, rk: [0, 0, 0], gold: GOLD0, items: [], I, sp, ru, rcd: 0, heat: 0, heatT: 0, ba: null, burn: null, weak: 0, aid: ru && ru[0] === 4 ? 1.25 : 1, hits: 0, shell: 0, hp, max: hp, sh: 0, shT: 0, stun: 0, slow: 0, slowK: 0, haste: 0, hasteK: 0, hide: 0, reveal: 0, hid: false, cd: [0, 0, 0, 0, 0], acd: 0, wind: null, dash: null, buff: 0, dead: 0, recall: 0, k: 0, d: 0, as: 0, cs: 0, hitT: 9, inp: { mx: 0, mz: 0, atk: 0 }, castN: 0, brain: { t: 0 }, by: new Map(), mk: MODE[k]?.[this.ffa ? 3 : this.size - 1] || 1, swing: 0, rapid: 0, spin: null, mud: null, puff: null, wisp: null, crack: 0, crackN: 0, crackK: 0, boomT: 0, pep: 0, pepK: 0, chill: 0, ice: 0, trail: 0, zapN: 0, starT: 0, auraT: 0, streak: 0, multi: 0, multiT: 0, st: { multi: 0, dh: 0, db: 0, dm: 0, tk: 0, hl: 0, sd: 0, g: GOLD0, best: 0, cc: 0, src: { a: 0, s: 0, i: 0, x: 0 }, it: {} } };
   }
   // ---------- Chỉ số ----------
   atkOf(h) { return h.D.atk + h.D.atkL * (h.lv - 1) + h.I.atk; }
@@ -282,14 +284,14 @@ export class Match {
   die(u, src) {
     u.hp = 0;
     if (u.D) {
-      u.dead = 4 + u.lv * 1.6; u.d++; u.streak = 0; u.dash = null; u.wind = null; u.stun = 0; u.slow = 0; u.haste = 0; u.hide = 0; u.sh = 0; u.recall = 0; u.buff = 0; u.burn = null; u.weak = 0; u.heat = 0; u.ba = null; u.spin = null; u.rapid = 0; u.mud = u.puff = u.wisp = null; u.crack = 0; u.pep = 0; u.chill = 0; u.ice = 0; u.trail = 0;
+      const cut = u.streak; u.dead = 4 + u.lv * 1.6; u.d++; u.streak = 0; u.multi = 0; // cut: chuỗi của người vừa ngã u.dash = null; u.wind = null; u.stun = 0; u.slow = 0; u.haste = 0; u.hide = 0; u.sh = 0; u.recall = 0; u.buff = 0; u.burn = null; u.weak = 0; u.heat = 0; u.ba = null; u.spin = null; u.rapid = 0; u.mud = u.puff = u.wisp = null; u.crack = 0; u.pep = 0; u.chill = 0; u.ice = 0; u.trail = 0;
       const hit = [...u.by].filter(([, t]) => this.t - t < 8).sort((a, b) => b[1] - a[1]).map(([i]) => this.heroes[i]), foe = (src && src.D && src) || hit[0], help = hit.filter((q) => q !== foe); u.by.clear();
       if (foe) {
         const q = this.size > 1 ? clamp(1 + (u.lv - foe.lv) * 0.22, 0.35, 1.8) : 1; // hạ người mạnh hơn được thưởng nhiều, hạ người yếu hơn được ít
-        foe.k++; foe.streak++; foe.st.best = Math.max(foe.st.best, foe.streak); this.kills[foe.team]++; this.addXp(foe, (90 + 32 * u.lv) * q); this.pay(foe, Math.round(GOLD.kill * q), u); if (foe.I.p.again === 3) foe.cd = [0, 0, 0, ...foe.cd.slice(3)];
+        foe.k++; foe.streak++; foe.st.best = Math.max(foe.st.best, foe.streak); foe.multi = this.t < foe.multiT ? foe.multi + 1 : 1; foe.multiT = this.t + multiGap(foe.multi); foe.st.multi = Math.max(foe.st.multi, foe.multi); this.kills[foe.team]++; this.addXp(foe, (90 + 32 * u.lv) * q); this.pay(foe, Math.round(GOLD.kill * q), u); if (foe.I.p.again === 3) foe.cd = [0, 0, 0, ...foe.cd.slice(3)];
         help.forEach((q) => { q.as++; this.addXp(q, 45 + 16 * u.lv); this.pay(q, GOLD.help, u); });
       }
-      this.emit('kill', { team: u.team, u: u.ix, by: foe ? foe.ix : -1, as: help.map((q) => q.ix), x: u.x, z: u.z });
+      this.emit('kill', { team: u.team, u: u.ix, by: foe ? foe.ix : -1, as: help.map((q) => q.ix), x: u.x, z: u.z, m: foe ? foe.multi : 0, s: foe ? foe.streak : 0, cut, one: foe && this.kills.reduce((a, b) => a + b, 0) === 1 ? 1 : 0, ace: foe && this.size > 1 && this.heroes.every((q) => q.team !== u.team || q.dead > 0) ? 1 : 0 });
     } else if (u.b) {
       this.emit('tower', { team: u.team, x: u.x, z: u.z, i: u.tower, by: src ? src.team : -1 }); const own = this.ffa && src ? src.team : -1; // 1v1v1: chỉ đội phá được mới có thưởng
       if (u.tower < 0 && this.ffa) { this.heroes.forEach((h) => { if (h.team === own) { this.addXp(h, 220); this.pay(h, GOLD.tower * 2, u); } }); this.fall(u.team); return; }
@@ -687,7 +689,7 @@ export class Match {
     const i = Math.round, T = this.heroes, team = (t, f) => T.filter((h) => this.ffa || h.team === t).reduce((a, h) => a + f(h), 0) || 1;
     const pts = T.map((h) => { const s = h.st, t = h.team; return h.k * 2.5 + h.as * 1.6 - h.d * 1.3 + this.size * (7 * (s.dh / team(t, (q) => q.st.dh)) + 3.5 * (s.tk / team(t, (q) => q.st.tk)) + 3 * ((s.hl + s.sd) / team(t, (q) => q.st.hl + q.st.sd)) + 2.5 * (s.db / team(t, (q) => q.st.db))) + (t === this.over ? 3 : 0); });
     const mvp = pts.reduce((b, v, ix) => (T[ix].team === this.over && (b < 0 || v > pts[b]) ? ix : b), -1);
-    return { t: i(this.t), win: this.over, kills: this.kills.slice(), size: this.size, ffa: this.ffa, rank: T.map((h) => this.rankOf(h.team)), mvp, rows: T.map((h, ix) => { const s = h.st, it = {}; for (const k in s.it) it[k] = Math.round(s.it[k] * 10) / 10; return { ...(who[ix] || {}), hero: h.hero, team: h.team, lv: h.lv, k: h.k, d: h.d, as: h.as, cs: h.cs, g: i(s.g), dh: i(s.dh), db: i(s.db), dm: i(s.dm), tk: i(s.tk), hl: i(s.hl), sd: i(s.sd), best: s.best, src: [s.src.a, s.src.s, s.src.i, s.src.x].map(i), it, items: h.items, sp: h.sp, ru: h.ru, pt: Math.round(pts[ix] * 10) / 10 }; }) };
+    return { t: i(this.t), win: this.over, kills: this.kills.slice(), size: this.size, ffa: this.ffa, rank: T.map((h) => this.rankOf(h.team)), mvp, rows: T.map((h, ix) => { const s = h.st, it = {}; for (const k in s.it) it[k] = Math.round(s.it[k] * 10) / 10; return { ...(who[ix] || {}), hero: h.hero, team: h.team, lv: h.lv, k: h.k, d: h.d, as: h.as, cs: h.cs, g: i(s.g), dh: i(s.dh), db: i(s.db), dm: i(s.dm), tk: i(s.tk), hl: i(s.hl), sd: i(s.sd), best: s.best, multi: s.multi, src: [s.src.a, s.src.s, s.src.i, s.src.x].map(i), it, items: h.items, sp: h.sp, ru: h.ru, pt: Math.round(pts[ix] * 10) / 10 }; }) };
   }
 
   // ---------- Hình trận gửi đi (gọn) ----------
