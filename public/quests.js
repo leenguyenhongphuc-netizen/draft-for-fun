@@ -12,7 +12,7 @@ const G = {
   quiz: ['duoihinh', 'noitu', 'trieuphu', 'spin', 'keoco'],
   family: ['cangua', 'typhu', 'loto', 'domino'],
   luck: ['baucua', 'taixiu'],
-  action: ['banca', 'moba', 'hippo', 'snake', 'fold', 'duathu', 'casau'],
+  action: ['banca', 'moba', 'fps', 'hippo', 'snake', 'fold', 'duathu', 'casau'],
 };
 // kind: 'any' (mọi ván) | 'win' | 'group:<tên nhóm>' | 'distinct'
 export const POOL = [

@@ -119,7 +119,7 @@ export const MAPS = Object.fromEntries(Object.entries(M).map(([k, m]) => [k, { n
 
 /** Bộ bản đồ của từng trò (tự đổi mỗi ván) */
 export const MAPS_OF = {
-  doiqua: ['tet'], moba: ['rung', 'laudai', 'nongtrai'], banca: ['daibien'],
+  doiqua: ['tet'], moba: ['rung', 'laudai', 'nongtrai'], fps: ['nongtrai', 'rung'], banca: ['daibien'],
   lobby: ['laudai', 'anhdao', 'bien', 'keo'],
   cangua: ['nongtrai', 'tet', 'sapa'], typhu: ['bien', 'hoian', 'sapa'], caro: ['thuvien', 'anhdao', 'keo'],
   chess: ['laudai', 'thuvien', 'anhdao', 'rung'], chess4: ['rung', 'laudai', 'vutru'], xiangqi: ['sapa', 'hoian', 'anhdao'],

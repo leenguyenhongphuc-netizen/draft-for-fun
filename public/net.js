@@ -18,6 +18,7 @@ import { Chess4Room } from './game/chess4.js';
 import { SnakeRoom } from './game/snake.js';
 import { BanCaRoom } from './game/banca.js';
 import { MobaRoom } from './game/moba.js';
+import { FpsRoom } from './game/fps.js';
 import { FoldRoom } from './game/fold.js';
 import { BauCuaRoom, TaiXiuRoom } from './game/dicebet.js';
 import { SpinRoom } from './game/spin.js';
@@ -34,7 +35,7 @@ import { DuaThuRoom } from './game/duathu.js';
 import { DoiQuaRoom } from './game/doiqua.js';
 import { banterFor } from './game/banter.js';
 
-const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, moba: MobaRoom, banca: BanCaRoom, fold: FoldRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom, doiqua: DoiQuaRoom };
+const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, moba: MobaRoom, fps: FpsRoom, banca: BanCaRoom, fold: FoldRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom, doiqua: DoiQuaRoom };
 // 📷 Đổi Quà: mọi người rời trang để chụp ảnh, điện thoại có thể tạm ngắt mạng -> chờ lâu hơn hẳn
 const AWAY_MS = { doiqua: 600000 };
 import { createFastLink } from './fastlink.js';
@@ -231,7 +232,7 @@ export function createNet(playerId) {
       roomCh && roomCh.send({ t: 'event', ev });
       if ((ev.kind === 'end' || ev.kind === 'coins') && !ev.debt) applyMyCoins(room, ev);
       // 🤖 Bot nói đùa sau mỗi sự kiện (trễ chút cho tự nhiên)
-      if (ev.kind !== 'chat' && ev.kind !== 'emote' && room.settings.botTalk !== false) {
+      if (ev.kind !== 'chat' && ev.kind !== 'emote' && room.settings.botTalk !== false && room.gameType !== 'fps') { // đang bắn súng thì bot không nói chen
         const b = banterFor(room, ev);
         if (b) setTimeout(() => {
           const p = host && host.room === room && room.seats[b.seat];

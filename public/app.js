@@ -31,6 +31,7 @@ import * as uiXiangqi from './ui/xiangqi.js';
 import * as uiChess4 from './ui/chess4.js';
 import * as uiSnake from './ui/snake.js';
 import * as uiMoba from './ui/moba.js';
+import * as uiFps from './ui/fps.js';
 import * as uiBanCa from './ui/banca.js';
 import * as uiFold from './ui/fold.js';
 import * as uiOanQuan from './ui/oanquan.js';
@@ -62,6 +63,7 @@ const GAMES = {
   xiangqi: { icon: '🀄', name: 'Cờ Tướng', desc: 'Đỏ – Đen · sông Hán · 2 người', ui: uiXiangqi },
   banca: { icon: '🐠', name: 'Bắn Cá Đại Dương', desc: 'Cả nhà chung một vùng biển, bắn cá kiếm xu, sắm súng xịn · tới 4 người', ui: uiBanCa },
   moba: { icon: '⚔️', name: 'Đấu Trường Pum', desc: 'Đấu đội tới 3 với 3, hoặc 1v1v1 ba nhà ba góc. 10 tướng: đi lính, nấp bụi, tung chiêu, phá trụ', ui: uiMoba },
+  fps: { icon: '🔫', name: 'Biệt Đội Pum', desc: 'Bản thử: bắn súng góc nhìn thứ nhất ở phố Ngã Tư. Sinh tử đội tới 4 với 4 hoặc sinh tử đơn, thiếu người có bot', ui: uiFps },
   snake: { icon: '🐍', name: 'Rắn Săn Mồi', desc: 'Ăn trái cây & xu dài ra · tới 6 người', ui: uiSnake },
   fold: { icon: '📐', name: 'Gấp Hình Đua', desc: 'Gấp giấy khớp hình đích · đua tới 8 người', ui: uiFold },
   oanquan: { icon: '🥣', name: 'Ô Ăn Quan', desc: 'Trò dân gian · 2 người', ui: uiOanQuan },
@@ -228,6 +230,7 @@ const HOWTO = {
   xiangqi: ['2 người, Đỏ đi trước (đổi bên mỗi ván). Chạm quân để thấy các điểm đi được rồi chạm điểm đến.', 'Tướng và Sĩ ở trong cung · Tượng không qua sông, bị cản mắt tượng · Mã bị cản chân mã · Pháo ăn quân phải nhảy qua đúng 1 quân · Tốt qua sông mới đi ngang.', 'Hai Tướng không được đối mặt nhau. Chiếu bí hoặc hết nước đi là thua. Có nút đầu hàng.'],
   fold: ['Mỗi vòng có một tờ giấy và một hình đích. Kéo hai đầu nếp gấp (đường nét đứt) để phần giấy được gấp sang khớp với hình đích.', 'Phần giấy nhỏ hơn bên nếp gấp sẽ lật qua. Thanh % cho biết độ khớp; 100% là xong vòng.', 'Ai khớp trước trong vòng được điểm cao hơn. 5 vòng, ai nhiều điểm nhất (rồi nhanh nhất) thắng. Tối đa 8 người cùng đua.'],
   banca: ['1 đến 4 người chung một vùng biển, vào ra lúc nào cũng được, thiếu người thì mời bot. Chạm hoặc giữ vào màn hình để bắn. Cầm điện thoại dọc: bạn ở dưới, người khác ở phía trên, bên trái và bên phải.', 'Mỗi viên đạn trừ thẳng xu theo mức đạn (dấu − và + cạnh súng). Súng càng xịn, đạn càng lớn thì cá gục càng nhanh. Hạ được cá thì nhận xu theo mức đạn, cá càng to càng nhiều. Cá gục nhanh hơn thì mỗi con cho ít lần tiền đạn hơn, nên súng nào cũng công bằng. Con bị ngắm trúng chịu phần lớn sức đạn, cá dính lưới chịu ít hơn. Đạn trượt vì cá đã bị người khác hạ thì trả lại xu.', '🎯 Khoá cá: đạn đuổi đúng con đã chọn. ❄️ Đóng băng: cả đàn đứng yên 5 giây. ⚡ Siêu Pháo: bắn đủ 70 viên thì được một phát miễn phí. Trùm xuất hiện thì cùng bắn, ai góp nhiều nhận nhiều.', 'Bấm 🛍️ Nâng cấp để mua súng, vệt đạn và phụ kiện bằng xu. Xu trong game là xu ảo để chơi vui, không đổi ra tiền.'],
+  fps: ['Tối đa 8 người, thiếu thì bot vào thay. Cầm điện thoại ngang. Đây là bản thử, mới có chế độ sinh tử.', 'Ngón trái kéo để đi, ngón phải kéo để xoay. Giữ nút bắn rồi kéo vẫn xoay được.', 'Trúng đầu đau gấp hơn hai lần trúng thân. Đứng yên hoặc cúi thì đạn chụm, vừa chạy vừa bắn thì đạn tản.', 'Giữ nút lựu đạn để xem đường bay, thả tay là ném. Dao đâm sau lưng là hạ luôn.', 'Sinh tử đội: đội nào đủ số mạng trước thì thắng. Sinh tử đơn: ai cũng là đối thủ. Hết 5 phút thì ai hơn mạng là thắng.'],
   moba: ['Tối đa 6 người. Chọn 1 với 1, 2 với 2, 3 với 3 hoặc 1v1v1, thiếu người thì bot đánh thay. Muốn chung đội thì bấm Đổi đội. Cầm điện thoại ngang.', 'Trước trận chọn 2 phép bổ trợ và bảng ngọc cho tướng, hoặc để nguyên bộ gợi ý. Đứng trong bụi cỏ thì địch không thấy. Ra đòn, hoặc địch lại gần thì bị lộ.', 'Ngón trái kéo để đi. Bên phải: giữ ⚔️ để đánh, ba nút chiêu bấm là tự ngắm, kéo để ngắm hướng rồi thả.', 'Đứng gần lính địch bị hạ để lên cấp, tự kết liễu thì được nhiều hơn. Chiêu 2 mở ở cấp 2, chiêu lớn ở cấp 4.', 'Đi cùng lính để phá 2 trụ rồi tới nhà chính. Đứng một mình dưới trụ thì bị trụ bắn rất đau.', 'Anh đào 🍒 ở hai đầu sông giúp hồi máu. Bấm “Về nhà” rồi đứng yên 4 giây để hồi đầy.', '1v1v1: ba người ba nhà ở ba góc, mỗi nhà một trụ và nhà chính. Cứ hai đợt lính lại có một nhà bị hai nhà kia cùng dồn lính vào, vòng đỏ trên bản đồ nhỏ báo nhà nào. Nhà chính sập là bị loại, nhà cuối cùng còn đứng thắng và ăn của hai nhà kia.'],
   snake: ['Mọi người cùng một sân, rắn tự chạy. Vuốt màn hình hoặc bấm mũi tên (phím mũi tên / WASD trên máy tính) để đổi hướng.', 'Ăn trái cây 🍎 (+10) và đồng xu 🪙 (+30) để dài ra. Đụng tường hoặc đụng thân rắn là chết. Rắn chết thì thân biến thành xu rải ra sân!', 'Còn một con sống hoặc hết 150 giây thì xong ván, ai nhiều điểm nhất thắng.'],
   caro: ['2 người, ✕ đi trước (đổi lượt mỗi ván).', 'Ai có 5 quân liên tiếp ngang, dọc hoặc chéo là thắng.', 'Luật Việt Nam: bị chặn cả 2 đầu thì không tính (chủ phòng tắt được trong ⚙️ Luật).'],
@@ -248,7 +251,7 @@ const HOWTO = {
 
 // ---------- Cảnh riêng từng game ----------
 // Game bài dùng phòng 3D (tự đổi phòng ngẫu nhiên mỗi ván); Cá Ngựa, Tỷ Phú, Lô Tô có cảnh riêng.
-const SCENE_OF = { banca: 'dicebet', moba: 'dicebet', doiqua: 'dicebet', tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', chess: 'caro', chess4: 'caro', xiangqi: 'caro', oanquan: 'caro', domino: 'caro', bida: 'caro', keoco: 'dicebet', casau: 'dicebet', trieuphu: 'dicebet', fold: 'dicebet', snake: 'dicebet', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet', hippo: 'dicebet' };
+const SCENE_OF = { banca: 'dicebet', moba: 'dicebet', fps: 'dicebet', doiqua: 'dicebet', tienlen: 'room', xidach: 'room', baicao: 'room', cangua: 'ludo', typhu: 'typhu', loto: 'loto', poker: 'room', caro: 'caro', chess: 'caro', chess4: 'caro', xiangqi: 'caro', oanquan: 'caro', domino: 'caro', bida: 'caro', keoco: 'dicebet', casau: 'dicebet', trieuphu: 'dicebet', fold: 'dicebet', snake: 'dicebet', baucua: 'dicebet', taixiu: 'dicebet', spin: 'dicebet', duoihinh: 'dicebet', duathu: 'dicebet', noitu: 'dicebet', hippo: 'dicebet' };
 let curScene = null, curGame = null;
 const d = (e, l, t, size = 38, cls = 'float', delay = 0) => `<span class="decor ${cls}" style="left:${l};top:${t};font-size:${size}px;animation-delay:${delay}s">${e}</span>`;
 const lights = (n, colors) => `<div class="lights">${Array.from({ length: n }, (_, i) => `<i style="--c:${colors[i % colors.length]};--d:${(i % 3) * 0.4}s"></i>`).join('')}</div>`;
@@ -493,7 +496,7 @@ function initLobby() {
     ['🎱 Thể thao & dân gian', ['bida', 'keoco']],
     ['🎲 May rủi', ['poker', 'baucua', 'taixiu', 'casau']],
     ['🧠 Đố vui', ['duoihinh', 'noitu', 'trieuphu']],
-    ['🎮 Hành động', ['banca', 'moba', 'hippo', 'snake', 'fold', 'duathu']],
+    ['🎮 Hành động', ['banca', 'moba', 'hippo', 'snake', 'fold', 'duathu', 'fps']],
   ];
   const placed = new Set(CATS.flatMap((c) => c[1]));
   const rest = Object.keys(GAMES).filter((k) => !placed.has(k));
@@ -1022,12 +1025,12 @@ function renderControls() {
   }
   const waiting = s.state === 'waiting' || (s.state === 'ended' && !reviewing && $('#resultModal').classList.contains('hidden'));
   $('#waitPanel').classList.toggle('hidden', !waiting || s.game === 'doiqua'); // Đổi Quà có màn chuẩn bị riêng
-  $('#closeResult').textContent = s.game === 'moba' ? '📊 Bảng tổng kết' : '👀 Xem ván'; $('#lob3dBtn').classList.toggle('hidden', s.game !== 'moba');
+  $('#closeResult').textContent = ['moba', 'fps'].includes(s.game) ? '📊 Bảng tổng kết' : '👀 Xem ván'; $('#lob3dBtn').classList.toggle('hidden', !['moba', 'fps'].includes(s.game));
   if (waiting) {
     const count = s.seats.filter(Boolean).length;
     const max = s.maxSeats || 4;
     const isLoto = s.game === 'loto';
-    const solo = { loto: 1, spin: 1, duoihinh: 1, duathu: 1, noitu: 1, trieuphu: 1, chess4: 1, moba: 1, banca: 1 }[s.game] || 2;
+    const solo = { loto: 1, spin: 1, duoihinh: 1, duathu: 1, noitu: 1, trieuphu: 1, chess4: 1, moba: 1, banca: 1, fps: 1 }[s.game] || 2;
     $('#waitTitle').textContent = s.state === 'ended' ? 'Làm thêm ván nữa không? 🃏' : isLoto ? `🎪 Sân khấu lô tô (${count}/${max} khán giả)` : count < 2 ? 'Đang chờ người chơi…' : `Đã có ${count}/${max} người 🎈`;
     $('#waitSub').textContent = isLoto ? (isHost ? 'Bấm mở sân khấu là xổ liên tục, ai vào cũng mua vé được!' : 'Chờ chủ phòng 👑 mở sân khấu nha…') : isHost ? (count < max ? 'Gửi mã phòng cho bạn bè hoặc thêm bot nhé!' : 'Đủ người rồi, bắt đầu thôi!') : 'Chờ chủ phòng 👑 bắt đầu nha…';
     renderRoster(s, isHost, max);
@@ -1035,7 +1038,7 @@ function renderControls() {
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#addBotBtn').classList.toggle('hidden', !isHost || count >= max);
     $('#startBtn').disabled = count < solo;
-    $('#startBtn').textContent = s.game === 'banca' ? 'Lặn xuống biển 🐠' : s.game === 'moba' ? 'Vào đấu trường ⚔️' : s.game === 'fold' ? 'Xuất phát gấp giấy 📐' : isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'trieuphu' ? 'Vào ghế nóng 💰' : s.game === 'bida' ? 'Xếp bi 🎱' : s.game === 'keoco' ? 'Vào sân kéo co 🪢' : s.game === 'casau' ? 'Đưa tay vào miệng cá sấu 🐊' : s.game === 'oanquan' ? 'Bắt đầu 🥣' : s.game === 'domino' ? 'Chia quân 🁣' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'snake' ? 'Thả rắn! 🐍' : s.game === 'hippo' ? 'Xuất phát! 🐷' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : s.game === 'chess' ? 'Bắt đầu ♟️' : s.game === 'chess4' ? 'Vào bàn 4 người ♟️' : s.game === 'xiangqi' ? 'Bắt đầu 🀄' : s.game === 'caro' ? 'Bắt đầu ⭕' : 'Bắt đầu 🃏';
+    $('#startBtn').textContent = s.game === 'banca' ? 'Lặn xuống biển 🐠' : s.game === 'moba' ? 'Vào đấu trường ⚔️' : s.game === 'fps' ? 'Vào trận 🔫' : s.game === 'fold' ? 'Xuất phát gấp giấy 📐' : isLoto ? 'Mở sân khấu 🎪' : s.game === 'spin' ? 'Bắt đầu quay 🎡' : s.game === 'duathu' ? 'Vào trường đua 🏇' : s.game === 'trieuphu' ? 'Vào ghế nóng 💰' : s.game === 'bida' ? 'Xếp bi 🎱' : s.game === 'keoco' ? 'Vào sân kéo co 🪢' : s.game === 'casau' ? 'Đưa tay vào miệng cá sấu 🐊' : s.game === 'oanquan' ? 'Bắt đầu 🥣' : s.game === 'domino' ? 'Chia quân 🁣' : s.game === 'noitu' ? 'Bắt đầu nối từ 🔤' : s.game === 'snake' ? 'Thả rắn! 🐍' : s.game === 'hippo' ? 'Xuất phát! 🐷' : s.game === 'duoihinh' ? 'Bắt đầu đoán 🧩' : s.game === 'chess' ? 'Bắt đầu ♟️' : s.game === 'chess4' ? 'Vào bàn 4 người ♟️' : s.game === 'xiangqi' ? 'Bắt đầu 🀄' : s.game === 'caro' ? 'Bắt đầu ⭕' : 'Bắt đầu 🃏';
   }
 }
 
@@ -1404,6 +1407,7 @@ const GAME_RULE_TEXT = {
   chess: 'Cờ vua luật đầy đủ. Chiếu hết thắng +1 phần, thua −1 phần, hoà 0. Thời gian nghĩ mỗi nước gấp 3 lần mức đã chọn.',
   xiangqi: 'Cờ tướng luật chuẩn. Chiếu bí hoặc hết nước đi là thua: +1 phần / −1 phần, hoà 0. Thời gian nghĩ mỗi nước gấp 3 lần mức đã chọn.',
   banca: 'Bắn Cá Đại Dương: mỗi viên đạn trừ xu theo mức đã chọn, hạ cá thì nhận xu. Chơi liên tục, vào ra lúc nào cũng được. Xu ảo, chỉ để vui.',
+  fps: 'Biệt Đội Pum: sinh tử đội thì mỗi người đội thắng +1, đội thua −1 phần. Sinh tử đơn thì người nhất ăn của mỗi người còn lại 1 phần.',
   moba: 'Đấu Trường Pum: phá nhà chính của đối thủ là thắng. Mỗi người đội thắng +1, đội thua −1 phần.',
   snake: 'Rắn săn mồi: ăn trái cây và xu để dài ra, né tường và thân rắn. Xếp hạng theo thứ tự (còn sống, điểm) — 2 người +1/−1, 3 người +2/0/−2, 4 người +3/+1/−1/−3.',
   cangua: 'Gieo 1 hoặc 6 thì ra quân, ra 1 hoặc 6 được gieo thêm. Đi trúng ngựa đối thủ thì đá về chuồng. Vào đích phải đúng số. Ai về đủ 4 ngựa trước thắng.',
@@ -1433,7 +1437,7 @@ function renderRuleChips() {
   if (state.game === 'noitu') chips.push([(st.ntLen ? st.ntLen + ' chữ' : '2–4 chữ'), true]);
   if ((st.stake || 1) > 1) chips.push(['💰 Cược ×' + st.stake, true]);
   if (['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off') chips.push(['⏱ Đồng hồ ' + st.clock, true]);
-  else if (!['banca', 'moba', 'snake', 'fold', 'trieuphu', 'keoco', 'bida'].includes(state.game)) chips.push(['⏱ ' + st.turnSec * (['chess', 'xiangqi'].includes(state.game) ? 3 : ['oanquan', 'chess4'].includes(state.game) ? 2 : 1) + 's', false]);
+  else if (!['banca', 'moba', 'fps', 'snake', 'fold', 'trieuphu', 'keoco', 'bida'].includes(state.game)) chips.push(['⏱ ' + st.turnSec * (['chess', 'xiangqi'].includes(state.game) ? 3 : ['oanquan', 'chess4'].includes(state.game) ? 2 : 1) + 's', false]);
   const el = $('#rulesChips');
   el.innerHTML = '';
   chips.forEach(([t, hot]) => { const sp = document.createElement('span'); sp.textContent = t; if (hot) sp.className = 'hot'; el.appendChild(sp); });
@@ -1510,7 +1514,7 @@ function renderRules() {
     }
   }
   if ((state.game || 'tienlen') === 'tienlen') row('🤖 Tốc độ bot ra bài', 'Chậm ~2–3 giây · Vừa ~1–2 giây · Nhanh ~1 giây. Sau khi chặt heo bot chờ thêm cho xem hết hiệu ứng.', seg(['slow', 'normal', 'fast'], st.botSpeed || 'normal', (v) => ({ slow: '🐢 Chậm', normal: '🚶 Vừa', fast: '🐇 Nhanh' }[v]), (v) => setRule({ botSpeed: v })));
-  if (!['banca', 'moba', 'snake', 'fold'].includes(state.game) && !(['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off')) row('⏱ Thời gian mỗi lượt', ['chess', 'xiangqi'].includes(state.game) ? 'Thời gian nghĩ mỗi nước = số này × 3. Hết giờ máy sẽ đi giúp.' : state.game === 'chess4' ? 'Thời gian nghĩ mỗi nước = số này × 2. Hết giờ máy sẽ đi giúp.' : 'Hết giờ sẽ tự bỏ lượt (hoặc đánh lá nhỏ nhất).', seg(TURN_CHOICES, st.turnSec, (v) => v + 's', (v) => setRule({ turnSec: v })));
+  if (!['banca', 'moba', 'fps', 'snake', 'fold'].includes(state.game) && !(['chess', 'xiangqi'].includes(state.game) && st.clock && st.clock !== 'off')) row('⏱ Thời gian mỗi lượt', ['chess', 'xiangqi'].includes(state.game) ? 'Thời gian nghĩ mỗi nước = số này × 3. Hết giờ máy sẽ đi giúp.' : state.game === 'chess4' ? 'Thời gian nghĩ mỗi nước = số này × 2. Hết giờ máy sẽ đi giúp.' : 'Hết giờ sẽ tự bỏ lượt (hoặc đánh lá nhỏ nhất).', seg(TURN_CHOICES, st.turnSec, (v) => v + 's', (v) => setRule({ turnSec: v })));
 }
 
 function renderLedger() {
@@ -1750,7 +1754,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261226-1420';
+const APP_VERSION = '20261226-1631';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
