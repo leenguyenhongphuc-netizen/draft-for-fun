@@ -1,5 +1,5 @@
 // 📊 Bảng tổng kết sau trận Đấu Trường Pum: hai đội, KDA, sát thương, đỡ đòn, hồi máu, vàng, đồ. Chạm một người để xem kỹ.
-import { HEROES } from '../game/moba.js';
+import { HEROES, TEAMS } from '../game/moba.js';
 import { ITEMS } from '../game/moba-items.js';
 import { SPELLS, RUNES } from '../game/moba-bonus.js';
 
@@ -14,7 +14,8 @@ export function sumPage(g, o) {
   const mx = (f) => Math.max(1, ...g.rows.map(f)), M = { dh: mx((r) => r.dh), tk: mx((r) => r.tk), hl: mx((r) => r.hl + r.sd), g: mx((r) => r.g), cs: mx((r) => r.cs) };
   const bar = (v, m, c) => `<td class="n ${v === m && v > 1 ? 'top' : ''}"><b>${k1(v)}</b><i style="--w:${Math.round((v / m) * 100)}%;--c:${c}"></i></td>`;
   const row = (r, i) => `<tr data-i="${i}" class="${i === mine ? 'me' : ''} ${i === see ? 'on' : ''}"><td class="w"><span class="p"><img src="${IMG}hero_${r.hero}.webp" alt=""><em>${r.lv}</em></span><span><b>${i === mine ? 'Bạn' : r.bot ? HEROES[r.hero].name : esc(r.name)}</b><small>${i === g.mvp ? '⭐ Hay nhất trận' : r.bot ? 'Bot' : HEROES[r.hero].name}</small></span></td><td class="kda"><b>${r.k} / ${r.d} / ${r.as}</b></td>${bar(r.dh, M.dh, '#ff8a5c')}${bar(r.tk, M.tk, '#6fa8ff')}${bar(r.hl + r.sd, M.hl, '#5fd08a')}<td class="n ${r.cs === M.cs && r.cs ? 'top' : ''}"><b>${r.cs}</b></td><td class="n ${r.g === M.g ? 'top' : ''}"><b>${k1(r.g)}</b></td><td class="its">${r.items.map(([n, l]) => `<span><img src="${pic('it_' + ITEMS[n].id)}" alt="${ITEMS[n].name}"><em>${l}</em></span>`).join('')}</td></tr>`;
-  const table = (t) => `<table class="t${t}"><thead><tr><th>${t ? 'Đội Đỏ' : 'Đội Xanh'} ${g.win === t ? '🏆' : ''}</th><th>Hạ / Bị hạ / Giúp</th><th>Sát thương</th><th>Đỡ đòn</th><th>Hồi, chắn</th><th>Lính</th><th>Vàng</th><th>Trang bị</th></tr></thead><tbody>${g.rows.map((r, i) => (r.team === t ? row(r, i) : '')).join('')}</tbody></table>`;
+  const three = !!g.ffa, best = g.rows.map((r, i) => i).sort((a, b) => (g.rank?.[a] || 9) - (g.rank?.[b] || 9));
+  const table = (t, n = 0) => `<table class="t${t}"><thead><tr><th>${three ? `${['🏆', '🥈', '🥉'][n]} ${TEAMS[t].replace('Đội', 'Nhà')}` : `${TEAMS[t]} ${g.win === t ? '🏆' : ''}`}</th><th>Hạ / Bị hạ / Giúp</th><th>Sát thương</th><th>Đỡ đòn</th><th>Hồi, chắn</th><th>Lính</th><th>Vàng</th><th>Trang bị</th></tr></thead><tbody>${g.rows.map((r, i) => (r.team === t ? row(r, i) : '')).join('')}</tbody></table>`;
   const detail = () => {
     const r = g.rows[see], S = r.src, all = Math.max(1, S.reduce((a, b) => a + b, 0)), N = [['Đánh thường', '#ffb35c'], ['Chiêu', '#b79bff'], ['Trang bị', '#5fd0ff'], ['Ngọc, phép', '#ff8fb6']], first = my ? my.team : 0;
     return `<div class="mb-sd"><div class="mb-sdh"><img src="${IMG}hero_${r.hero}.webp" alt=""><div><b>${see === mine ? 'Bạn' : r.bot ? 'Bot' : esc(r.name)}, ${HEROES[r.hero].name}</b><small>${r.team === first ? '' : 'Đối thủ. '}Hạ liên tiếp nhiều nhất ${r.best}. Đánh trụ ${num(r.db)}, đánh lính ${num(r.dm)}</small></div><span>${(r.sp || []).map((n) => `<img src="${pic('sp_' + SPELLS[n].id)}" alt="${SPELLS[n].name}">`).join('')}${r.ru ? `<img src="${pic('ru_' + RUNES[r.ru[0]].id)}" alt="${RUNES[r.ru[0]].name}">` : ''}</span></div>
@@ -23,8 +24,8 @@ export function sumPage(g, o) {
   };
   const draw = () => {
     const y = el.querySelector('.mb-sb2')?.scrollTop || 0, m = Math.floor(g.t / 60), s = String(g.t % 60).padStart(2, '0');
-    el.innerHTML = `<div class="mb-sh2 ${won === false ? 'lose' : ''}"><h2>${won == null ? (g.win ? 'Đội Đỏ thắng' : 'Đội Xanh thắng') : won ? 'Chiến thắng!' : 'Thua mất rồi'}</h2><span class="sc"><b class="b">${g.kills[0]}</b> : <b class="r">${g.kills[1]}</b></span><span>${m}:${s}</span>${o.delta ? `<span class="xu">${o.delta > 0 ? '+' : ''}${o.delta} xu</span>` : ''}<div>${o.host ? '<button class="btn pink" data-x="again">Đấu tiếp ⚔️</button>' : ''}<button class="btn soft" data-x="close">Về phòng chờ</button></div></div>
-      <div class="mb-sb2"><div class="mb-tabs2">${[0, 1].map((t) => table(my ? (t ? 1 - my.team : my.team) : t)).join('')}</div>${detail()}</div>`; el.querySelector('.mb-sb2').scrollTop = y;
+    el.innerHTML = `<div class="mb-sh2 ${won === false ? 'lose' : ''}"><h2>${won == null ? `${TEAMS[g.win]} thắng` : won ? 'Chiến thắng!' : three ? `Về hạng ${g.rank[mine]}` : 'Thua mất rồi'}</h2><span class="sc">${g.kills.map((k, t) => `<b class="${'bry'[t]}">${k}</b>`).join(' : ')}</span><span>${m}:${s}</span>${o.delta ? `<span class="xu">${o.delta > 0 ? '+' : ''}${o.delta} xu</span>` : ''}<div>${o.host ? '<button class="btn pink" data-x="again">Đấu tiếp ⚔️</button>' : ''}<button class="btn soft" data-x="close">Về phòng chờ</button></div></div>
+      <div class="mb-sb2"><div class="mb-tabs2">${three ? best.map((i, n) => table(g.rows[i].team, n)).join('') : [0, 1].map((t) => table(my ? (t ? 1 - my.team : my.team) : t)).join('')}</div>${detail()}</div>`; el.querySelector('.mb-sb2').scrollTop = y;
   };
   el.onclick = (e) => { const x = e.target.closest('[data-x]'), r = e.target.closest('[data-i]'); if (x) { o.sfx?.pop?.(); return x.dataset.x === 'again' ? o.again() : o.close(); } if (r) { see = +r.dataset.i; o.sfx?.select?.(); draw(); } };
   draw(); return el;

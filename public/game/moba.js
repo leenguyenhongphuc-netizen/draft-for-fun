@@ -1,23 +1,15 @@
 // ⚔️ ĐẤU TRƯỜNG PUM — MOBA mini một đường, 1 với 1, 2 với 2 hoặc 3 với 3.
 // - Toàn bộ trận đấu tính ở máy chủ phòng, 30 nhịp mỗi giây. Máy kia gửi "đang bấm gì", nhận lại hình trận.
-// - Toạ độ: x từ -38 (căn cứ đội 0) tới 38 (căn cứ đội 1), z từ -8.4 (trên) tới 8.4 (dưới).
+// - Sân (vị trí nhà, trụ, bụi cỏ, ô rừng, mép sân) nằm ở moba-map.js: sân thẳng cho hai đội, sân chữ Y cho trận 1v1v1.
 import { SPELLS, KIT, okKit, spellCd } from './moba-bonus.js';
+import { MAP2, mapOf } from './moba-map.js';
 import { BaseRoom } from './base.js';
 import { ITEMS, FX, AURA_R, GOLD0, sumItems, lvOf, whyNoBuy, sellOf, suggest } from './moba-items.js';
 
 export const DT = 1 / 30;
-export const XM = 37, ZM = 8.4;
 export const PICK_S = 60;
 export const MAXLV = 10;
-/** Bụi cỏ hình bầu dục: đứng trong thì đội kia không thấy (trùng BUSH trong scripts/moba3d/bake.py) */
-export const BUSHES = [-17.5, -7, 7, 17.5].flatMap((x) => [{ x, z: -6.9 }, { x, z: 6.9 }]);
-export const BUSH_R = [2.6, 1.6];
-/** Ô rừng: 4 hốc khoét vào vách hai bên đường (trùng CAMP trong scripts/moba3d/bake.py). Nấm cho nhiều kinh nghiệm, Cua cho nhiều vàng */
-export const CAMPS = [{ x: -12.25, z: -9.2, kind: 'nam' }, { x: -12.25, z: 9.2, kind: 'cua' }, { x: 12.25, z: 9.2, kind: 'nam' }, { x: 12.25, z: -9.2, kind: 'cua' }];
 export const CAMP_S = 50, CAMP_AT = 20;
-/** Mép sân tại hoành độ x: bình thường là ZM, chỗ ô rừng thì lõm sâu thêm 3 */
-export const zMax = (x) => { const q = (Math.abs(x) - 12.25) / 3.6; return q * q < 1 ? ZM + 3 * Math.sqrt(1 - q * q) : ZM; };
-export const bushAt = (x, z) => BUSHES.findIndex((b) => ((x - b.x) / BUSH_R[0]) ** 2 + ((z - b.z) / BUSH_R[1]) ** 2 < 1);
 // kind: dir = theo hướng, spot = chọn chỗ, self = quanh mình. stat: con số của chiêu nghĩa là gì. air: giây bay lên. ally: tự ngắm vào đồng đội
 export const HEROES = {
   heo: {
@@ -115,9 +107,9 @@ export const cdOf = (hero, i, rk, cdr = 0) => HEROES[hero].sk[i].cd * (1 - 0.07 
 /** Sát thương gốc của chiêu theo bậc (chưa tính công và trang bị) */
 /** Tướng trâu: hệ số cỡ trận chỉ đổi sức đánh, không làm trâu thêm */
 const TANK = { heo: 1, gau: 1, coc: 1 };
-/** Cân riêng theo cỡ trận [1v1, 2v2, 3v3]: >1 là đánh tướng đau hơn và chịu đòn tốt hơn. Cận chiến khoẻ khi đấu đơn nhưng dễ bị dồn khi đánh hội, đánh xa thì ngược lại */
+/** Cân riêng theo cỡ trận [1v1, 2v2, 3v3, 1v1v1]: >1 là đánh tướng đau hơn và chịu đòn tốt hơn. Cận chiến khoẻ khi đấu đơn nhưng dễ bị dồn khi đánh hội, đánh xa thì ngược lại */
 const LATE = 600; // sau 10 phút, công trình chịu sát thương tăng dần: phút 11 gấp 1,3; phút 15 gấp 4; phút 20 gấp 11; tướng thì mỗi phút thêm 10%
-export const MODE = { heo: [1.02, 1.15, 1.19], meo: [0.9, 0.9, 0.91], tho: [1.16, 0.94, 0.85], gau: [1.02, 1.08, 1], cao: [0.98, 0.86, 0.84], soc: [0.88, 0.97, 1.15], vit: [0.93, 0.86, 0.87], coc: [1.24, 1.26, 1.26], nhim: [0.85, 0.98, 1.18], cut: [1.13, 0.87, 0.81] };
+export const MODE = { heo: [1.02, 1.15, 1.19, 0.93], meo: [0.9, 0.9, 0.91, 0.79], tho: [1.16, 0.94, 0.85, 1.1], gau: [1.02, 1.08, 1, 0.97], cao: [0.98, 0.86, 0.84, 0.77], soc: [0.88, 0.97, 1.15, 1.05], vit: [0.93, 0.86, 0.87, 0.89], coc: [1.24, 1.26, 1.26, 1.35], nhim: [0.85, 0.98, 1.18, 0.75], cut: [1.13, 0.87, 0.81, 0.91] };
 export const SKD = { heo: [65, 38, 44, 29, 137, 105], meo: [61, 40, 23, 24, 36, 31], tho: [42, 29, 24, 17, 12, 9], gau: [59, 38, 70, 53, 127, 100], cao: [60, 37, 24, 15, 126, 90], soc: [94, 61, 83, 61, 214, 159],
   vit: [50, 32, 44, 30, 130, 94], coc: [70, 45, 66, 42, 150, 115], nhim: [32, 19, 18, 11, 162, 119], cut: [50, 31, 34, 24, 30, 22] };
 /** Phần cộng thêm theo sức đánh (nhân với công của tướng). Bảng giải thích chiêu trong trận dùng chung số này */
@@ -127,15 +119,16 @@ export const skDmg = (hero, i, rk) => SKD[hero][i * 2] + SKD[hero][i * 2 + 1] * 
 export const GOLD = { mel: 34, ran: 28, nam: 45, cua: 105, kill: 260, help: 110, tower: 180, tick: 1.6 };
 const HEAT = 0.035, RICH = 1.12;
 export const needXp = (lv) => 70 + 62 * lv;
-export const TOWERS = [10, 21];
-const NEXUS = 30.5, FOUNT = 36.2;
+/** Tên đội theo màu */
+export const TEAMS = ['Đội Xanh', 'Đội Đỏ', 'Đội Vàng'];
 /** Máu công trình theo số người mỗi đội */
-export const buildHp = (tower, n) => Math.round((tower < 0 ? 1500 : 1200) * [1, 1.7, 2.4][n - 1]);
+export const buildHp = (tower, n, ffa = false) => Math.round((tower < 0 ? 1500 : 1200) * (ffa ? 1.25 : [1, 1.7, 2.4][n - 1])); // 1v1v1 mỗi nhà chỉ có một trụ nên trụ dày hơn
 const TW = { r: 1.25, range: 6.4, atk: 125, cd: 1.15 }, NT = { r: 1.9, range: 7.4, atk: 150, cd: 0.95 };
 /** Chỉ số bắn của công trình: nhà chính cũng bắn như trụ, tầm xa hơn và mau hơn */
 export const twOf = (b) => (b.tower < 0 ? NT : TW);
 /** Bệ hồi máu: đài pha lê phóng sét vào tướng và lính địch xông vào, càng đứng lâu càng đau */
-export const FT = { x: 36.2, range: 5.6, cd: 0.45 };
+export const MOB = 9; // mã đội của quái rừng
+export const FT = { range: 5.6, cd: 0.45 };
 /** Lúc vung tay thì đi chậm lại một chút, tướng bắn xa gần như không khựng */
 export const windK = (D) => (D.range > 3 ? 0.75 : 0.6);
 export const MIN = { mel: { hp: 250, atk: 13, range: 1.3, speed: 3.5, r: 0.45, xp: 26 }, ran: { hp: 160, atk: 21, range: 4.6, speed: 3.5, r: 0.4, xp: 20 },
@@ -149,10 +142,10 @@ const fxOf = (h, p) => (h.I.p[p] ? FX[p][h.I.p[p] - 1] : 0);
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Đi 1 bước, chặn ở mép sân và công trình. Máy khách dùng chung hàm này để đoán trước chuyển động của mình */
-export function stepMove(p, mx, mz, speed, dt, solids) {
+export function stepMove(p, mx, mz, speed, dt, solids, map = MAP2) {
   const l = hyp(mx, mz);
   if (l > 0.12) { const k = (speed * dt * Math.min(1, l * 1.15)) / l; p.x += mx * k; p.z += mz * k; }
-  p.x = clamp(p.x, -XM, XM); const zm = zMax(p.x); p.z = clamp(p.z, -zm, zm);
+  map.clamp(p);
   for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, d = hyp(dx, dz), m = s.r + 0.5; if (d < m) { const q = d > 0.001 ? 1 / d : 0; p.x = s.x + (q ? dx * q : 0) * m; p.z = s.z + (q ? dz * q : 1) * m; } }
   return p;
 }
@@ -166,25 +159,27 @@ export const atkGap = (D, lv, as = 0) => 1 / (D.as * (1 + 0.03 * (lv - 1) + as))
 /** Trận đấu thuần tính toán (không đụng tới mạng, màn hình) nên kiểm thử được */
 export class Match {
   /** picks: tên tướng (xen kẽ hai đội) hoặc { hero, team, sp: 2 phép bổ trợ, ru: bảng ngọc } */
-  constructor(picks, bots = [], rnd = Math.random) {
-    this.rnd = rnd; this.t = 0; this.n = 1; this.fx = []; this.fxId = 1; this.over = -1; this.waveAt = 6; this.kills = [0, 0]; const slot = [0, 0];
-    const L = picks.map((p, i) => (typeof p === 'string' ? { hero: p, team: i % 2 } : p)); this.size = Math.max(1, Math.min(3, Math.ceil(L.length / 2)));
+  constructor(picks, bots = [], rnd = Math.random, ffa = false) {
+    const M = this.map = mapOf(ffa), all = Array.from({ length: M.n }, (_, t) => t); this.ffa = ffa; this.gone = []; this.waveN = 0; this.mark = -1; this.first = ffa ? Math.floor(rnd() * 3) : 0; // gone: các đội đã sập nhà, theo thứ tự
+    this.rnd = rnd; this.t = 0; this.n = 1; this.fx = []; this.fxId = 1; this.over = -1; this.waveAt = 6; this.kills = all.map(() => 0); const slot = all.map(() => 0);
+    const L = picks.map((p, i) => (typeof p === 'string' ? { hero: p, team: i % M.n } : p)); this.size = ffa ? 1 : Math.max(1, Math.min(3, Math.ceil(L.length / 2)));
     this.heroes = L.map((p, ix) => this.mkHero(p.hero, p.team, !!bots[ix], ix, slot[p.team]++, p)); // id tướng = thứ tự + 1
-    this.minions = []; this.camps = CAMPS.map((c) => ({ ...c, at: CAMP_AT, id: 0 })); this.shots = []; this.zones = []; this.fruit = [{ x: 0.3, z: -6.6, at: 20 }, { x: -0.3, z: 6.6, at: 20 }];
-    this.builds = [0, 1].flatMap((team) => { const s = team ? 1 : -1, H = buildHp(0, this.size), N = buildHp(-1, this.size); return [
-      ...TOWERS.map((x, i) => ({ id: this.n++, b: 1, tower: i, team, x: s * x, z: 0, r: TW.r, hp: H, max: H, armor: 40, cd: 0, tgt: 0, heat: 0 })),
-      { id: this.n++, b: 1, tower: -1, team, x: s * NEXUS, z: 0, r: NT.r, hp: N, max: N, armor: 40, cd: 0, tgt: 0, heat: 0 }]; }); this.fz = [{ cd: 0, on: new Map() }, { cd: 0, on: new Map() }];
+    this.minions = []; this.camps = M.camps.map((c) => ({ ...c, at: CAMP_AT, id: 0 })); this.shots = []; this.zones = []; this.fruit = M.fruits.map((f) => ({ ...f, at: 20 }));
+    this.builds = M.builds.map((b) => { const hp = buildHp(b.tower, this.size, ffa); return { ...b, id: this.n++, b: 1, hp, max: hp, armor: 40, cd: 0, tgt: 0, heat: 0 }; }); this.fz = all.map((t) => ({ ...M.pos(t, M.fount, 0), cd: 0, on: new Map() }));
   }
+  walk(p, mx, mz, sp, dt, sol) { return stepMove(p, mx, mz, sp, dt, sol, this.map); }
+  /** Về bệ của đội mình */
+  home(h) { Object.assign(h, this.map.pos(h.team, this.map.fount, h.hz)); }
   mkHero(k, team, bot, ix, slot, { sp = [], ru = null } = {}) {
     const D = HEROES[k], I = sumItems([], ru), hp = D.hp + I.hp, hz = (slot - (this.size - 1) / 2) * 1.7;
-    return { id: this.n++, ix, slot, hz, hero: k, team, bot, D, r: D.r, x: (team ? 1 : -1) * FOUNT, z: hz, a: team ? Math.PI : 0, lv: 1, xp: 0, pts: 1, rk: [0, 0, 0], gold: GOLD0, items: [], I, sp, ru, rcd: 0, heat: 0, heatT: 0, ba: null, burn: null, weak: 0, aid: ru && ru[0] === 4 ? 1.25 : 1, hits: 0, shell: 0, hp, max: hp, sh: 0, shT: 0, stun: 0, slow: 0, slowK: 0, haste: 0, hasteK: 0, hide: 0, reveal: 0, hid: false, cd: [0, 0, 0, 0, 0], acd: 0, wind: null, dash: null, buff: 0, dead: 0, recall: 0, k: 0, d: 0, as: 0, cs: 0, hitT: 9, inp: { mx: 0, mz: 0, atk: 0 }, castN: 0, brain: { t: 0 }, by: new Map(), mk: MODE[k]?.[this.size - 1] || 1, swing: 0, rapid: 0, spin: null, mud: null, puff: null, wisp: null, crack: 0, crackN: 0, crackK: 0, boomT: 0, pep: 0, pepK: 0, chill: 0, ice: 0, trail: 0, zapN: 0, starT: 0, auraT: 0, streak: 0, st: { dh: 0, db: 0, dm: 0, tk: 0, hl: 0, sd: 0, g: GOLD0, best: 0, cc: 0, src: { a: 0, s: 0, i: 0, x: 0 }, it: {} } };
+    return { id: this.n++, ix, slot, hz, hero: k, team, bot, D, r: D.r, ...this.map.pos(team, this.map.fount, hz), a: this.map.rot(team), lv: 1, xp: 0, pts: 1, rk: [0, 0, 0], gold: GOLD0, items: [], I, sp, ru, rcd: 0, heat: 0, heatT: 0, ba: null, burn: null, weak: 0, aid: ru && ru[0] === 4 ? 1.25 : 1, hits: 0, shell: 0, hp, max: hp, sh: 0, shT: 0, stun: 0, slow: 0, slowK: 0, haste: 0, hasteK: 0, hide: 0, reveal: 0, hid: false, cd: [0, 0, 0, 0, 0], acd: 0, wind: null, dash: null, buff: 0, dead: 0, recall: 0, k: 0, d: 0, as: 0, cs: 0, hitT: 9, inp: { mx: 0, mz: 0, atk: 0 }, castN: 0, brain: { t: 0 }, by: new Map(), mk: MODE[k]?.[this.ffa ? 3 : this.size - 1] || 1, swing: 0, rapid: 0, spin: null, mud: null, puff: null, wisp: null, crack: 0, crackN: 0, crackK: 0, boomT: 0, pep: 0, pepK: 0, chill: 0, ice: 0, trail: 0, zapN: 0, starT: 0, auraT: 0, streak: 0, st: { dh: 0, db: 0, dm: 0, tk: 0, hl: 0, sd: 0, g: GOLD0, best: 0, cc: 0, src: { a: 0, s: 0, i: 0, x: 0 }, it: {} } };
   }
   // ---------- Chỉ số ----------
   atkOf(h) { return h.D.atk + h.D.atkL * (h.lv - 1) + h.I.atk; }
   armorOf(u) { return u.D ? u.D.armor + u.D.armorL * (u.lv - 1) + u.I.ar : u.armor || 0; }
   /** Tốc đánh cộng thêm lúc này (đồ và Bẫy trứng của Vịt) */
   asOf(h) { return h.I.as + (h.rapid > 0 ? RAPID : 0); }
-  speedOf(h) { return h.D.speed * (1 + h.I.sp) * (h.slow > 0 ? 1 - h.slowK : 1) * (h.haste > 0 ? 1 + h.hasteK : 1) * (h.spin ? 1.12 : 1) * (h.x * (h.team ? 1 : -1) > 32 ? 1.3 : 1); }
+  speedOf(h) { return h.D.speed * (1 + h.I.sp) * (h.slow > 0 ? 1 - h.slowK : 1) * (h.haste > 0 ? 1 + h.hasteK : 1) * (h.spin ? 1.12 : 1) * (this.map.out(h.team, h) > this.map.fount - 4.2 ? 1.3 : 1); }
   emit(k, o = {}) { this.fx.push({ id: this.fxId++, at: this.t, k, ...o }); }
   /** Vật cản: công trình, và tường băng của đội kia */
   solids(team = -1) { const L = this.builds.filter((b) => b.hp > 0); if (team >= 0) for (const z of this.zones) if (z.k === 'wall' && z.team !== team) L.push(z); return L; }
@@ -199,8 +194,8 @@ export class Match {
 
   sight() {
     for (const h of this.heroes) {
-      const b = h.dead ? -1 : bushAt(h.x, h.z); h.bush = b; if (h.dead || h.reveal > 0) { h.hid = false; continue; }
-      h.hid = h.hide > 0 || (b >= 0 && !this.heroes.some((q) => q.team !== h.team && !q.dead && (bushAt(q.x, q.z) === b || hyp(q.x - h.x, q.z - h.z) < 1.8)));
+      const b = h.dead ? -1 : this.map.bushAt(h.x, h.z); h.bush = b; if (h.dead || h.reveal > 0) { h.hid = false; continue; }
+      h.hid = h.hide > 0 || (b >= 0 && !this.heroes.some((q) => q.team !== h.team && !q.dead && (this.map.bushAt(q.x, q.z) === b || hyp(q.x - h.x, q.z - h.z) < 1.8)));
     }
   }
   /** Hồi máu lặng lẽ (hút máu, tự hồi): chỉ cộng máu và ghi sổ */
@@ -276,7 +271,7 @@ export class Match {
     let ax = Number(aim && aim.x) || 0, az = Number(aim && aim.z) || 0, u = null; const l = hyp(ax, az), d = (q) => hyp(q.x - h.x, q.z - h.z);
     if (S.need) { u = this.heroes.filter((q) => q.team !== h.team && !q.dead && !q.air && !q.hid && d(q) < S.r + 0.5).sort((a, b) => d(a) - d(b))[0]; if (!u) return 'far'; }
     h.cd[3 + j] = spellCd(id, h.I); h.recall = 0; const x = h.x, z = h.z;
-    if (id === 0) { if (l < 0.05) { ax = Math.cos(h.a) * S.r; az = Math.sin(h.a) * S.r; } else if (l > S.r) { ax *= S.r / l; az *= S.r / l; } h.x += ax; h.z += az; h.push = null; h.a = Math.atan2(az, ax); stepMove(h, 0, 0, 0, DT, this.solids()); }
+    if (id === 0) { if (l < 0.05) { ax = Math.cos(h.a) * S.r; az = Math.sin(h.a) * S.r; } else if (l > S.r) { ax *= S.r / l; az *= S.r / l; } h.x += ax; h.z += az; h.push = null; h.a = Math.atan2(az, ax); this.walk(h, 0, 0, 0, DT, this.solids()); }
     if (id === 1) { const v = (76 + 21 * h.lv) * h.aid, q = this.mates(h.team).filter((q) => q !== h && d(q) < S.r).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; this.heal(h, v); if (q) this.heal(q, v, h); }
     if (id === 2) { h.slow = 0; h.haste = 4.5; h.hasteK = 0.45; }
     if (id === 3) this.shield(h, (100 + 27 * h.lv) * h.aid, 2.5);
@@ -296,17 +291,26 @@ export class Match {
       }
       this.emit('kill', { team: u.team, u: u.ix, by: foe ? foe.ix : -1, as: help.map((q) => q.ix), x: u.x, z: u.z });
     } else if (u.b) {
-      this.emit('tower', { team: u.team, x: u.x, i: u.tower });
-      if (u.tower >= 0) this.heroes.forEach((h) => { if (h.team !== u.team) { this.addXp(h, 110); this.pay(h, GOLD.tower, u); } });
+      this.emit('tower', { team: u.team, x: u.x, z: u.z, i: u.tower, by: src ? src.team : -1 }); const own = this.ffa && src ? src.team : -1; // 1v1v1: chỉ đội phá được mới có thưởng
+      if (u.tower < 0 && this.ffa) { this.heroes.forEach((h) => { if (h.team === own) { this.addXp(h, 220); this.pay(h, GOLD.tower * 2, u); } }); this.fall(u.team); return; }
+      if (u.tower >= 0) this.heroes.forEach((h) => { if (own < 0 ? h.team !== u.team : h.team === own) { this.addXp(h, 110); this.pay(h, GOLD.tower, u); } });
       else if (this.over < 0) { this.over = 1 - u.team; }
     } else if (u.mob) { // quái rừng: người hạ được đủ, đồng đội đứng gần được một phần
       const c = this.camps[u.camp]; c.at = this.t + CAMP_S; c.id = 0; const foe = src && src.D ? src : null; if (!foe) return; foe.cs++; foe.jg = (foe.jg || 0) + 1;
       for (const q of this.mates(foe.team)) if (q === foe || hyp(q.x - u.x, q.z - u.z) < 8) { const k = q === foe ? 1 : 0.4; this.pay(q, Math.round(GOLD[u.kind] * u.g * k), u); this.addXp(q, MIN[u.kind].xp * u.g * k); }
       this.emit('camp', { h: foe.ix, x: u.x, z: u.z, k2: u.kind === 'nam' ? 0 : 1 });
     } else {
-      const L = this.heroes.filter((h) => h.team !== u.team && !h.dead && hyp(h.x - u.x, h.z - u.z) < 10), sh = [1, 1, 0.68, 0.54][L.length] || 0.54; // đứng chung thì chia bớt kinh nghiệm
+      const L = this.heroes.filter((h) => h.team !== u.team && !h.dead && hyp(h.x - u.x, h.z - u.z) < 10), sh = [1, 1, 0.68, 0.54][this.ffa ? 1 : L.length] || 0.54; // đứng chung thì chia bớt kinh nghiệm
       for (const foe of L) { const last = src === foe; if (last) foe.cs++; this.pay(foe, Math.round(GOLD[u.kind] * (last ? 1 : 0.4)), u); /* tự tay hạ: đủ vàng; đứng gần: được một phần */ this.addXp(foe, MIN[u.kind].xp * sh * (last ? 1.4 : 1)); }
     }
+  }
+  /** 1v1v1: nhà chính sập thì đội đó bị loại; còn một đội thì đội đó thắng */
+  fall(team) {
+    if (this.gone.includes(team) || this.over >= 0) return; this.gone.push(team);
+    for (const b of this.builds) if (b.team === team) b.hp = 0; for (const m of this.minions) if (m.team === team) m.hp = 0;
+    for (const h of this.heroes) if (h.team === team) { Object.assign(h, { dead: 999, hp: 0, dash: null, push: null, air: 0, recall: 0, wind: null, spin: null, burn: null, mud: null, puff: null, wisp: null, stun: 0, slow: 0 }); this.home(h); }
+    this.shots = this.shots.filter((s) => s.team !== team); this.zones = this.zones.filter((z) => z.team !== team);
+    const left = this.fz.map((_, t) => t).filter((t) => !this.gone.includes(t)); this.emit('fall', { team, left: left.length }); if (left.length === 1) this.over = left[0];
   }
   pay(h, v, u) { if (h.I.p.rich) v = Math.round(v * RICH); h.gold += v; h.st.g += v; if (!h.bot) this.emit('gold', { h: h.ix, v, x: u.x, z: u.z }); }
   /** Nâng chiêu, mua / nâng, bán trang bị. Trả về lý do nếu không được */
@@ -339,7 +343,7 @@ export class Match {
     if (S.kind === 'spot') { if (l > S.range) { ax *= S.range / l; az *= S.range / l; } if (l > 0.1) h.a = Math.atan2(az, ax); }
     h.cd[i] = cdOf(h.hero, i, rk, h.I.cdr); if (h.I.p.again) { const v = fxOf(h, 'again'); for (const q of [0, 1, 2]) if (q !== i && h.cd[q] > 0) { this.note(h, 'sach', Math.min(v, h.cd[q])); h.cd[q] = Math.max(0, h.cd[q] - v); } } h.recall = 0; h.wind = null; h.hide = 0; h.reveal = 1.2;
     this.emit('cast', { h: h.ix, i, x: h.x, z: h.z, ax, az });
-    const A = this.atkOf(h), aid = (1 + h.I.sk) * h.aid, px = clamp(h.x + ax, -XM, XM), pz = clamp(h.z + az, -zMax(px), zMax(px)), P = dm + A * SKA[h.hero][i], near = (r) => this.mates(h.team).filter((u) => hyp(u.x - h.x, u.z - h.z) < r);
+    const A = this.atkOf(h), aid = (1 + h.I.sk) * h.aid, { x: px, z: pz } = this.map.clamp({ x: h.x + ax, z: h.z + az }), P = dm + A * SKA[h.hero][i], near = (r) => this.mates(h.team).filter((u) => hyp(u.x - h.x, u.z - h.z) < r);
     const zone = (k, t, o) => this.zones.push({ id: this.n++, k, team: h.team, x: px, z: pz, r: S.w, t, h, ...o }), shot = (k, sp, o) => this.shots.push({ id: this.n++, k, team: h.team, x: h.x + ax * 0.6, z: h.z + az * 0.6, vx: ax * sp, vz: az * sp, t: S.range / sp, w: S.w, src: h, ...o });
     const leap = () => { h.air = S.air; h.airT = S.air; h.airFrom = { x: h.x, z: h.z }; h.airTo = { x: px, z: pz }; };
     if (h.hero === 'heo') {
@@ -419,20 +423,24 @@ export class Match {
   }
   spawnWave() {
     const g = 1 + Math.min(4, this.t / 170 + Math.max(0, this.t - 330) / 90);
-    for (const team of [0, 1]) ['mel', 'mel', 'mel', 'ran', 'ran', ...(this.size > 1 ? ['ran'] : [])].forEach((kind, i) => { const M = MIN[kind], s = team ? 1 : -1, hp = Math.round(M.hp * g); this.minions.push({ id: this.n++, kind, team, x: s * (28 + i * 0.85), z: [-0.9, 0.9, 0, -0.7, 0.7, 0][i], lane: [-0.9, 0.9, 0, -0.7, 0.7, 0][i], a: team ? Math.PI : 0, r: M.r, hp, max: hp, atk: M.atk * (1 + (g - 1) * 0.8), cd: 0, armor: 0, slow: 0, stun: 0, tgt: 0, look: 0 }); });
+    const M = this.map, w = this.waveN++, on = this.fz.map((_, t) => t).filter((t) => !this.gone.includes(t)); if (this.ffa) this.mark = on.length > 2 && w > 1 ? (this.first + [0, 1, 2, 2, 1, 0][((w >> 1) - 1) % 6]) % 3 : -1; // 1v1v1: cứ 2 đợt lính lại có một nhà bị hai nhà kia cùng dồn lính vào, lượt đi rồi lượt về cho công bằng
+    for (let team = 0; team < M.n; team++) {
+      if (this.gone.includes(team)) continue; let to = (team + 1 + (w % (M.n - 1))) % M.n; if (this.ffa && this.mark >= 0 && this.mark !== team) to = this.mark; if (this.gone.includes(to)) to = 3 - team - to;
+      ['mel', 'mel', 'mel', 'ran', 'ran', ...(this.size > 1 ? ['ran'] : [])].forEach((kind, i) => { const D = MIN[kind], lane = [-0.9, 0.9, 0, -0.7, 0.7, 0][i], hp = Math.round(D.hp * g); this.minions.push({ id: this.n++, kind, team, to, ...M.pos(team, M.nexus - 2.5 + i * 0.85, lane), lane, a: M.rot(team), r: D.r, hp, max: hp, atk: D.atk * (1 + (g - 1) * 0.8), cd: 0, armor: 0, slow: 0, stun: 0, tgt: 0, look: 0 }); });
+    }
   }
   /** Quái rừng: đứng yên trong hang, ai đánh thì đuổi theo đánh lại; bị kéo ra xa hoặc mất dấu thì chạy về và hồi đầy máu */
   stepCamps(dt) {
     this.camps.forEach((c, ix) => {
       if (c.id || this.t < c.at) return; const M = MIN[c.kind], g = 1 + Math.min(1.6, this.t / 300), hp = Math.round(M.hp * g); c.id = this.n++;
-      this.minions.push({ id: c.id, mob: 1, camp: ix, g: 1 + (g - 1) * 0.6, kind: c.kind, team: 2, x: c.x, z: c.z, a: c.z > 0 ? -Math.PI / 2 : Math.PI / 2, r: M.r, hp, max: hp, atk: M.atk * g, cd: 0, armor: M.armor, slow: 0, stun: 0, tgt: 0 });
+      this.minions.push({ id: c.id, mob: 1, camp: ix, g: 1 + (g - 1) * 0.6, kind: c.kind, team: MOB, x: c.x, z: c.z, a: c.a, r: M.r, hp, max: hp, atk: M.atk * g, cd: 0, armor: M.armor, slow: 0, stun: 0, tgt: 0 });
     });
     for (const m of this.minions) {
       if (!m.mob || m.hp <= 0) continue; const M = MIN[m.kind], c = this.camps[m.camp]; for (const k of ['slow', 'chill', 'ice', 'cd']) if (m[k] > 0) m[k] -= dt; if (m.stun > 0) { m.stun -= dt; continue; }
       const u = m.tgt ? this.heroes.find((h) => h.id === m.tgt && !h.dead && !h.air && !h.hid) : null, gap = (p, q) => hyp(p.x - q.x, p.z - q.z); if (m.tgt && (!u || gap(u, c) > 7 || gap(m, c) > 5.5)) { m.tgt = 0; m.home = true; }
       const to = m.home ? c : u; if (!to) continue; const dx = to.x - m.x, dz = to.z - m.z, d = hyp(dx, dz) || 1;
-      if (m.home) { m.hp = Math.min(m.max, m.hp + m.max * 0.35 * dt); if (d < 0.3) { m.home = false; m.hp = m.max; m.a = c.z > 0 ? -Math.PI / 2 : Math.PI / 2; continue; } } else { m.a = Math.atan2(dz, dx); if (d - u.r <= M.range) { if (!(m.cd > 0)) { m.cd = 1.3; m.hitAt = this.t; this.hurt(u, m.atk, m); } continue; } }
-      m.a = Math.atan2(dz, dx); stepMove(m, dx / d, dz / d, M.speed * (m.home ? 1.6 : m.slow > 0 ? 1 - m.slowK : 1), dt, this.solids());
+      if (m.home) { m.hp = Math.min(m.max, m.hp + m.max * 0.35 * dt); if (d < 0.3) { m.home = false; m.hp = m.max; m.a = c.a; continue; } } else { m.a = Math.atan2(dz, dx); if (d - u.r <= M.range) { if (!(m.cd > 0)) { m.cd = 1.3; m.hitAt = this.t; this.hurt(u, m.atk, m); } continue; } }
+      m.a = Math.atan2(dz, dx); this.walk(m, dx / d, dz / d, M.speed * (m.home ? 1.6 : m.slow > 0 ? 1 - m.slowK : 1), dt, this.solids());
     }
   }
   /** Chiêu còn đang chạy trên người: khiên bùn, bụng phồng, đốm lửa */
@@ -449,8 +457,9 @@ export class Match {
     const dec = (k) => { if (h[k] > 0) h[k] = Math.max(0, h[k] - dt); };
     h.cd = h.cd.map((c) => Math.max(0, c - dt)); h.hitT += dt; dec('hitHero'); dec('swing'); dec('haste'); dec('hide'); dec('reveal'); dec('shell'); dec('rcd'); dec('weak'); dec('heatT'); dec('starT'); dec('rapid'); dec('crack'); dec('pep'); dec('chill'); dec('ice'); dec('boomT'); if (!(h.heatT > 0)) h.heat = 0; if (this.t > 8) { const v = GOLD.tick * dt * (h.I.p.rich ? RICH : 1); h.gold += v; h.st.g += v; } if (h.bot) this.spend(h);
     if (h.dead > 0) {
+      if (this.gone.includes(h.team)) return;
       h.dead -= dt;
-      if (h.dead <= 0) { h.dead = 0; h.hp = h.max; h.x = (h.team ? 1 : -1) * FOUNT; h.z = h.hz; h.by.clear(); h.air = 0; this.emit('spawn', { h: h.ix }); }
+      if (h.dead <= 0) { h.dead = 0; h.hp = h.max; this.home(h); h.by.clear(); h.air = 0; this.emit('spawn', { h: h.ix }); }
       return;
     }
     if (h.sh > 0) { h.shT -= dt; if (h.shT <= 0) h.sh = 0; }
@@ -459,15 +468,15 @@ export class Match {
     h.hp = Math.min(h.max, h.hp + dt * (2 + h.lv * 0.5) * (h.hitT > 6 ? 2.5 : 1));
     if (h.I.p.regen && h.hitT > 4) this.mend(h, h.max * fxOf(h, 'regen') * dt, h, 'tim');
     if (h.I.p.burn && !h.hid && !h.air && (h.auraT -= dt) <= 0) { h.auraT = 0.5; const v = (fxOf(h, 'burn') + (h.I.p.burn === 3 ? h.max * 0.006 : 0)) / 2; this.foes(h.team).forEach((u) => { if (!u.b && hyp(u.x - h.x, u.z - h.z) < AURA_R + u.r) this.hurt(u, v * (u.D ? 1 : 1.4), h, 'i', 'lua'); }); if (h.dead) return; }
-    if (hyp(h.x - (h.team ? 1 : -1) * FOUNT, h.z) < 3.4) h.hp = Math.min(h.max, h.hp + h.max * 0.16 * dt);
+    if (hyp(h.x - this.fz[h.team].x, h.z - this.fz[h.team].z) < 3.4) h.hp = Math.min(h.max, h.hp + h.max * 0.16 * dt);
     if (h.dead) return;
     if (h.spin && !h.air) { const P = h.spin; P.t -= dt; if (P.t <= P.next) { P.next -= 0.4; this.foes(h.team, 1).forEach((u) => { if (!u.b && hyp(u.x - h.x, u.z - h.z) < h.D.sk[1].w + u.r * 0.6) { this.hurt(u, P.dmg, h, 's'); this.emit('hit', { x: u.x, z: u.z, w: 1, fx: h.x, fz: h.z }); } }); if (h.dead) return; } if (h.spin && P.t <= 0) h.spin = null; }
     if (h.burn) { const b = h.burn; b.t -= dt; if (b.t <= b.next) { b.next -= 0.5; const v = h.sh; h.sh = 0; this.hurt(h, b.d, b.h, 't'); if (h.dead) return; h.sh = v; } if (b.t <= 0) h.burn = null; }
     const sol = this.solids(h.team);
-    if (h.air > 0) { h.air -= dt; const k = clamp(1 - h.air / h.airT, 0, 1); h.x = h.airFrom.x + (h.airTo.x - h.airFrom.x) * k; h.z = h.airFrom.z + (h.airTo.z - h.airFrom.z) * k; if (h.air <= 0) { h.air = 0; stepMove(h, 0, 0, 0, dt, sol); } return; }
-    if (h.push) { h.push.t -= dt; h.x += h.push.vx * dt; h.z += h.push.vz * dt; stepMove(h, 0, 0, 0, dt, sol); if (h.push.t <= 0) h.push = null; }
+    if (h.air > 0) { h.air -= dt; const k = clamp(1 - h.air / h.airT, 0, 1); h.x = h.airFrom.x + (h.airTo.x - h.airFrom.x) * k; h.z = h.airFrom.z + (h.airTo.z - h.airFrom.z) * k; if (h.air <= 0) { h.air = 0; this.walk(h, 0, 0, 0, dt, sol); } return; }
+    if (h.push) { h.push.t -= dt; h.x += h.push.vx * dt; h.z += h.push.vz * dt; this.walk(h, 0, 0, 0, dt, sol); if (h.push.t <= 0) h.push = null; }
     if (h.dash) {
-      const D = h.dash; D.t -= dt; h.x += D.vx * dt; h.z += D.vz * dt; stepMove(h, 0, 0, 0, dt, sol);
+      const D = h.dash; D.t -= dt; h.x += D.vx * dt; h.z += D.vz * dt; this.walk(h, 0, 0, 0, dt, sol);
       if (D.hit) for (const u of this.foes(h.team, 1)) {
         if (u.b || D.hit.has(u.id) || hyp(u.x - h.x, u.z - h.z) > u.r + 1) continue;
         D.hit.add(u.id); this.hurt(u, D.dmg, h, 's'); if (!D.ram) { this.emit('hit', { x: u.x, z: u.z, w: 1, fx: h.x, fz: h.z }); continue; } this.stun(u, u.D ? 0.75 : 0.5);
@@ -482,7 +491,7 @@ export class Match {
     const I = h.inp, moving = hyp(I.mx, I.mz) > 0.12;
     if (h.recall > 0) {
       if (moving || I.atk) h.recall = 0;
-      else { h.recall -= dt; if (h.recall <= 0) { h.recall = 0; h.x = (h.team ? 1 : -1) * FOUNT; h.z = h.hz; this.emit('spawn', { h: h.ix }); } return; }
+      else { h.recall -= dt; if (h.recall <= 0) { h.recall = 0; this.home(h); this.emit('spawn', { h: h.ix }); } return; }
     }
     if (h.wind) { h.wind.t -= dt; if (h.wind.t <= 0) { const u = this.byId(h.wind.id); h.wind = null; if (u) this.strike(h, u); } } // đã vung tay là ra đòn, không bị mất đòn
     let mx = I.mx, mz = I.mz;
@@ -496,7 +505,7 @@ export class Match {
       }
     }
     if (h.wind) { const k = windK(h.D); mx *= k; mz *= k; } if (h.I.p.hop && moving) this.note(h, 'giay', h.D.speed * h.I.sp * dt);
-    if (hyp(mx, mz) > 0.12) { if (!h.wind) h.a = Math.atan2(mz, mx); stepMove(h, mx, mz, this.speedOf(h), dt, sol); }
+    if (hyp(mx, mz) > 0.12) { if (!h.wind) h.a = Math.atan2(mz, mx); this.walk(h, mx, mz, this.speedOf(h), dt, sol); }
   }
   strike(h, u) {
     h.hits = (h.hits + 1) % 4; const big = h.I.p.four && !h.hits ? 1 + fxOf(h, 'four') : 0, dmg = (this.atkOf(h) + h.buff) * (big || 1), z = h.I.p.zap && !u.b && ++h.zapN >= 4; if (z) h.zapN = 0; h.buff = 0;
@@ -514,27 +523,27 @@ export class Match {
         m.look = 0.5;
         const foe = this.heroes.find((q) => q.team !== m.team && !q.dead && !q.air && !q.hid && q.hitHero > 0 && hyp(q.x - m.x, q.z - m.z) < 6), help = foe && this.mates(m.team).some((q) => hyp(q.x - m.x, q.z - m.z) < 7);
         let best = null, bd = 6.2;
-        if (help) best = foe; else for (const q of this.foes(m.team)) { if (q.mob) continue; const d = hyp(q.x - m.x, q.z - m.z) - q.r + (q.D ? 1.8 : 0); if (d < bd) { bd = d; best = q; } }
+        if (help) best = foe; else for (const q of this.foes(m.team)) { if (q.mob || (this.ffa && q.to === m.to && q.lane != null)) continue; const d = hyp(q.x - m.x, q.z - m.z) - q.r + (q.D ? 1.8 : 0); if (d < bd) { bd = d; best = q; } }
         u = best; m.tgt = u ? u.id : 0;
       }
-      let gx = m.team ? -1 : 1, gz = clamp((m.lane - m.z) * 0.6, -0.6, 0.6);
+      if (this.gone.includes(m.to)) m.to = 3 - m.team - m.to; const go = this.map.steer(m.team, m.to, m, m.lane); let gx = go.x, gz = go.z;
       if (u) {
         const dx = u.x - m.x, dz = u.z - m.z, d = hyp(dx, dz) || 1; m.a = Math.atan2(dz, dx);
         if (d - u.r <= M.range) { gx = 0; gz = 0; if (m.cd <= 0) { m.cd = 1.25; m.hitAt = this.t; if (m.kind === 'mel') this.hurt(u, m.atk * (u.b ? 1.6 : 1), m); else this.shots.push({ id: this.n++, k: 'dot', team: m.team, x: m.x, z: m.z, to: u.id, sp: 11, src: m, dmg: m.atk * (u.b ? 1.6 : 1) }); } } else { gx = dx / d; gz = dz / d; }
       } else m.a = Math.atan2(gz, gx);
       for (const q of L) { if (q === m || q.mob) continue; const dx = m.x - q.x, dz = m.z - q.z, d = hyp(dx, dz); if (d < 0.85) { const f = (0.85 - d) * 1.7; gx += d > 0.01 ? (dx / d) * f : 0.1; gz += d > 0.01 ? (dz / d) * f : (m.id % 2 ? f : -f); } }
-      for (const b of this.builds) { if (b.hp <= 0 || (u && u.id === b.id)) continue; const dx = m.x - b.x, dz = m.z - b.z, d = hyp(dx, dz); if (d < b.r + 1.1) gz += (dz >= 0 ? 1 : -1) * 1.3; }
-      const l = hyp(gx, gz); if (l > 0.05) stepMove(m, l > 1 ? gx / l : gx, l > 1 ? gz / l : gz, M.speed * (m.slow > 0 ? 1 - m.slowK : 1), dt, this.solids(m.team));
+      for (const b of this.builds) { if (b.hp <= 0 || (u && u.id === b.id)) continue; const dx = m.x - b.x, dz = m.z - b.z, d = hyp(dx, dz); if (d < b.r + 1.1) { const n = this.map.side(b.team), q = (dx * n.x + dz * n.z >= 0 ? 1 : -1) * 1.3; gx += n.x * q; gz += n.z * q; } }
+      const l = hyp(gx, gz); if (l > 0.05) this.walk(m, l > 1 ? gx / l : gx, l > 1 ? gz / l : gz, M.speed * (m.slow > 0 ? 1 - m.slowK : 1), dt, this.solids(m.team));
     }
   }
   stepTowers(dt) {
     for (const b of this.builds) {
       if (b.hp <= 0) continue; const W = twOf(b);
       b.cd -= dt;
-      const gap = (u) => hyp(u.x - b.x, u.z - b.z), inR = (u) => u && !u.air && !u.hid && gap(u) - u.r < W.range, s = b.team ? 1 : -1, near = (L) => L.sort((p, q) => gap(p) - gap(q))[0];
+      const gap = (u) => hyp(u.x - b.x, u.z - b.z), inR = (u) => u && !u.air && !u.hid && gap(u) - u.r < W.range, far = (u) => this.map.out(b.team, u), near = (L) => L.sort((p, q) => gap(p) - gap(q))[0];
       const H = this.heroes.filter((q) => q.team !== b.team && !q.dead && inR(q)); let u = b.tgt ? this.byId(b.tgt) : null; if (!inR(u)) u = null;
       // Tướng băng trụ = vừa đánh tướng nhà, hoặc đã vượt qua trụ, hoặc áp sát tướng nhà đang nép trụ → bắn tướng đó trước, bỏ qua lính. Đã nhắm tướng nào thì bắn tới khi họ ra khỏi tầm
-      if (!(u && u.D)) { const dive = near(H.filter((q) => q.hitHero > 0 || (q.x - b.x) * s > 0.8 || this.mates(b.team).some((m) => gap(m) < W.range && hyp(m.x - q.x, m.z - q.z) < 3.2))); if (dive) u = dive; }
+      if (!(u && u.D)) { const dive = near(H.filter((q) => q.hitHero > 0 || far(q) - far(b) > 0.8 || this.mates(b.team).some((m) => gap(m) < W.range && hyp(m.x - q.x, m.z - q.z) < 3.2))); if (dive) u = dive; }
       if (!u) u = near(this.minions.filter((m) => m.team !== b.team && !m.mob && m.hp > 0 && inR(m))) || near(H);
       if ((u ? u.id : 0) !== b.tgt) { b.tgt = u ? u.id : 0; b.heat = 0; }
       if (u && b.cd <= 0) { b.cd = W.cd; const A = W.atk * (0.7 + 0.3 * this.size), dmg = u.D ? A * (1 + 0.3 * b.heat) : A * 1.1; if (u.D) b.heat = Math.min(4, b.heat + 1); this.shots.push({ id: this.n++, k: 'orb', team: b.team, x: b.x, z: b.z, to: u.id, sp: 13, src: b, dmg }); }
@@ -543,7 +552,7 @@ export class Match {
   /** Bệ hồi máu tự vệ: phóng sét vào mọi tướng địch và lính địch trong vòng, mỗi nhịp một đau hơn, bỏ qua giáp */
   stepFount(dt) {
     this.fz.forEach((F, team) => {
-      F.cd -= dt; if (F.cd > 0) return; const x = (team ? 1 : -1) * FOUNT, inn = (u) => hyp(u.x - x, u.z) - u.r < FT.range, L = this.heroes.filter((h) => h.team !== team && !h.dead && !h.air && inn(h)), M = this.minions.filter((m) => m.team !== team && !m.mob && m.hp > 0 && inn(m)).slice(0, 2);
+      F.cd -= dt; if (F.cd > 0 || this.gone.includes(team)) return; const inn = (u) => hyp(u.x - F.x, u.z - F.z) - u.r < FT.range, L = this.heroes.filter((h) => h.team !== team && !h.dead && !h.air && inn(h)), M = this.minions.filter((m) => m.team !== team && !m.mob && m.hp > 0 && inn(m)).slice(0, 2);
       if (!L.length && !M.length) { F.on.clear(); return; } F.cd = FT.cd; for (const k of [...F.on.keys()]) if (!L.some((h) => h.ix === k)) F.on.delete(k);
       for (const u of [...L, ...M]) { const n = u.D ? F.on.get(u.ix) || 0 : 0; if (u.D) { F.on.set(u.ix, n + 1); u.hide = 0; u.reveal = 1.2; } this.emit('fount', { t: team, u: u.D ? u.ix : -1, x: u.x, z: u.z, n }); this.hurt(u, u.D ? (90 + u.max * 0.13) * (1 + 0.4 * n) : 400, null, 't'); }
     });
@@ -570,7 +579,7 @@ export class Match {
         this.emit('splash', { x: u.x, z: u.z, k2: { fish: 0, carrot: 1, wave: 2, snow: 5 }[s.k] }); if (!s.hit) return false; s.hit.add(u.id);
       }
       if (s.boom && s.t <= 0) return boom();
-      return s.t > 0 && Math.abs(s.z) < ZM + 3.6;
+      return s.t > 0 && this.map.outside(s) < 3.6;
     });
   }
   stepZones(dt) {
@@ -595,46 +604,48 @@ export class Match {
 
   // ---------- Bot ----------
   think(h, dt) {
-    const B = h.brain, I = h.inp, s = h.team ? -1 : 1, R = this.rnd; // s: hướng tiến
+    const B = h.brain, I = h.inp, M = this.map, R = this.rnd;
     if (h.hp < h.max * 0.3) B.mob = 0; B.t -= dt; if (B.t > 0) return; B.t = 0.13 + R() * 0.12;
     const dd = (u) => hyp(u.x - h.x, u.z - h.z), hpK = h.hp / h.max, K = (u) => u.hp / u.max, foes = this.heroes.filter((q) => q.team !== h.team && !q.dead && !q.air && !q.hid), foe = foes.sort((a, b) => dd(a) + K(a) * 3.5 - dd(b) - K(b) * 3.5)[0], d = foe ? dd(foe) : 99, foeK = foe ? K(foe) : 1;
     const pals = this.mates(h.team).filter((q) => dd(q) < 9), pow = (u) => K(u) * (u.lv + 3 + u.items.reduce((a, x) => a + x[1], 0) * 0.4);
-    const go = (x, z) => { const dx = x - h.x, dz = z - h.z, l = hyp(dx, dz); if (l < 0.35) { I.mx = I.mz = 0; } else { I.mx = dx / l; I.mz = dz / l; } }, off = (h.slot - (this.size - 1) / 2) * 1.8;
-    const mine = this.minions.filter((m) => m.team === h.team), theirs = this.minions.filter((m) => m.team === 1 - h.team), ok = (i) => h.rk[i] && h.cd[i] <= 0;
-    const home = -s * FOUNT, dest = this.builds.filter((b) => b.team !== h.team && b.hp > 0).sort((a, b) => a.x * s - b.x * s)[0];
+    const go = (x, z) => { const v = M.via(h, { x, z }), dx = v.x - h.x, dz = v.z - h.z, l = hyp(dx, dz); if (l < 0.35) { I.mx = I.mz = 0; } else { I.mx = dx / l; I.mz = dz / l; } }, off = (h.slot - (this.size - 1) / 2) * 1.8;
+    const ours = this.minions.filter((m) => m.team === h.team), theirs = this.minions.filter((m) => m.team !== h.team && !m.mob), ok = (i) => h.rk[i] && h.cd[i] <= 0;
+    if (!this.ffa) B.e = 1 - h.team; else if (B.e == null || this.gone.includes(B.e) || !ours.some((m) => m.to === B.e)) { const L = ours[0]; B.e = L ? L.to : B.e != null && !this.gone.includes(B.e) ? B.e : this.fz.findIndex((_, t) => t !== h.team && !this.gone.includes(t)); } // sân ba nhà: đi theo đợt lính nhà mình
+    const e = B.e, mine = this.ffa ? ours.filter((m) => m.to === e) : ours, fwd = (p) => M.fwd(h.team, e, p), bk = M.back(h.team, h), away = (k) => { I.mx = bk.x; I.mz = bk.z; if (k) { const n = M.side(h.team); I.mx += n.x * k; I.mz += n.z * k; } };
+    const home = M.pos(h.team, M.fount, h.hz), dest = this.builds.filter((b) => b.team === e && b.hp > 0).sort((a, b) => M.out(e, a) - M.out(e, b))[0];
     const under = this.builds.find((b) => b.team !== h.team && b.hp > 0 && dd(b) < twOf(b).range + 1.6);
-    const tank = under && mine.filter((m) => hyp(m.x - under.x, m.z - under.z) < twOf(under).range).length, H = h.hero, low = pals.some((q) => K(q) < 0.62);
-    I.atk = 0; if (hyp(h.x - s * FOUNT, h.z) < FT.range + 1.6) { I.mx = -s; I.mz = 0; return; } // không lao vào bệ của địch
+    const tank = under && ours.filter((m) => hyp(m.x - under.x, m.z - under.z) < twOf(under).range).length, H = h.hero, low = pals.some((q) => K(q) < 0.62);
+    I.atk = 0; if (this.fz.some((F, t) => t !== h.team && !this.gone.includes(t) && hyp(h.x - F.x, h.z - F.z) < FT.range + 1.6)) return away(); // không lao vào bệ của địch
     if (H === 'tho' && ok(1) && low) { this.cast(h, 1, {}); return; }
     if (H === 'tho' && ok(2) && d < 9 && low) { const q = pals.sort((a, b) => K(a) - K(b))[0]; this.cast(h, 2, { x: q.x - h.x, z: q.z - h.z }); return; }
     if (H === 'gau' && ok(1) && d < 6 && pals.some((q) => q.hitT < 0.8 && K(q) < 0.85)) { this.cast(h, 1, {}); return; }
     if (h.sp.length && R() < 0.4) { // phép bổ trợ: thoát chết trước, rồi mới tới hạ gục
       const S = (id) => { const j = h.sp.indexOf(id); return j >= 0 && h.cd[3 + j] <= 0 ? j : -1; }, use = (id, aim) => { const j = S(id); return j >= 0 && !this.spell(h, j, aim); }, hot = h.hitT < 1 && d < 8;
-      if (hot && hpK < 0.4 && (use(3) || use(1) || (d < 5 && use(5)) || (hpK < 0.24 && (use(0, { x: -s * 4.5, z: 0 }) || use(2))))) return;
+      if (hot && hpK < 0.4 && (use(3) || use(1) || (d < 5 && use(5)) || (hpK < 0.24 && (use(0, { x: bk.x * 4.5, z: bk.z * 4.5 }) || use(2))))) return;
       if (pals.some((q) => q !== h && K(q) < 0.3 && q.hitT < 1) && use(1)) return;
       if (foe && !under && ((d < 6 && foeK < 0.45 && use(4)) || (d < 4.5 && foeK < 0.6 && hpK > 0.4 && use(5)) || (foeK < 0.2 && hpK > 0.45 && d > h.D.range + 1.5 && d < h.D.range + 5 && (use(2) || use(0, { x: foe.x - h.x, z: foe.z - h.z }))))) return;
     }
     if (B.retreat ? hpK < 0.85 : hpK < 0.26) {
       B.retreat = true;
       if ((H === 'heo' || H === 'soc') && d < 5 && ok(1)) this.cast(h, 1, {});
-      if (H === 'meo' && d < 5 && ok(1)) this.cast(h, 1, { x: -s, z: 0 });
+      if (H === 'meo' && d < 5 && ok(1)) this.cast(h, 1, bk);
       if ((H === 'vit' || H === 'cut') && d < 6 && ok(1)) this.cast(h, 1, { x: (foe.x - h.x) * 0.5, z: (foe.z - h.z) * 0.5 });
       if (H === 'coc' && d < 3.4 && ok(1)) this.cast(h, 1, {});
-      if (H === 'soc' && d < 5 && ok(0) && !(h.hide > 0)) this.cast(h, 0, { x: -s, z: 0 });
+      if (H === 'soc' && d < 5 && ok(0) && !(h.hide > 0)) this.cast(h, 0, bk);
       if (H === 'cao' && d < 5.5 && ok(1)) this.cast(h, 1, {});
       if (H === 'gau' && d < 5 && ok(0)) this.cast(h, 0, { x: foe.x - h.x, z: foe.z - h.z });
       const safe = d > 13 && h.hitT > 3 && !theirs.some((m) => dd(m) < 8);
-      if (safe && Math.abs(h.x - home) > 9) { I.mx = I.mz = 0; if (!h.recall) h.recall = 4; return; }
-      return go(home, h.hz);
+      if (safe && hyp(h.x - home.x, h.z - home.z) > 9) { I.mx = I.mz = 0; if (!h.recall) h.recall = 4; return; }
+      return go(home.x, home.z);
     }
     B.retreat = false;
-    if (under && (!tank || under.tgt === h.id) && !(foeK < 0.18 && d < h.D.range + 1)) { I.mx = -s; I.mz = clamp(-h.z * 0.2, -0.4, 0.4); return; }
-    const lead = mine.length ? Math.max(...mine.map((m) => m.x * s)) * s : null;
-    const duel = foe && d < 9 && !(foe.x * s > 0 && this.builds.some((b) => b.team === foe.team && b.hp > 0 && hyp(b.x - foe.x, b.z - foe.z) < twOf(b).range && !tank)) && !(foe && hyp(foe.x - s * FOUNT, foe.z) < FT.range + 2);
+    if (under && (!tank || under.tgt === h.id) && !(foeK < 0.18 && d < h.D.range + 1)) { const n = M.side(h.team), l = h.x * n.x + h.z * n.z; return away(this.ffa ? 0 : clamp(-l * 0.2, -0.4, 0.4)); }
+    const lead = mine.length ? Math.max(...mine.map(fwd)) : null, spot = (u, l) => { const q = M.at(h.team, e, u, l); return go(q.x, q.z); };
+    const duel = foe && d < 9 && !(M.out(foe.team, foe) > 0 && this.builds.some((b) => b.team === foe.team && b.hp > 0 && hyp(b.x - foe.x, b.z - foe.z) < twOf(b).range && !tank)) && !(foe && hyp(foe.x - this.fz[foe.team].x, foe.z - this.fz[foe.team].z) < FT.range + 2);
     const sum = (L) => L.reduce((a, q) => a + pow(q), 0), fight = duel && (sum(pals) > sum(foes.filter((q) => hyp(q.x - foe.x, q.z - foe.z) < 8)) * 0.82 || foeK < 0.3);
     if (foe && d < 11 && R() < 0.5) {
       const miss = () => (R() - 0.5) * 1.6, vx = foe.inp.mx * foe.D.speed, vz = foe.inp.mz * foe.D.speed, aim = (t) => ({ x: foe.x + vx * t - h.x + miss(), z: foe.z + vz * t - h.z + miss() }), use = (i, t) => { this.cast(h, i, aim(t)); return true; }, held = foe.slow > 0 || foe.stun > 0, crowd = foes.filter((q) => hyp(q.x - foe.x, q.z - foe.z) < 3).length > 1;
-      const did = H === 'meo' ? (d < 8.5 && ok(0) && use(0, d / 17)) || (d < 7.5 && ok(2) && (held || foeK < 0.55 || crowd) && use(2, 0.3)) || (d < 3 && ok(1) && (this.cast(h, 1, { x: -s, z: R() - 0.5 }), true))
+      const did = H === 'meo' ? (d < 8.5 && ok(0) && use(0, d / 17)) || (d < 7.5 && ok(2) && (held || foeK < 0.55 || crowd) && use(2, 0.3)) || (d < 3 && ok(1) && (this.cast(h, 1, { x: bk.x, z: bk.z + R() - 0.5 }), true))
         : H === 'tho' ? d < 8 && ok(0) && use(0, d / 16)
         : H === 'cao' ? (d < 8.8 && ok(2) && (held || foeK < 0.5 || crowd) && use(2, 0.5)) || (d < 5.6 && ok(1) && (this.cast(h, 1, {}), true)) || (d < 8.2 && ok(0) && use(0, d / 15))
         : H === 'gau' ? (d < 6.8 && ok(0) && fight && use(0, 0.3)) || (d < 7 && ok(2) && fight && (held || crowd || foeK < 0.6) && use(2, d / 13))
@@ -652,29 +663,31 @@ export class Match {
     if ((H === 'cao' || H === 'tho' || H === 'cut') && ok(0) && R() < 0.12) { const L = theirs.filter((m) => dd(m) < 7.5); if (L.length >= 4) { this.cast(h, 0, { x: L[0].x - h.x, z: L[0].z - h.z }); return; } }
     const f = this.fruit.find((q) => this.t >= q.at && dd(q) < 8); if (f && hpK < 0.7 && d > 5) return go(f.x, f.z);
     const want = h.D.range * 0.85, far = h.D.range > 3;
-    if (fight) { I.atk = h.hide > 0 && d > h.D.range ? 0 : 1; if (d > want + foe.r) return go(foe.x, foe.z + (d > 4 ? off * 0.6 : 0)); if (far && d < 3.6) { I.atk = 0; return go(h.x - s * 3, h.z + (h.z > 0 ? -1 : 1)); } I.mx = I.mz = 0; return; }
-    if (far && d < 4.2) { I.mx = -s; I.mz = R() - 0.5; return; }
+    if (fight) { I.atk = h.hide > 0 && d > h.D.range ? 0 : 1; if (d > want + foe.r) return go(foe.x, foe.z + (d > 4 ? off * 0.6 : 0)); if (far && d < 3.6) { I.atk = 0; const n = M.side(h.team), q = h.x * n.x + h.z * n.z > 0 ? -1 : 1; return go(h.x + bk.x * 3 + n.x * q, h.z + bk.z * 3 + n.z * q); } I.mx = I.mz = 0; return; }
+    if (far && d < 4.2) return away(R() - 0.5);
     if (!theirs.some((q) => dd(q) < 8) || B.mob) { // rảnh tay thì vào rừng nhà mình kiếm thêm; mỗi lúc một bot mỗi đội
-      const L = this.minions.filter((q) => q.mob && q.x * s < 2 && dd(q) < 15).sort((a, b) => dd(a) - dd(b)), q = (B.mob && L.find((x) => x.id === B.mob)) || L[0], busy = this.heroes.some((p) => p !== h && p.bot && p.team === h.team && !p.dead && p.brain.mob);
+      const L = this.minions.filter((q) => q.mob && fwd(q) < 2 && dd(q) < 15).sort((a, b) => dd(a) - dd(b)), q = (B.mob && L.find((x) => x.id === B.mob)) || L[0], busy = this.heroes.some((p) => p !== h && p.bot && p.team === h.team && !p.dead && p.brain.mob);
       if (q && d > 8 && !busy && hpK > (B.mob ? 0.38 : 0.62) && h.lv > 1) {
-        B.mob = q.id; I.atk = 1; const e = { x: q.x - h.x, z: q.z - h.z }; if (dd(q) < 6.5 && R() < 0.3 && ok(0) && h.D.sk[0].kind !== 'self') this.cast(h, 0, e); else if (dd(q) < 2.8 && ok(1) && ['heo', 'nhim', 'coc', 'cao'].includes(H)) this.cast(h, 1, {});
+        B.mob = q.id; I.atk = 1; const v = { x: q.x - h.x, z: q.z - h.z }; if (dd(q) < 6.5 && R() < 0.3 && ok(0) && h.D.sk[0].kind !== 'self') this.cast(h, 0, v); else if (dd(q) < 2.8 && ok(1) && ['heo', 'nhim', 'coc', 'cao'].includes(H)) this.cast(h, 1, {});
         if (dd(q) > want + q.r) return go(q.x, q.z); I.mx = I.mz = 0; return;
       }
     } B.mob = 0;
-    const m = theirs.filter((q) => dd(q) < 11).sort((a, b) => a.hp - b.hp || a.x * s - b.x * s)[0];
-    if (m && mine.length) { const dm = dd(m); I.atk = 1; if (dm > want + m.r) return go(m.x - s * want * 0.8, m.z + (this.size > 1 ? off * 0.5 : h.team ? 0.5 : -0.5)); I.mx = I.mz = 0; return; }
-    if (dest && lead != null && (dest.x - lead) * s < twOf(dest).range && !theirs.length) { I.atk = 1; const q = want + dest.r; if (dd(dest) > q) return go(dest.x, dest.z + 0.6 + off); I.mx = I.mz = 0; return; }
-    if (lead != null) return go(lead - s * (far ? 3.2 : 1.8), this.size > 1 ? off : 0.9 * (h.id % 2 ? 1 : -1));
-    const own = this.builds.filter((b) => b.team === h.team && b.hp > 0).sort((a, b) => b.x * s - a.x * s)[0]; go(own.x + s * 1.5, off || 1.8);
+    const m = theirs.filter((q) => dd(q) < 11).sort((a, b) => a.hp - b.hp || fwd(a) - fwd(b))[0];
+    if (m && mine.length) { const dm = dd(m); I.atk = 1; if (dm > want + m.r) { const q = M.back(h.team, m), n = M.side(h.team), l = this.size > 1 ? off * 0.5 : h.team ? 0.5 : -0.5; return go(m.x + (q.x * want) * 0.8 + n.x * l, m.z + (q.z * want) * 0.8 + n.z * l); } I.mx = I.mz = 0; return; }
+    if (dest && lead != null && fwd(dest) - lead < twOf(dest).range && !theirs.some((m) => !this.ffa || dd(m) < 9)) { I.atk = 1; const q = want + dest.r; if (dd(dest) > q) return spot(M.out(e, dest), 0.6 + off); I.mx = I.mz = 0; return; }
+    if (lead != null) return spot(lead - (far ? 3.2 : 1.8), this.size > 1 ? off : 0.9 * (h.id % 2 ? 1 : -1));
+    const own = this.builds.filter((b) => b.team === h.team && b.hp > 0).sort((a, b) => fwd(b) - fwd(a))[0]; spot(fwd(own) + 1.5, off || 1.8);
   }
 
   // ---------- Bảng tổng kết ----------
   /** who: [{ seat, name, bot }] theo thứ tự tướng. Trả về bảng số liệu gọn để xem lại sau trận */
+  /** Hạng của đội: 1 là thắng; trận ba nhà thì ai bị loại sau xếp trên */
+  rankOf(t) { const i = this.gone.indexOf(t); return t === this.over ? 1 : !this.ffa || i < 0 ? 2 : this.map.n - i; }
   summary(who = []) {
-    const i = Math.round, T = this.heroes, team = (t, f) => T.filter((h) => h.team === t).reduce((a, h) => a + f(h), 0) || 1;
+    const i = Math.round, T = this.heroes, team = (t, f) => T.filter((h) => this.ffa || h.team === t).reduce((a, h) => a + f(h), 0) || 1;
     const pts = T.map((h) => { const s = h.st, t = h.team; return h.k * 2.5 + h.as * 1.6 - h.d * 1.3 + this.size * (7 * (s.dh / team(t, (q) => q.st.dh)) + 3.5 * (s.tk / team(t, (q) => q.st.tk)) + 3 * ((s.hl + s.sd) / team(t, (q) => q.st.hl + q.st.sd)) + 2.5 * (s.db / team(t, (q) => q.st.db))) + (t === this.over ? 3 : 0); });
     const mvp = pts.reduce((b, v, ix) => (T[ix].team === this.over && (b < 0 || v > pts[b]) ? ix : b), -1);
-    return { t: i(this.t), win: this.over, kills: this.kills.slice(), size: this.size, mvp, rows: T.map((h, ix) => { const s = h.st, it = {}; for (const k in s.it) it[k] = Math.round(s.it[k] * 10) / 10; return { ...(who[ix] || {}), hero: h.hero, team: h.team, lv: h.lv, k: h.k, d: h.d, as: h.as, cs: h.cs, g: i(s.g), dh: i(s.dh), db: i(s.db), dm: i(s.dm), tk: i(s.tk), hl: i(s.hl), sd: i(s.sd), best: s.best, src: [s.src.a, s.src.s, s.src.i, s.src.x].map(i), it, items: h.items, sp: h.sp, ru: h.ru, pt: Math.round(pts[ix] * 10) / 10 }; }) };
+    return { t: i(this.t), win: this.over, kills: this.kills.slice(), size: this.size, ffa: this.ffa, rank: T.map((h) => this.rankOf(h.team)), mvp, rows: T.map((h, ix) => { const s = h.st, it = {}; for (const k in s.it) it[k] = Math.round(s.it[k] * 10) / 10; return { ...(who[ix] || {}), hero: h.hero, team: h.team, lv: h.lv, k: h.k, d: h.d, as: h.as, cs: h.cs, g: i(s.g), dh: i(s.dh), db: i(s.db), dm: i(s.dm), tk: i(s.tk), hl: i(s.hl), sd: i(s.sd), best: s.best, src: [s.src.a, s.src.s, s.src.i, s.src.x].map(i), it, items: h.items, sp: h.sp, ru: h.ru, pt: Math.round(pts[ix] * 10) / 10 }; }) };
   }
 
   // ---------- Hình trận gửi đi (gọn) ----------
@@ -689,21 +702,25 @@ export class Match {
       s: this.shots.map((s) => [s.id, SHK[s.k], s.team, r(s.x), r(s.z), s.vx ? r(Math.atan2(s.vz, s.vx)) : 0]),
       z: this.zones.map((z) => [z.id, ZK[z.k], z.team, r(z.x), r(z.z), z.r, r(z.t)]),
       f: this.fruit.map((f) => (this.t >= f.at ? 1 : 0)), k: this.kills, c: this.camps.map((c) => (c.id ? 0 : Math.ceil(c.at - this.t))), ...(full ? { x: this.heroes.map((h) => [h.cs, i(h.st.dh), i(h.st.tk), i(h.st.hl + h.st.sd)]) } : {}),
-      e: this.fx.map(({ at, ...e }) => ({ ...e, ...(e.x != null ? { x: r(e.x), z: r(e.z) } : {}) })), over: this.over,
+      ...(this.gone.length ? { g: this.gone } : {}), ...(this.mark >= 0 ? { mk: this.mark } : {}), e: this.fx.map(({ at, ...e }) => ({ ...e, ...(e.x != null ? { x: r(e.x), z: r(e.z) } : {}) })), over: this.over,
     };
   }
 }
 
+/** Cỡ trận chọn được trong phòng */
+export const SIZES = [1, 2, 3, 'ffa'];
 export class MobaRoom extends BaseRoom {
   static GAME = 'moba';
   static MAX = 6;
   minPlayers() { return 1; } // thiếu người thì bot đánh thay
   start() { this.fill(); return super.start(); }
+  /** Chọn cỡ trận: 1, 2, 3 là số người mỗi đội; 'ffa' là 1v1v1. Đông người hơn chỗ thì tự nâng cỡ */
+  fit(n) { const v = this.meta.size; this.ffa = v === 'ffa' && n <= 3; this.teams = this.ffa ? 3 : 2; this.size = this.ffa ? 1 : Math.max([1, 2, 3].includes(v) ? v : v === 'ffa' ? 2 : 3, Math.ceil(n / 2)); }
+  full() { return this.size * this.teams; }
   /** Đủ người theo cỡ trận: thiếu thì thêm bot, thừa thì mời bot ra. Người thật đông hơn thì tự nâng cỡ trận */
   fill() {
     const S = this.seats; S.forEach((p, i) => { if (p && p.leftMidGame) S[i] = null; });
-    this.size = Math.max([1, 2, 3].includes(this.meta.size) ? this.meta.size : 3, Math.ceil(this.humans().length / 2));
-    const n = this.size * 2, st = this.state; for (let i = S.length - 1; i >= 0 && this.playerCount() > n; i--) if (S[i] && S[i].isBot) S[i] = null;
+    this.fit(this.humans().length); const n = this.full(), st = this.state; for (let i = S.length - 1; i >= 0 && this.playerCount() > n; i--) if (S[i] && S[i].isBot) S[i] = null;
     this.state = 'waiting'; while (this.playerCount() < n && !this.addBot()); this.state = st;
   }
   leave(id) { // đối thủ thoát lúc chọn tướng: ai còn lại đã sẵn sàng thì vào trận luôn, bot đánh thay
@@ -712,23 +729,24 @@ export class MobaRoom extends BaseRoom {
   inGame(s) { return !!(this.g && this.g.picks && this.g.picks[s]); }
   begin() {
     const pre = (this.lobP || []).map((x) => x && { ...x }), go = this.seats.every((p, i) => !p || p.isBot || !p.connected || (pre[i] && pre[i].pid === p.id && pre[i].ok)); this.lobP = null; // ai cũng sẵn sàng từ phòng chờ thì vào trận luôn
-    this.match = null; this.fill(); this.g = { picks: pre, phase: 'pick', size: this.size, until: Date.now() + PICK_S * 1000 }; this.deal();
+    this.match = null; this.fill(); this.g = { picks: pre, phase: 'pick', size: this.size, ffa: this.ffa, until: Date.now() + PICK_S * 1000 }; this.deal();
     if (go) return this.go();
     this.setTimer('pick', PICK_S * 1000, () => this.go());
     this.hooks.emitState(this);
   }
   /** Xếp đội và tướng: giữ lựa chọn cũ của người thật, chia đều hai đội, trong một đội không trùng tướng */
   deal() {
-    const g = this.g, last = this.meta.last && !Array.isArray(this.meta.last) ? this.meta.last : {}, old = g.picks, cnt = (t) => g.picks.filter((x) => x && x.team === t).length; g.size = this.size;
+    const g = this.g, last = this.meta.last && !Array.isArray(this.meta.last) ? this.meta.last : {}, old = g.picks, cnt = (t) => g.picks.filter((x) => x && x.team === t).length; g.size = this.size; g.ffa = this.ffa; const N = Array.from({ length: this.teams }, (_, t) => t), free = () => N.slice().sort((a, b) => cnt(a) - cnt(b))[0];
     g.picks = this.seats.map((p, i) => (p ? (old[i] && old[i].pid === p.id && old[i]) || { hero: '', team: -1, ok: !!p.isBot, pid: p.id } : null));
-    this.seats.forEach((p, i) => { const x = g.picks[i], L = p && !p.isBot && last[p.id]; if (x && L && x.team < 0) { x.hero = HEROES[L.hero] ? L.hero : ''; x.team = L.team ? 1 : 0; if (L.hero === x.hero && okKit(L)) { x.kh = L.hero; x.sp = L.sp.slice(); x.ru = L.ru.slice(); } } });
-    this.order().sort((a, b) => !!this.seats[a].isBot - !!this.seats[b].isBot).forEach((i) => { const x = g.picks[i]; if (x.team < 0) x.team = cnt(0) <= cnt(1) ? 0 : 1; });
-    for (const t of [0, 1]) while (cnt(t) > this.size) { const L = this.order().filter((i) => g.picks[i].team === t); g.picks[L.find((i) => this.seats[i].isBot) ?? L[L.length - 1]].team = 1 - t; }
+    this.seats.forEach((p, i) => { const x = g.picks[i], L = p && !p.isBot && last[p.id]; if (x && L && x.team < 0) { x.hero = HEROES[L.hero] ? L.hero : ''; x.team = N.includes(L.team) ? L.team : -1; if (L.hero === x.hero && okKit(L)) { x.kh = L.hero; x.sp = L.sp.slice(); x.ru = L.ru.slice(); } } });
+    for (const x of g.picks) if (x && x.team >= this.teams) x.team = -1;
+    this.order().sort((a, b) => !!this.seats[a].isBot - !!this.seats[b].isBot).forEach((i) => { const x = g.picks[i]; if (x.team < 0) x.team = free(); });
+    for (const t of N) while (cnt(t) > this.size) { const L = this.order().filter((i) => g.picks[i].team === t); g.picks[L.find((i) => this.seats[i].isBot) ?? L[L.length - 1]].team = free(); }
     this.unclash();
   }
   order() { return this.g.picks.map((x, i) => (x ? i : -1)).filter((i) => i >= 0); }
   unclash() {
-    const g = this.g; for (const t of [0, 1]) {
+    const g = this.g; for (let t = 0; t < this.teams; t++) {
       const used = new Set(), L = this.order().filter((i) => g.picks[i].team === t).sort((a, b) => !!this.seats[a].isBot - !!this.seats[b].isBot);
       for (const i of L) { const x = g.picks[i]; if (!x.hero || used.has(x.hero)) { const free = HKEYS.filter((k) => !used.has(k)); x.hero = this.seats[i].isBot ? free[Math.floor(Math.random() * free.length)] : free[0]; if (!this.seats[i].isBot) x.ok = false; } used.add(x.hero); }
     }
@@ -736,19 +754,25 @@ export class MobaRoom extends BaseRoom {
   }
   /** Phòng chờ: chưa vào trận vẫn chọn tướng, đội, phép, ngọc được. Trả về lựa chọn theo ghế */
   lobby(fn) {
-    const keep = this.g, n = Math.max([1, 2, 3].includes(this.meta.size) ? this.meta.size : 3, Math.ceil(this.playerCount() / 2)); this.size = n; this.g = { picks: this.lobP || [], phase: 'wait' };
+    const keep = this.g; this.fit(this.playerCount()); this.g = { picks: this.lobP || [], phase: 'wait' };
     try { this.deal(); const r = fn ? fn(this.g) : null; if (fn) this.unclash(); this.lobP = this.g.picks; return fn ? r : this.lobP; } finally { this.g = keep; }
+  }
+  crowd(n) { return `Phòng đang có ${this.humans().length} người, không xếp vừa trận ${n === 'ffa' ? '1 với 1 với 1' : `${n} với ${n}`}`; }
+  /** Đổi đội trong nhóm đang có. Trận ba nhà: sang nhà kế tiếp, đổi chỗ với bot ở đó */
+  swap(me, bot) {
+    const g = this.g, L = this.order(); for (let k = 1; k < this.teams; k++) { const t = (me.team + k) % this.teams, on = L.filter((i) => g.picks[i].team === t); if (on.length < this.size) { me.team = t; return null; } const o = on.find(bot); if (o != null) { g.picks[o].team = me.team; me.team = t; return null; } }
+    return this.ffa ? 'Hai nhà kia đều có người thật rồi' : 'Đội bên kia đủ người thật rồi, hết chỗ trống';
   }
   lobAct(seat, p) {
     const S = this.seats, host = S[seat]?.id === this.hostId; if (!S[seat]) return null;
-    if (p.a === 'size' && [1, 2, 3].includes(p.n)) {
-      if (!host) return 'Chỉ chủ phòng mới đổi cỡ trận được nha'; if (this.humans().length > p.n * 2) return `Phòng đang có ${this.humans().length} người, không xếp vừa trận ${p.n} với ${p.n}`;
-      for (let i = S.length - 1; i >= 0 && this.playerCount() > p.n * 2; i--) if (S[i] && S[i].isBot) S[i] = null; this.meta.size = p.n; this.hooks.emitState(this); return null;
+    if (p.a === 'size' && SIZES.includes(p.n)) {
+      const max = p.n === 'ffa' ? 3 : p.n * 2; if (!host) return 'Chỉ chủ phòng mới đổi cỡ trận được nha'; if (this.humans().length > max) return this.crowd(p.n);
+      for (let i = S.length - 1; i >= 0 && this.playerCount() > max; i--) if (S[i] && S[i].isBot) S[i] = null; this.meta.size = p.n; this.hooks.emitState(this); return null;
     }
     const e = this.lobby((g) => {
       const me = g.picks[seat], L = this.order(), bot = (i) => S[i] && S[i].isBot;
       if (p.a === 'hero' && HEROES[p.h]) { const o = L.find((i) => i !== seat && g.picks[i].team === me.team && g.picks[i].hero === p.h); if (o != null && !bot(o)) return `${S[o].name} chọn ${HEROES[p.h].name} rồi, bạn chọn tướng khác nha`; me.hero = p.h; me.ok = false; } else if (p.a === 'team') {
-        if (L.filter((i) => g.picks[i].team !== me.team).length >= this.size) { const o = L.find((i) => g.picks[i].team !== me.team && bot(i)); if (o == null) return 'Đội bên kia đủ người thật rồi, hết chỗ trống'; g.picks[o].team = me.team; } me.team = 1 - me.team;
+        const e = this.swap(me, bot); if (e) return e;
       } else if (p.a === 'kit') { if (!okKit(p)) return 'Chọn đủ 2 phép và 4 ngọc nha'; me.sp = p.sp.slice(); me.ru = p.ru.slice(); } else if (p.a === 'ready') me.ok = p.off ? false : true;
       return null;
     });
@@ -764,7 +788,7 @@ export class MobaRoom extends BaseRoom {
   go() {
     const g = this.g; if (!g || g.phase !== 'pick') return;
     this.clearTimer('pick'); g.order = this.order(); this.meta.last = {}; g.order.forEach((i) => { const p = this.seats[i]; if (p && !p.isBot) this.meta.last[p.id] = { hero: g.picks[i].hero, team: g.picks[i].team, sp: g.picks[i].sp, ru: g.picks[i].ru }; });
-    this.match = new Match(g.order.map((i) => g.picks[i]), g.order.map((i) => this.botSeat(this.seats[i]))); this.sur = new Set();
+    this.match = new Match(g.order.map((i) => g.picks[i]), g.order.map((i) => this.botSeat(this.seats[i])), Math.random, this.ffa); this.sur = new Set();
     g.phase = 'fight'; g.id = Date.now(); this.last = performance.now(); this.acc = 0; this.nf = 0;
     this.hooks.emitState(this);
     clearInterval(this.iv); this.iv = setInterval(() => this.loop(), 1000 / 30);
@@ -780,6 +804,7 @@ export class MobaRoom extends BaseRoom {
     const M = this.match, g = this.g; if (!M || g.phase !== 'fight') return;
     const now = performance.now(); this.acc = Math.min(0.2, this.acc + (now - this.last) / 1000); this.last = now;
     let n = 0; while (this.acc >= DT) { this.acc -= DT; g.order.forEach((i, ix) => { const b = this.botSeat(this.seats[i]), h = M.heroes[ix]; if (h.bot !== b) { h.bot = b; h.inp = { mx: 0, mz: 0, atk: 0 }; } }); M.step(); n++; }
+    if (this.ffa && M.over < 0 && M.gone.length && M.heroes.every((h) => h.bot || M.gone.includes(h.team))) M.over = M.heroes.filter((h) => !M.gone.includes(h.team)).sort((a, b) => b.lv - a.lv || b.k - a.k)[0].team; // người thật bị loại hết thì không bắt ngồi xem bot
     if (n) this.push();
     if (M.over >= 0) this.done();
   }
@@ -795,14 +820,14 @@ export class MobaRoom extends BaseRoom {
   done() {
     clearInterval(this.iv); this.iv = null; const M = this.match, w = M.over, g = this.g; g.phase = 'done'; g.win = w;
     g.sum = M.summary(g.order.map((i) => ({ seat: i, name: this.seats[i] ? this.seats[i].name : 'Người chơi', bot: this.botSeat(this.seats[i]) }))); const best = M.heroes[g.sum.mvp];
-    this.setTimer('end', 3600, () => this.finish(M.heroes.map((h, ix) => ({ seat: g.order[ix], parts: h.team === w ? 1 : -1, rank: h.team === w ? 1 : 2, badge: h === best && M.size > 1 ? '⭐' : h.team === w ? '🏆' : '', note: `${h.team ? 'Đội Đỏ' : 'Đội Xanh'} · ${h.D.name} cấp ${h.lv}, hạ ${h.k}, bị hạ ${h.d}, ${M.size > 1 ? `giúp ${h.as}, ` : ''}ăn ${h.cs} lính` })).filter((x) => this.seats[x.seat]).sort((a, b) => a.rank - b.rank)));
+    this.setTimer('end', 3600, () => this.finish(M.heroes.map((h, ix) => ({ seat: g.order[ix], parts: h.team === w ? M.map.n - 1 : -1, rank: M.rankOf(h.team), badge: h === best && M.size > 1 ? '⭐' : h.team === w ? '🏆' : '', note: `${TEAMS[h.team]} · ${h.D.name} cấp ${h.lv}, hạ ${h.k}, bị hạ ${h.d}, ${M.size > 1 ? `giúp ${h.as}, ` : ''}ăn ${h.cs} lính` })).filter((x) => this.seats[x.seat]).sort((a, b) => a.rank - b.rank)));
   }
   action(seat, p = {}) {
     if (this.state !== 'playing') return this.lobAct(seat, p);
     const g = this.g; if (!g || !g.picks) return null; const me = g.picks[seat], bot = (i) => this.seats[i] && this.seats[i].isBot;
     if (g.phase === 'pick') {
-      if (p.a === 'size' && [1, 2, 3].includes(p.n)) {
-        if (this.seats[seat]?.id !== this.hostId) return 'Chỉ chủ phòng mới đổi cỡ trận được nha'; if (this.humans().length > p.n * 2) return `Phòng đang có ${this.humans().length} người, không xếp vừa trận ${p.n} với ${p.n}`;
+      if (p.a === 'size' && SIZES.includes(p.n)) {
+        if (this.seats[seat]?.id !== this.hostId) return 'Chỉ chủ phòng mới đổi cỡ trận được nha'; if (this.humans().length > (p.n === 'ffa' ? 3 : p.n * 2)) return this.crowd(p.n);
         this.meta.size = p.n; this.fill(); this.deal(); this.hooks.emitState(this); return null;
       }
       if (!me) return null;
@@ -810,22 +835,22 @@ export class MobaRoom extends BaseRoom {
         const o = this.order().find((i) => i !== seat && g.picks[i].team === me.team && g.picks[i].hero === p.h); if (o != null && !bot(o)) return `${this.seats[o].name} chọn ${HEROES[p.h].name} rồi, bạn chọn tướng khác nha`;
         me.hero = p.h; me.ok = false; this.unclash(); this.hooks.emitState(this);
       } else if (p.a === 'team') { // đổi chỗ với một bot bên kia
-        const o = this.order().find((i) => g.picks[i].team !== me.team && bot(i)); if (o == null) return 'Đội bên kia toàn người thật, hết chỗ trống rồi';
-        g.picks[o].team = me.team; me.team = 1 - me.team; me.ok = false; this.unclash(); this.hooks.emitState(this);
+        const e = this.swap(me, bot); if (e) return e; me.ok = false; this.unclash(); this.hooks.emitState(this);
       } else if (p.a === 'kit') { if (!okKit(p)) return 'Chọn đủ 2 phép và 4 ngọc nha'; me.sp = p.sp.slice(); me.ru = p.ru.slice(); this.hooks.emitState(this);
       } else if (p.a === 'ready') { me.ok = true; this.tryGo(); }
       return null;
     }
     if (p.a === 'quit' && g.phase === 'fight' && me) { // đầu hàng: mọi người thật trong đội cùng đồng ý
       this.sur.add(seat); const wait = g.order.filter((i) => g.picks[i].team === me.team && !this.botSeat(this.seats[i]) && !this.sur.has(i)); if (wait.length) return `Đã xin đầu hàng, chờ ${wait.map((i) => this.seats[i].name).join(', ')} cũng bấm đầu hàng`;
+      if (this.ffa) { this.match.fall(me.team); this.push(); if (this.match.over >= 0) this.done(); return null; }
       this.match.over = 1 - me.team; this.push(); this.done();
     }
     return null;
   }
   viewFor(id) {
     const v = this.baseView(id), g = this.g;
-    if (this.state !== 'playing') { v.mb = { phase: 'wait', picks: this.lobby(), size: this.size, sum: (this.state === 'ended' && g && g.sum) || null }; return v; }
-    v.mb = g && g.picks ? { phase: g.phase, picks: g.picks, order: g.order || null, size: g.size, until: g.until, id: g.id || 0, win: g.win ?? -1 } : null;
+    if (this.state !== 'playing') { v.mb = { phase: 'wait', picks: this.lobby(), size: this.size, ffa: this.ffa, sum: (this.state === 'ended' && g && g.sum) || null }; return v; }
+    v.mb = g && g.picks ? { phase: g.phase, picks: g.picks, order: g.order || null, size: g.size, ffa: !!g.ffa, until: g.until, id: g.id || 0, win: g.win ?? -1 } : null;
     return v;
   }
 }

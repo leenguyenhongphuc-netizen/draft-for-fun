@@ -68,7 +68,10 @@ def m_nest():                                      # ổ trứng làm bẫy (V�
     for x,y,k,c in ((-.24,.08,.31,'#fff3d6'),(.27,.1,.29,'#ffe08a'),(0,-.24,.33,'#ffd34d')): sph(k,(x,y,.36),mat(c,.3),sc=(.85,.85,1.15),seg=14)
     for i in range(8): a=i*math.pi/4+.2; cone(.09,.0,.42,(math.cos(a)*.92,math.sin(a)*.92,.2),mat('#dfe6f0',.4),v=6,rot=(-math.sin(a)*.5,math.cos(a)*.5,0))
 STATIC = {'icew':m_icew,'nest':m_nest,'treeA':lambda:m_tree(('#2f8f5b','#3aa066','#279060','#4bb170')),'treeB':lambda:m_tree(('#4c9f45','#5fb350','#73c25b','#499a48'),2),'treeP':lambda:m_tree(('#f27fab','#ff9cc2','#e96c9d','#ffb2cf'),4),'pine':m_pine,'rock0':lambda:m_rock(0),'rock1':lambda:m_rock(1),'bush':m_bush,'mush':m_mush,'tuft':m_tuft,'reed':m_reed,
-  'lamp_b':lambda:m_lamp('b'),'lamp_r':lambda:m_lamp('r'),'bridge':m_bridge,'rubble':m_rubble,'fruit':m_fruit,'fount_b':lambda:m_fount('b'),'fount_r':lambda:m_fount('r'),'tower_b':lambda:tower('b'),'tower_r':lambda:tower('r'),'nexus_b':lambda:nexus('b'),'nexus_r':lambda:nexus('r')}
+  'lamp_b':lambda:m_lamp('b'),'lamp_r':lambda:m_lamp('r'),'bridge':m_bridge,'rubble':m_rubble,'fruit':m_fruit,'fount_b':lambda:m_fount('b'),'fount_r':lambda:m_fount('r'),'tower_b':lambda:tower('b'),'tower_r':lambda:tower('r'),'nexus_b':lambda:nexus('b'),'nexus_r':lambda:nexus('r'),
+  'lamp_y':lambda:m_lamp('y'),'fount_y':lambda:m_fount('y'),'tower_y':lambda:tower('y'),'nexus_y':lambda:nexus('y')}
+exec(open(os.path.join(HERE,'ffa.py')).read())
+YM = MODE[0]=='y'                                     # MB=y | yo: sân chữ Y của trận 1v1v1
 
 # ---------- Vị trí (toạ độ game: x dọc đường, z ngang) ----------
 def river(z): return .9*math.sin(z*.42)
@@ -114,59 +117,61 @@ def layout():
     L['bridge']=[[0,0,1,0]]; return L
 
 if what == 'map':
-    R = random.Random(11); L = layout(); sunlight()
+    R = random.Random(11); L = y_layout() if YM else layout(); sunlight()
     # đất: cỏ loang nhiều tông
     m = bpy.data.materials.new('grass'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=.95; b.inputs['Specular IOR Level'].default_value=.1
     tc=nt.nodes.new('ShaderNodeTexCoord'); n1=nt.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value=.22; n1.inputs['Detail'].default_value=6; n1.inputs['Roughness'].default_value=.68; cr=nt.nodes.new('ShaderNodeValToRGB'); e=cr.color_ramp; e.elements[0].position=.3; e.elements[0].color=lin('#2f8a4d'); e.elements[1].position=.72; e.elements[1].color=lin('#a5d95e'); q=e.elements.new(.5); q.color=lin('#5fb552')
     n2=nt.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=5; n2.inputs['Detail'].default_value=8; mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='OVERLAY'; mx.inputs[0].default_value=.55
     nt.links.new(tc.outputs['Object'],n1.inputs['Vector']); nt.links.new(tc.outputs['Object'],n2.inputs['Vector']); nt.links.new(n1.outputs[0],cr.inputs[0]); nt.links.new(cr.outputs[0],mx.inputs[6]); nt.links.new(n2.outputs[0],mx.inputs[7]); nt.links.new(mx.outputs[2],b.inputs['Base Color'])
     bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.55; bp.inputs['Distance'].default_value=.12; nt.links.new(n2.outputs[0],bp.inputs['Height']); nt.links.new(bp.outputs[0],b.inputs['Normal'])
-    cube((130,70,.5),(0,0,-.25),m,0)
-    # đường lát đá: đất nền + gạch đá xô lệch, mép đường cỏ mọc lấn vào
-    d0=mat('#c79a66',.95); d1=mat('#b58656',.95)
-    for i in range(190): x=-35+70*i/189; w=2.55+.35*math.sin(i*.9)+R.uniform(-.12,.12); cyl(w,.02,(x,.1*math.sin(i*.5),.012+i*3e-5),R.choice((d0,d1)),0,v=18)
-    row=0; y=-2.35; stones=[mat(c,.85) for c in ('#eadbc2','#dccab0','#cfbca6','#e3d2c4','#d6c6cf','#f1e4c9')]
-    while y<2.45:
-        h=R.uniform(.5,.66); x=-34.5
-        while x<34.5:
-            w=R.uniform(.6,1.25); edge=abs(y)>1.85
-            if R.random()<(.62 if edge else .95) and not abs(x)<2.4:
-                hh=R.uniform(.09,.15); cube((round(w-.09,1),round(h-.08,2),round(hh,2)),(x+w/2,y+h/2+R.uniform(-.03,.03),.05),R.choice(stones),.05,rot=(R.uniform(-.03,.03),R.uniform(-.03,.03),R.uniform(-.05,.05)))
-            x+=w
-        y+=h
-    # sông
-    W1=mat('#2fa6dd',.35); W2=mat('#58c9ee',.35); W0=mat('#d8c691',.95)
-    for i in range(150):
-        y=-31+62*i/149; x=river(-y)
-        cyl(2.05,.02,(x,y,.03+i*4e-5),W0,0,v=28); cyl(1.62,.02,(x,y,.045+i*4e-5),W1,0,v=28); cyl(1.0,.02,(x+.1,y,.06+i*4e-5),W2,0,v=24)
-    for i in range(130): y=R.uniform(-28,28); x=river(-y)+R.uniform(-1.2,1.2); cyl(R.uniform(.12,.34),.01,(x,y,.085+i*1e-4),mat('#c9f3ff',.4),0,v=14).scale=(1.6,.35,1)
-    for i in range(40): y=R.uniform(-26,26); x=river(-y)+R.choice((-1,1))*R.uniform(1.6,2.1); sph(R.uniform(.16,.34),(x,y,.08),mat(R.choice(('#a7a1bd','#8f89a8')),.85),sc=(1.1,.9,.7),seg=10)
-    for i in range(16): y=R.choice((-1,1))*R.uniform(3.4,20); x=river(-y)+R.uniform(-1,1); cyl(.32,.02,(x,y,.11+i*2e-4),mat('#3fa35c',.7),0,v=16)
-    # căn cứ lát đá đồng tâm
-    for s,t in ((-1,'b'),(1,'r')):
-        a,bb,c,d=TEAM[t]; st=[mat(q,.85) for q in ('#e9dfe6','#dcd0dc','#d2c6d6')]
-        for cx,rr in ((30.5,5.2),(36.4,4.3)):
-            cyl(rr,.1,(s*cx,0,.05+(.01 if cx<33 else 0)),mat('#a99db4',.9),.03,v=56)
-            k=0; r=rr-.12
-            while r>.7:
-                n=max(6,int(r*2*math.pi/1.15)); 
-                for i in range(n):
-                    an=2*math.pi*(i+.5*(k%2))/n; w=2*math.pi*(r-.33)/n-.07; cube((.6,round(w,2),.08),(s*cx+math.cos(an)*(r-.33),math.sin(an)*(r-.33),.12+(.01 if cx<33 else 0)),R.choice(st),.035,rot=(0,0,an))
-                r-=.67; k+=1
-            tor(rr-.1,.1,(s*cx,0,.17),mat(a,.45,emit=.25))
-        cyl(1.7,.1,(s*36.2,0,.17),mat(bb,.35,emit=.5),.04,v=40); tor(1.75,.12,(s*36.2,0,.2),mat('#ffd06a',.35))
-        for x in (10,21): cyl(1.95,.1,(s*x,0,.09),mat('#b7abc0',.85),.03,v=40); tor(1.85,.08,(s*x,0,.15),mat(a,.45,emit=.25))
-    for i in range(420):
-        x=R.uniform(-44,44); y=R.choice((-1,1))*R.uniform(2.7,9.5)
-        if abs(x-river(-y))<2.2 or abs(x)>25.3: continue
-        flower(x,y,R.choice(('#ff8fb6','#ffffff','#ffd84d','#b79bff')),R.uniform(.7,1.1))
-    for bx,bz in BUSH: cyl(1,.02,(bx,-bz,.02),mat('#3f7f3a',.95),0,v=40).scale=(2.5,1.6,1)
-    for cx,s,kd in CAMP:                              # nền ô rừng: lối mòn vào, đất nện, vành đá, hoa văn màu theo loại quái
-        for i in range(16): cyl(.95+.2*math.sin(i*1.7),.02,(cx+.35*math.sin(i*.6),-s*(3.0+i*.36),.02+i*3e-5),R.choice((d0,d1)),0,v=18)
-        a_,b_,c_=(('#6d5a86','#8f78b5','#c9b2f0') if kd=='nam' else ('#b98a45','#dcb45f','#ffe39a'))
-        cyl(1,.03,(cx,-s*9.0,.03),mat('#a9814f',.95),0,v=48).scale=(3.35,2.55,1); cyl(1,.03,(cx,-s*9.2,.045),mat(a_,.95),0,v=48).scale=(2.5,1.85,1); cyl(1,.03,(cx,-s*9.2,.06),mat(b_,.9),0,v=48).scale=(1.75,1.3,1)
-        for i in range(18): a=i*math.pi/9; cube((.42,.3,.12),(cx+math.cos(a)*2.55,-s*9.2+math.sin(a)*1.9,.08),R.choice(stones),.04,rot=(0,0,a+R.uniform(-.2,.2)))
-        for i in range(8): a=i*math.pi/4+.2; sph(.13,(cx+math.cos(a)*1.35,-s*9.2+math.sin(a)*1.0,.08),mat(c_,.4,emit=.5),sc=(1,1,.5),seg=12)
+    cube((150,130,.5),(0,0,-.25),m,0)
+    if YM: y_ground(R)
+    else:
+        # đường lát đá: đất nền + gạch đá xô lệch, mép đường cỏ mọc lấn vào
+        d0=mat('#c79a66',.95); d1=mat('#b58656',.95)
+        for i in range(190): x=-35+70*i/189; w=2.55+.35*math.sin(i*.9)+R.uniform(-.12,.12); cyl(w,.02,(x,.1*math.sin(i*.5),.012+i*3e-5),R.choice((d0,d1)),0,v=18)
+        row=0; y=-2.35; stones=[mat(c,.85) for c in ('#eadbc2','#dccab0','#cfbca6','#e3d2c4','#d6c6cf','#f1e4c9')]
+        while y<2.45:
+            h=R.uniform(.5,.66); x=-34.5
+            while x<34.5:
+                w=R.uniform(.6,1.25); edge=abs(y)>1.85
+                if R.random()<(.62 if edge else .95) and not abs(x)<2.4:
+                    hh=R.uniform(.09,.15); cube((round(w-.09,1),round(h-.08,2),round(hh,2)),(x+w/2,y+h/2+R.uniform(-.03,.03),.05),R.choice(stones),.05,rot=(R.uniform(-.03,.03),R.uniform(-.03,.03),R.uniform(-.05,.05)))
+                x+=w
+            y+=h
+        # sông
+        W1=mat('#2fa6dd',.35); W2=mat('#58c9ee',.35); W0=mat('#d8c691',.95)
+        for i in range(150):
+            y=-31+62*i/149; x=river(-y)
+            cyl(2.05,.02,(x,y,.03+i*4e-5),W0,0,v=28); cyl(1.62,.02,(x,y,.045+i*4e-5),W1,0,v=28); cyl(1.0,.02,(x+.1,y,.06+i*4e-5),W2,0,v=24)
+        for i in range(130): y=R.uniform(-28,28); x=river(-y)+R.uniform(-1.2,1.2); cyl(R.uniform(.12,.34),.01,(x,y,.085+i*1e-4),mat('#c9f3ff',.4),0,v=14).scale=(1.6,.35,1)
+        for i in range(40): y=R.uniform(-26,26); x=river(-y)+R.choice((-1,1))*R.uniform(1.6,2.1); sph(R.uniform(.16,.34),(x,y,.08),mat(R.choice(('#a7a1bd','#8f89a8')),.85),sc=(1.1,.9,.7),seg=10)
+        for i in range(16): y=R.choice((-1,1))*R.uniform(3.4,20); x=river(-y)+R.uniform(-1,1); cyl(.32,.02,(x,y,.11+i*2e-4),mat('#3fa35c',.7),0,v=16)
+        # căn cứ lát đá đồng tâm
+        for s,t in ((-1,'b'),(1,'r')):
+            a,bb,c,d=TEAM[t]; st=[mat(q,.85) for q in ('#e9dfe6','#dcd0dc','#d2c6d6')]
+            for cx,rr in ((30.5,5.2),(36.4,4.3)):
+                cyl(rr,.1,(s*cx,0,.05+(.01 if cx<33 else 0)),mat('#a99db4',.9),.03,v=56)
+                k=0; r=rr-.12
+                while r>.7:
+                    n=max(6,int(r*2*math.pi/1.15)); 
+                    for i in range(n):
+                        an=2*math.pi*(i+.5*(k%2))/n; w=2*math.pi*(r-.33)/n-.07; cube((.6,round(w,2),.08),(s*cx+math.cos(an)*(r-.33),math.sin(an)*(r-.33),.12+(.01 if cx<33 else 0)),R.choice(st),.035,rot=(0,0,an))
+                    r-=.67; k+=1
+                tor(rr-.1,.1,(s*cx,0,.17),mat(a,.45,emit=.25))
+            cyl(1.7,.1,(s*36.2,0,.17),mat(bb,.35,emit=.5),.04,v=40); tor(1.75,.12,(s*36.2,0,.2),mat('#ffd06a',.35))
+            for x in (10,21): cyl(1.95,.1,(s*x,0,.09),mat('#b7abc0',.85),.03,v=40); tor(1.85,.08,(s*x,0,.15),mat(a,.45,emit=.25))
+        for i in range(420):
+            x=R.uniform(-44,44); y=R.choice((-1,1))*R.uniform(2.7,9.5)
+            if abs(x-river(-y))<2.2 or abs(x)>25.3: continue
+            flower(x,y,R.choice(('#ff8fb6','#ffffff','#ffd84d','#b79bff')),R.uniform(.7,1.1))
+        for bx,bz in BUSH: cyl(1,.02,(bx,-bz,.02),mat('#3f7f3a',.95),0,v=40).scale=(2.5,1.6,1)
+        for cx,s,kd in CAMP:                              # nền ô rừng: lối mòn vào, đất nện, vành đá, hoa văn màu theo loại quái
+            for i in range(16): cyl(.95+.2*math.sin(i*1.7),.02,(cx+.35*math.sin(i*.6),-s*(3.0+i*.36),.02+i*3e-5),R.choice((d0,d1)),0,v=18)
+            a_,b_,c_=(('#6d5a86','#8f78b5','#c9b2f0') if kd=='nam' else ('#b98a45','#dcb45f','#ffe39a'))
+            cyl(1,.03,(cx,-s*9.0,.03),mat('#a9814f',.95),0,v=48).scale=(3.35,2.55,1); cyl(1,.03,(cx,-s*9.2,.045),mat(a_,.95),0,v=48).scale=(2.5,1.85,1); cyl(1,.03,(cx,-s*9.2,.06),mat(b_,.9),0,v=48).scale=(1.75,1.3,1)
+            for i in range(18): a=i*math.pi/9; cube((.42,.3,.12),(cx+math.cos(a)*2.55,-s*9.2+math.sin(a)*1.9,.08),R.choice(stones),.04,rot=(0,0,a+R.uniform(-.2,.2)))
+            for i in range(8): a=i*math.pi/4+.2; sph(.13,(cx+math.cos(a)*1.35,-s*9.2+math.sin(a)*1.0,.08),mat(c_,.4,emit=.5),sc=(1,1,.5),seg=12)
     # cây đá: chỉ đổ bóng, không hiện hình (trong game là 3D thật)
     for k,arr in L.items():
         if not arr or k in ('tuft',): continue
@@ -179,7 +184,7 @@ if what == 'map':
                 q.visible_camera=False
                 q.matrix_world=M@(Matrix.LocRotScale(o.location if n<len(arr)-1 else o.location,o.rotation_euler,o.scale))
     c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.clip_end=200; c.sensor_fit='HORIZONTAL'; o=bpy.data.objects.new('c',c); C.objects.link(o); S.camera=o; o.location=(0,0,60)
-    W,H,rx=(88,22,6144) if MODE=='strip' else (124,60,2048)
+    W,H,rx={'strip':(88,22,6144),'outer':(124,60,2048),'y':(62,72,3072),'yo':(120,112,1664)}[MODE]; o.location.x=-6 if YM else 0
     c.ortho_scale=W; S.render.resolution_x=rx; S.render.resolution_y=round(rx*H/W)
     S.render.image_settings.file_format='PNG'; S.render.image_settings.color_mode='RGB'; S.render.filepath=out; bpy.ops.render.render(write_still=True)
 else:
@@ -228,7 +233,7 @@ else:
     enc=lambda c: (np.clip(np.where(c<=.0031308,c*12.92,1.055*np.power(np.clip(c,1e-6,None),1/2.4)-.055),0,1)*255+.5).astype('u1')
     def tone(c):                                   # nén vùng quá sáng thay vì cắt cụt
         p=c.max(1,keepdims=True); k=np.where(p>.72,(1-(1-.72)**2/(p+1-2*.72))/np.maximum(p,1e-6),1); return c*k
-    blob_=bytearray(); head={'m':{},'layout':layout()}
+    blob_=bytearray(); head={'m':{},'layout':layout(),'layout3':y_layout()}
     def put(name,v,nr,t,extra):
         def add(a): 
             while len(blob_)%4: blob_.append(0)

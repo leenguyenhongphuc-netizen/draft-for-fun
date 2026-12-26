@@ -1,27 +1,32 @@
 // Phần vẽ 3D của Đấu Trường Pum: sân 3D ánh sáng nướng sẵn (scripts/moba3d/bake.py), máy quay chéo có chiều sâu,
 // nhân vật có bóng đổ, và một lớp hiệu ứng gộp chung vài lần vẽ cho nhẹ máy.
 import * as THREE from 'three';
+import { MAP2, mapOf } from '../game/moba-map.js';
 
-export const TEAM = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148']];
+export const TEAM = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#ffb21f', '#d98612']];
 const IMG = './img/moba/';
 // Máy quay nhìn chéo: đường đi luôn chạy từ góc dưới trái (nhà mình) lên góc trên phải (nhà địch), đội nào cũng vậy
 const YAW = (37 * Math.PI) / 180, PIT = (52 * Math.PI) / 180, FOV = 33;
-export const ZOOM = [13, 16, 19]; // số ô sân thấy được theo chiều cao màn hình: gần, vừa, xa
+export const ZOOM = [16, 20, 24]; // số ô sân thấy được theo chiều cao màn hình: gần, vừa, xa
 const SP = Math.sin(PIT), CP = Math.cos(PIT), CY = Math.cos(YAW), SY = Math.sin(YAW);
-/** Hướng trên màn hình (phải, xuống) -> hướng trên sân */
-export const toWorld = (dx, dy, v) => { const s = v ? -1 : 1; return { x: s * (dx * CY - dy * SY), z: s * (dx * SY + dy * CY) }; };
+/** Xoay một hướng trên sân đi góc a. Nhà đội nào cũng được xoay về góc dưới trái màn hình (góc a lấy từ khuôn sân) */
+const spin = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); return { x: x * c - z * s, z: x * s + z * c }; };
+/** Hướng trên màn hình (phải, xuống) -> hướng trên sân; a: góc xoay của đội mình */
+export const toWorld = (dx, dy, a) => spin(dx * CY - dy * SY, dx * SY + dy * CY, a);
+/** Ngược lại: điểm trên sân -> điểm trên bản đồ nhỏ, cùng chiều với màn hình */
+export const toMini = (x, z, a) => { const p = spin(x, z, -a); return { x: p.x * CY + p.z * SY, y: p.z * CY - p.x * SY }; };
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
 // ---------- Chất liệu ----------
-const FOG = 'varying float vF; vec3 fogy(vec3 c){ return mix(c, vec3(.34,.56,.74), clamp((vF-27.)/34.,0.,.55)); }';
-const time = { value: 0 };
-const staticMat = (wind) => new THREE.ShaderMaterial({ uniforms: { t: time }, vertexShader: `attribute vec3 vc; varying vec3 c; uniform float t; ${FOG}
+const FOG = 'varying float vF; uniform float fd; vec3 fogy(vec3 c){ return mix(c, vec3(.34,.56,.74), clamp((vF-fd)/34.,0.,.55)); }';
+const time = { value: 0 }, fogAt = { value: 27 }; // sương bắt đầu từ sau chỗ máy quay nhìn, nên lùi máy quay ra xa vẫn trong
+const staticMat = (wind) => new THREE.ShaderMaterial({ uniforms: { t: time, fd: fogAt }, vertexShader: `attribute vec3 vc; varying vec3 c; uniform float t; ${FOG}
   void main(){ c=vc; vec4 p=vec4(position,1.);
   #ifdef USE_INSTANCING
   p=instanceMatrix*p; ${wind ? 'float w=position.y*position.y*.011; p.x+=sin(t*1.3+instanceMatrix[3].x*.7+instanceMatrix[3].z)*w; p.z+=cos(t*1.1+instanceMatrix[3].x)*w*.7;' : ''}
   #endif
   vec4 v=modelViewMatrix*p; vF=-v.z; gl_Position=projectionMatrix*v; }`, fragmentShader: `varying vec3 c; ${FOG} void main(){ gl_FragColor=vec4(fogy(c),1.); }` });
-const groundMat = (tex) => new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, depthTest: false, depthWrite: false, vertexShader: `varying vec2 u; ${FOG} void main(){ u=uv; vec4 v=modelViewMatrix*vec4(position,1.); vF=-v.z; gl_Position=projectionMatrix*v; }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${FOG} void main(){ gl_FragColor=vec4(fogy(texture2D(map,u).rgb),1.); }` });
+const groundMat = (tex) => new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, fd: fogAt }, depthTest: false, depthWrite: false, vertexShader: `varying vec2 u; ${FOG} void main(){ u=uv; vec4 v=modelViewMatrix*vec4(position,1.); vF=-v.z; gl_Position=projectionMatrix*v; }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${FOG} void main(){ gl_FragColor=vec4(fogy(texture2D(map,u).rgb),1.); }` });
 // Nhân vật: sáng mềm một phía, viền sáng quanh người để nổi khỏi nền
 const unitMat = (hot, al = 1) => new THREE.ShaderMaterial({ transparent: al < 1, uniforms: { hot: { value: hot }, al: { value: al } }, vertexShader: 'attribute vec3 vc; attribute float ao; varying vec3 c; varying vec3 n; varying vec3 e; varying float o; void main(){ c=vc; o=ao; n=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); e=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
   fragmentShader: 'varying vec3 c; varying vec3 n; varying vec3 e; varying float o; uniform float hot; uniform float al; void main(){ vec3 N=normalize(n); float d=dot(N,vec3(.572,.759,.312))*.5+.5; vec3 L=mix(vec3(.5,.46,.72),vec3(1.12,1.06,.96),smoothstep(.22,.86,d)); L*=mix(.55,1.,o); float r=pow(1.-max(dot(N,e),0.),3.); vec3 q=c*L+vec3(1.,.96,.86)*r*.42*smoothstep(.3,.9,d+N.y*.3); gl_FragColor=vec4(mix(q,vec3(1.,.93,.88),hot),al); }' });
@@ -148,29 +153,36 @@ async function make() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: true });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor('#2f6f55'); renderer.domElement.className = 'mb-cv';
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 2, 4, 90), L = new THREE.TextureLoader();
-  let wait = 0, done = () => {}; const ready = new Promise((r) => { done = r; });
-  const ground = (n, w, d, x, o) => { wait++; const end = () => { if (!--wait) done(); }, t = L.load(IMG + n, end, undefined, end); t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), groundMat(t)); m.position.x = x; m.renderOrder = o; scene.add(m); };
-  ground('g_out.webp', 124, 60, 0, -11); for (let i = 0; i < 3; i++) ground(`g${i}.webp`, 88 / 3, 22, (i - 1) * (88 / 3), -10);
-  const flat = staticMat(false), wind = staticMat(true), sh = shadeMat(), mat = unitMat(0), hot = unitMat(0.36), dim = unitMat(0.12, 0.62);
-  const solo = (k, x, z, s = 1, shadow = false) => { const g = new THREE.Group(), m = new THREE.Mesh(sgeo(k), flat); g.add(m); if (shadow) { const q = new THREE.Mesh(m.geometry, sh); q.renderOrder = -4; q.frustumCulled = false; g.add(q); } g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g); return g; };
-  // Cây đá: chia khúc theo chiều dài sân, khúc nào ngoài màn hình thì khỏi vẽ
+    const flat = staticMat(false), wind = staticMat(true), sh = shadeMat(), mat = unitMat(0), hot = unitMat(0.36), dim = unitMat(0.12, 0.62);
+  const solo = (k, x, z, s = 1, shadow = false, to = scene) => { const g = new THREE.Group(), m = new THREE.Mesh(sgeo(k), flat); g.add(m); if (shadow) { const q = new THREE.Mesh(m.geometry, sh); q.renderOrder = -4; q.frustumCulled = false; g.add(q); } g.position.set(x, 0, z); g.scale.setScalar(s); to.add(g); return g; };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  for (const [k, arr] of Object.entries(BIN.h.layout)) {
-    if (!arr.length) continue; if (k === 'bridge') { solo(k, 0, 0).children[0].renderOrder = -6; continue; }
-    const by = new Map(); arr.forEach((q) => { const c = Math.floor((q[0] + 60) / 13) + (q[1] > 0 ? 100 : 0); if (!by.has(c)) by.set(c, []); by.get(c).push(q); });
-    for (const L2 of by.values()) { const m = new THREE.InstancedMesh(sgeo(k), /tree|pine|tuft|bush|reed/.test(k) ? wind : flat, L2.length); L2.forEach(([x, z, s, r], i) => m.setMatrixAt(i, M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(Y, r), new THREE.Vector3(s, s, s)))); m.computeBoundingSphere(); scene.add(m); }
-  }
-  const builds = [0, 1].flatMap((team) => [10, 21, 30.5].map((x, i) => { const X = (team ? 1 : -1) * x, t = team ? 'r' : 'b', m = solo((i < 2 ? 'tower_' : 'nexus_') + t, X, 0, i < 2 ? 1.12 : 1.1, true), r = solo('rubble', X, 0, i === 2 ? 1.6 : 1.1); r.visible = false; return { m, r, x: X }; }));
-  const fount = [0, 1].map((team) => solo(team ? 'fount_r' : 'fount_b', (team ? 1 : -1) * 36.2, 0, 1.15, true));
-  const fruit = [0, 1].map((q) => solo('fruit', q ? -0.3 : 0.3, q ? 6.6 : -6.6, 1.1, true));
+  /** Dựng một sân: nền, cây đá, công trình. Sân chữ Y chỉ tải khi có người chơi 1v1v1 */
+  const mkArena = (map, layout, ground) => {
+    const G = new THREE.Group(); let wait = 0, done = () => {}; const ready = new Promise((r) => { done = r; }); scene.add(G);
+    for (const [n, w, d, x, z, o] of ground) { wait++; const end = () => { if (!--wait) done(); }, t = L.load(IMG + n, end, undefined, end); t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), groundMat(t)); m.position.set(x, 0, z); m.renderOrder = o; G.add(m); }
+    // Cây đá: chia ô vuông, ô nào ngoài màn hình thì khỏi vẽ
+    for (const [k, arr] of Object.entries(layout)) {
+      if (!arr.length) continue; if (k === 'bridge') { solo(k, 0, 0, 1, false, G).children[0].renderOrder = -6; continue; }
+      const by = new Map(), wd = map === MAP2 ? 99 : 18, wx = map === MAP2 ? 13 : 18; arr.forEach((q) => { const c = Math.floor((q[0] + 60) / wx) + 100 * Math.floor((q[1] + 99) / wd); if (!by.has(c)) by.set(c, []); by.get(c).push(q); });
+      for (const L2 of by.values()) { const m = new THREE.InstancedMesh(sgeo(k), /tree|pine|tuft|bush|reed/.test(k) ? wind : flat, L2.length); L2.forEach(([x, z, s, r], i) => m.setMatrixAt(i, M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(Y, r), new THREE.Vector3(s, s, s)))); m.computeBoundingSphere(); G.add(m); }
+    }
+    const T = 'bry', builds = map.builds.map((b) => { const nx = b.tower < 0, m = solo((nx ? 'nexus_' : 'tower_') + T[b.team], b.x, b.z, nx ? 1.1 : 1.12, true, G), r = solo('rubble', b.x, b.z, nx ? 1.6 : 1.1, false, G); r.visible = false; return { ...b, nx, m, r }; });
+    const fount = Array.from({ length: map.n }, (_, t) => { const p = map.pos(t, map.fount, 0); return Object.assign(solo('fount_' + T[t], p.x, p.z, 1.15, true, G), { px: p.x, pz: p.z }); }), fruit = map.fruits.map((f) => solo('fruit', f.x, f.z, 1.1, true, G));
+    return { map, G, ready, builds, fount, fruit };
+  };
+  const arenas = {}, arena = (ffa) => (arenas[ffa ? 1 : 0] ||= ffa ? mkArena(mapOf(true), BIN.h.layout3, [['y_out.webp', 120, 112, -6, 0, -11], ...[0, 1, 2, 3].map((i) => [`y${i}.webp`, 31, 36, -6 + (i % 2 ? 15.5 : -15.5), i > 1 ? 18 : -18, -10])]) : mkArena(MAP2, BIN.h.layout, [['g_out.webp', 124, 60, 0, 0, -11], ...[0, 1, 2].map((i) => [`g${i}.webp`, 88 / 3, 22, (i - 1) * (88 / 3), 0, -10])]));
   const at = atlas(), low = new Batch(500, at, -5, false), fx = new Batch(1200, at, 40, true), top = new Batch(1000, at, 50, false); scene.add(low.mesh, fx.mesh, top.mesh);
   const X3 = new THREE.Vector3();
-  S = { renderer, scene, cam, low, fx, top, builds, fount, fruit, ready, lite: 0, pool: {}, dpr: 0, W: 0, H: 0, vw: 24, cx: 0, cz: 0, team: 0, zoom: 1,
-    size(W, H, dpr) { this.W = W; this.H = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); this.dpr = dpr; const z = ZOOM[this.zoom], vh = Math.min(z * 1.32, Math.max(z, (z * 1.78) / (W / H))); top.k = (z / 11.8) ** 0.7; this.vw = (vh * W) / H; this.dist = vh / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = W / H; cam.updateProjectionMatrix(); },
-    side(v) { this.team = v; for (const b of builds) b.m.rotation.y = (v ? Math.PI : 0) - YAW; }, // công trình luôn quay mặt về phía người chơi
+  S = { renderer, scene, cam, low, fx, top, lite: 0, rot: 0,
+    /** Đổi sân; trả về lời hứa khi nền đã tải xong */
+    arena(ffa) { const A = arena(ffa); for (const q of Object.values(arenas)) q.G.visible = q === A; Object.assign(this, { map: A.map, builds: A.builds, fount: A.fount, fruit: A.fruit }); return A.ready; },
+    pool: {}, dpr: 0, W: 0, H: 0, vw: 24, cx: 0, cz: 0, team: 0, zoom: 1,
+    size(W, H, dpr) { this.W = W; this.H = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); this.dpr = dpr; const z = ZOOM[this.zoom], vh = Math.min(z * 1.32, Math.max(z, (z * 1.78) / (W / H))); top.k = (z / 11.8) ** 0.7; this.vw = (vh * W) / H; this.dist = fogAt.value = vh / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = W / H; cam.updateProjectionMatrix(); },
+    side(v) { this.team = v; this.rot = this.map.rot(v); for (const b of this.builds) b.m.rotation.y = -this.rot - YAW; }, // công trình luôn quay mặt về phía người chơi
     look(x, z, y = 0.6) {
-      this.cx = x = Math.max(-34, Math.min(34, x)); this.cz = z = Math.max(-6.6, Math.min(6.6, z)); const s = this.team ? -1 : 1, F = [s * SY, -s * CY], D = this.dist;
-      V.r = [s * CY, 0, s * SY]; V.u = [F[0] * SP, CP, F[1] * SP]; V.f = [F[0] * CP, -SP, F[1] * CP];
+      if (this.map === MAP2) { x = Math.max(-34, Math.min(34, x)); z = Math.max(-6.6, Math.min(6.6, z)); } else { const r = Math.hypot(x, z); if (r > 28) { x *= 28 / r; z *= 28 / r; } }
+      this.cx = x; this.cz = z; const f = spin(SY, -CY, this.rot), r = spin(CY, SY, this.rot), D = this.dist;
+      V.r = [r.x, 0, r.z]; V.u = [f.x * SP, CP, f.z * SP]; V.f = [f.x * CP, -SP, f.z * CP];
       cam.position.set(x - V.f[0] * D, y - V.f[1] * D, z - V.f[2] * D); cam.up.set(0, 1, 0); cam.lookAt(x, y, z);
     },
     /** Điểm trên sân -> điểm ảnh trong khung trận */
@@ -196,7 +208,7 @@ async function make() {
     prop(k, L, lob) { const P = ((this.props ||= {})[k + (lob ? '~' : '')] ||= []); while (P.length < L.length) { const g = solo(k, 0, 0, 1, true); if (lob) this.lob.scene.add(g); P.push(g); } P.forEach((g, i) => { const q = L[i]; g.visible = !!q; if (q) { g.position.set(q[0], 0, q[1]); g.scale.set(q[2], q[2] * q[3], q[2]); g.rotation.y = q[4]; } }); },
     draw(t) { time.value = t; renderer.render(scene, cam); },
   };
-  renderer.compile(scene, cam); // dịch sẵn mọi chất liệu, khỏi khựng ở cú đánh đầu tiên
+  S.arena(false); renderer.compile(scene, cam); // dịch sẵn mọi chất liệu, khỏi khựng ở cú đánh đầu tiên
   return S;
 }
 function mkLobby(L, renderer) {

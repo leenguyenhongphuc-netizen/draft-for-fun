@@ -12,7 +12,7 @@ def ortho(cx, cy, size, res, d=60):
     o.rotation_euler = (math.pi/2-PIT, 0, 0); S.render.resolution_x, S.render.resolution_y = res
 def sun(rot, e, col, ang=.12):
     l = bpy.data.lights.new('s', 'SUN'); l.energy = e; l.color = lin(col)[:3]; l.angle = ang; o = bpy.data.objects.new('s', l); C.objects.link(o); o.rotation_euler = rot
-TEAM = {'b': ('#3f8cff', '#8fd0ff', '#dff1ff', '#2a5fd0'), 'r': ('#ff5a6e', '#ffa9b4', '#ffe6e6', '#cf3148')}
+TEAM = {'b': ('#3f8cff', '#8fd0ff', '#dff1ff', '#2a5fd0'), 'r': ('#ff5a6e', '#ffa9b4', '#ffe6e6', '#cf3148'), 'y': ('#ffb21f', '#ffdf8a', '#fff4d6', '#d98612')}
 def cone(r1, r2, h, loc, m, v=40, rot=(0,0,0)):
     P.primitive_cone_add(radius1=r1, radius2=r2, depth=h, location=loc, vertices=v, rotation=rot); o = bpy.context.object; o.data.materials.append(m); o.data.shade_smooth()
     b = o.modifiers.new('b','BEVEL'); b.width = .06; b.segments = 3; b.limit_method='ANGLE'; return o

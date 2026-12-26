@@ -1,5 +1,6 @@
 """Cắt nền sân đã dựng thành webp. Chỗ đen (dưới gốc cây, cầu, cỏ) được loang màu xung quanh vào để không lộ viền đen.
-   python fill.py strip.png outer.png public/img/moba/"""
+   python fill.py strip.png outer.png public/img/moba/        (sân thẳng: g0..g2, g_out)
+   python fill.py y.png yo.png public/img/moba/ y             (sân chữ Y: y0..y3, y_out)"""
 import sys, numpy as np
 from PIL import Image
 def fill(p):
@@ -15,7 +16,7 @@ def fill(p):
         if o is not None: u = np.asarray([np.asarray(Image.fromarray(o[..., i]).resize((w.shape[1], w.shape[0]), Image.BILINEAR)) for i in range(3)]).transpose(1,2,0); n = n*k + u*(1-k)
         o = n
     return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8))
-s, out, O = sys.argv[1:4]
-i = fill(s)
-for k in range(3): i.crop((k*2048, 0, k*2048+2048, i.height)).save(O+f'g{k}.webp', quality=80, method=6)
-fill(out).save(O+'g_out.webp', quality=78, method=6)
+s, out, O = sys.argv[1:4]; Y = len(sys.argv) > 4
+i = fill(s); n, m = (2, 2) if Y else (3, 1); w, h = i.width // n, i.height // m
+for k in range(n * m): x, y = k % n * w, k // n * h; i.crop((x, y, x + w, y + h)).save(O + f'{"y" if Y else "g"}{k}.webp', quality=80, method=6)
+fill(out).save(O + ('y_out.webp' if Y else 'g_out.webp'), quality=78, method=6)
