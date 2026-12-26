@@ -89,6 +89,15 @@ export function claimEventGift(store, now = Date.now()) {
   return { id: EVENT_GIFT.id, amount: EVENT_GIFT.amount };
 }
 
+// ---------- 🎟️ Mã nạp xu: gõ vào ô Mã phòng. Ở đây chỉ có dấu băm nên đọc mã nguồn không ra mã; mỗi máy dùng 1 lần ----------
+const TOPUPS = [{ h: '0b1a2b10887a064ac2fae0bd28e48cc2918efdedfc1fa94ff117f9d8b0dee8b9', amount: 20000000, until: Date.UTC(2027, 0, 3, 17) }];
+export async function redeem(store, code, now = Date.now()) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code.toUpperCase().replace(/\s/g, ''))), h = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''), t = TOPUPS.find((x) => x.h === h);
+  if (!t) return 'Mã này không đúng. Mã phòng có 4 ký tự, bạn xem lại nha';
+  if (now >= t.until) return 'Mã nạp này hết hạn rồi'; const k = 'topup:' + h.slice(0, 12);
+  if (store.get(k, false)) return 'Máy này đã dùng mã nạp này rồi'; store.set(k, true); return t.amount;
+}
+
 // ---------- 🏆 Cấp độ & thành tích (lưu trên máy) ----------
 export const statsOf = (store) => ({ xp: 0, games: 0, wins: 0, streak: 0, best: 0, by: {}, got: [], ...store.get('stats', {}) });
 /** Cấp n cần 40·n·(n−1) điểm: cấp 2 = 80, cấp 5 = 800, cấp 10 = 3600 */

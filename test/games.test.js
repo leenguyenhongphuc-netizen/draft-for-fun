@@ -1266,6 +1266,11 @@ test('bắn cá: tỉ lệ trả xu nằm trong khoảng đã cân (90–103%), 
   }
   const back = 1 + (w[0] - 1e12) / spent; assert.ok(back > .9 && back < 1.03, 'trả ' + back.toFixed(3));
 });
+test('bắn cá: súng xịn, đạn lớn hạ cá nhanh hơn, tiền trả trên mỗi xu vẫn ngang nhau', () => {
+  const run = (gun, bet, k, near) => { const { s, w } = bcSea(1e12); s.p[0].gun = gun; s.p[0].bet = bet; let n = 0, kills = 0; const kill = s.kill.bind(s); let tgt = 0; s.kill = (i, f, ...a) => { if (f[0] === tgt) kills++; kill(i, f, ...a); };
+    for (; n < 60000; n++) { s.fish.clear(); s.fish.set(tgt = 2 * n + 1, [tgt, k, 0]); if (near) s.fish.set(tgt + 1, [tgt + 1, 'com', 0]); s.p[0].tok = 5; s.p[0].en = 0; s.shoot(0, n + 1, 0); s.hit(0, n + 1, near ? [tgt, tgt + 1] : [tgt]); s.ev.length = 0; } return [n / kills, 1 + (w[0] - 1e12) / (n * BETS[bet])]; };
+  const a = run(0, 3, 'map'), b = run(6, 11, 'map'), c = run(6, 11, 'map', true); assert.ok(b[0] < a[0] * .55, `${a[0]} → ${b[0]}`); assert.ok(c[0] < a[0] * .75, `lẫn cá nhỏ ${c[0]}`); for (const x of [a, b, c]) assert.ok(x[1] > .8 && x[1] < .95, 'trả ' + x[1]);
+});
 test('bắn cá: hạ trùm chia theo công, trùm chạy thì hoàn một nửa', () => {
   const { s, w } = bcSea(); const go = (won) => { const f = s.add('Bmap', [0, 0, 0, 0, 0, 0, 0, 0], 40); s.boss = { id: f[0], hp: 1, max: 58, by: [100, 300, 0, 0] }; w[0] = w[1] = 1e6; s.endBoss(won, 0); };
   go(true); const a = w[0] - 1e6, b = w[1] - 1e6; assert.ok(a >= 100 && a <= 160); assert.ok(Math.abs(b - a * 3) <= 2); go(false); assert.deepEqual([w[0] - 1e6, w[1] - 1e6], [50, 150]);

@@ -45,7 +45,13 @@ export const SEAS = [
 ];
 export const SEA_S = 66, BOSS_S = 42, TIDE_S = 4, FULL = 70, ICE_S = 5, ICE_CD = 25, ICE_COST = 10;
 const BASE = 0.86, LASER = 0.1;                            // tỉ lệ trả xu của đạn thường, phần để dành cho Siêu Pháo
-export const luck = (gun) => BASE + gun * 0.002;
+export const luck = (gun) => BASE + gun * 0.008;
+/** Sức hạ gục: súng xịn và đạn lớn thì cá gục nhanh hơn hẳn */
+export const power = (gun, bet) => 1.3 + gun * 0.25 + bet * 0.12;
+/** Cá giá v lần, bắn bằng sức pw thì nhận mấy lần tiền đạn. Hạ nhanh gấp mấy thì tiền mỗi con giảm tương ứng, nên tính trên mỗi xu bắn ra vẫn công bằng cho mọi súng */
+export const worth = (v, pw) => 1 + (v - 1) / pw;
+const AIM = 0.7;                                           // con bị ngắm trúng hưởng 70% sức đạn, cá dính lưới chia phần còn lại
+const betAt = (n) => Math.max(0, BETS.findLastIndex((b) => b <= n));
 const rnd = (a, b) => a + Math.random() * (b - a), irnd = (a, b) => Math.floor(rnd(a, b + 1)), pick = (a) => a[Math.floor(Math.random() * a.length)];
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -115,7 +121,7 @@ export class Sea {
   // ---------- Bắn ----------
   shoot(i, n, ang, lock, tx, ty) {
     const p = this.p[i], bet = BETS[p.bet]; if (!p || p.tok < 1 || this.coins(i) < bet || this.ph === 'tide' || !Number.isFinite(ang)) return false;
-    p.tok--; p.net -= bet; p.spent += bet; this.pay(i, -bet); p.ang = ang; p.shotAt = this.now; p.bl.set(n, { bet, t: this.now, gun: p.gun }); if (p.en < FULL) { p.en++; p.es += bet; }
+    p.tok--; p.net -= bet; p.spent += bet; this.pay(i, -bet); p.ang = ang; p.shotAt = this.now; p.bl.set(n, { bet, t: this.now, gun: p.gun, pw: power(p.gun, p.bet) }); if (p.en < FULL) { p.en++; p.es += bet; }
     const [x, y] = spot(ang, tx, ty); this.emit('s', i, n, r2(x), r2(y), lock || 0); return true;
   }
   prize(k) { const F = FISH[k]; return F.bag ? pick(F.bag) : F.v; }
@@ -125,10 +131,10 @@ export class Sea {
     if (!L.length) { this.gain(i, b.bet, 0); this.emit('h', i, n, 0); return; }
     this.emit('h', i, n, L[0][0]);
     const boss = this.boss && L.find((f) => f[0] === this.boss.id);
-    if (boss) { const B = this.boss; B.hp--; B.by[i] += b.bet; if (B.hp <= 0) { this.fish.delete(B.id); this.endBoss(true, i); } return; }
-    for (const f of L) if (Math.random() < luck(b.gun) / ((FISH[f[1]].bag ? 25 : FISH[f[1]].v) * L.length)) this.kill(i, f, b.bet);
+    if (boss) { const B = this.boss; B.hp -= 0.7 + b.pw * 0.25; B.by[i] += b.bet; if (B.hp <= 0) { this.fish.delete(B.id); this.endBoss(true, i); } return; }
+    L.forEach((f, q) => { const part = L.length < 2 ? 1 : q ? (1 - AIM) / (L.length - 1) : AIM; if (Math.random() < (luck(b.gun) * part) / worth(FISH[f[1]].v, b.pw)) this.kill(i, f, b.bet, b.pw); });
   }
-  kill(i, f, bet) { const m = this.prize(f[1]), win = Math.round(bet * m); this.fish.delete(f[0]); this.gain(i, win); this.emit('k', f[0], i, win, m); }
+  kill(i, f, bet, pw = 1) { const m = Math.round(worth(this.prize(f[1]), pw) * 10) / 10, win = Math.floor(bet * m + Math.random()); this.fish.delete(f[0]); this.gain(i, win); this.emit('k', f[0], i, win, m); }
   endBoss(won, last) { // hạ trùm: ai bắn nhiều nhận nhiều; trùm chạy mất thì hoàn một nửa xu đã bắn vào nó
     this.after = this.now + (won ? 3.4 : 2); const B = this.boss, x = won ? pick([1, 1.1, 1.2, 1.3, 1.6]) : 0.5; this.boss = null; const w = B.by.map((s, i) => { const q = this.p[i] ? Math.round(s * x) : 0; if (q) this.gain(i, q); return q; });
     this.emit('b', won ? 1 : 0, B.id, last ?? -1, w);
@@ -136,13 +142,13 @@ export class Sea {
   /** ⚡ Siêu Pháo: đầy năng lượng thì bắn một luồng sáng xuyên cả biển */
   laser(i, ang, tx, ty, ids) {
     const p = this.p[i]; if (!p || p.en < FULL || this.ph === 'tide' || !Number.isFinite(ang)) return false;
-    const g = GUN, c = Math.cos(ang), s = Math.sin(ang), bet = Math.max(1, Math.round(p.es / FULL)), o = {}; p.en = 0; p.es = 0; p.ang = ang; p.shotAt = this.now;
+    const g = GUN, c = Math.cos(ang), s = Math.sin(ang), bet = Math.max(1, Math.round(p.es / FULL)), pw = power(p.gun, betAt(bet)), o = {}; p.en = 0; p.es = 0; p.ang = ang; p.shotAt = this.now;
     const own = Array.isArray(ids) && new Set(ids); // máy người bắn thấy luồng sáng quét qua con nào thì tính con đó
     const L = [...this.fish.values()].filter((f) => { if (this.T < f[2] - (own ? 0.5 : 0)) return false; if (own) return own.has(f[0]); where(f, this.T, o); const X = o.x - g.x, Y = o.y - g.y, a = X * c + Y * s; return a > 0 && Math.abs(-X * s + Y * c) < 1.1 + FISH[f[1]].b * 0.8 && Math.abs(o.x) < HW + 1 && Math.abs(o.y) < HH; });
     const [lx, ly] = spot(ang, tx, ty); this.emit('l', i, r2(lx), r2(ly)); const B = this.boss && L.some((f) => f[0] === this.boss.id) ? this.boss : null;
-    if (B) { B.hp -= 12; B.by[i] += bet * 5; if (B.hp <= 0) { this.fish.delete(B.id); this.endBoss(true, i); } }
+    if (B) { B.hp -= 12 * (0.7 + pw * 0.25); B.by[i] += bet * 5; if (B.hp <= 0) { this.fish.delete(B.id); this.endBoss(true, i); } }
     const S = L.filter((f) => !FISH[f[1]].boss).sort((a, b) => FISH[a[1]].v - FISH[b[1]].v); let left = FULL * LASER; // chia phần để dành cho các cá trúng, cá nhỏ dễ hạ hơn
-    S.forEach((f, q) => { const v = FISH[f[1]].v, pr = Math.min(0.96, left / (S.length - q) / v); left -= pr * v; if (Math.random() < pr) this.kill(i, f, bet); });
+    S.forEach((f, q) => { const v = worth(FISH[f[1]].v, pw), pr = Math.min(0.96, left / (S.length - q) / v); left -= pr * v; if (Math.random() < pr) this.kill(i, f, bet, pw); });
     if (left > 0.5) { const back = Math.round(left * bet * 0.6); if (back > 0) { this.gain(i, back); this.emit('c', i, back); } } // bắn vào chỗ vắng vẫn được an ủi
     return true;
   }

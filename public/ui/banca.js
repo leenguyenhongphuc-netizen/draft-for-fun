@@ -1,6 +1,6 @@
 // 🐠 Bắn Cá Đại Dương: phần điều khiển và hình ảnh trên máy người chơi.
 // Bắn là thấy đạn bay ngay, trúng con nào máy mình xét, chủ phòng quay kết quả và giữ sổ xu.
-import { BETS, HH, HW, BV, GUN, GUNS, TRAILS, HATS, GEAR, FISH, SEAS, FULL, ICE_COST, BOSS_S, TIDE_S, pose, touch, maxBet } from '../game/banca.js';
+import { BETS, HH, HW, BV, GUN, GUNS, TRAILS, HATS, GEAR, FISH, SEAS, FULL, ICE_COST, BOSS_S, TIDE_S, pose, touch, maxBet, power } from '../game/banca.js';
 import { stage, rgb } from './banca3d.js';
 
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -110,7 +110,7 @@ function kill(fid, seat, win, mul) {
   if (!mine && performance.now() - (U.lasBy?.[seat] || 0) < 900) U.nets.push({ k: 'flash', x: p.x, y: p.y, r: 2.4, t: 0, l: 0.35, c: SEATC[seat] });
   coinsTo(p, seat, clamp(Math.round(2 + F.v * 0.4), 2, 18)); for (let i = 0; i < Math.min(16, 5 + F.v / 2); i++) { const a = rnd(0, 6.28), v = rnd(1.5, 4.5); part('bub', p.x, p.y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v + 1, g: -2, s: rnd(0.15, 0.45), l: rnd(0.5, 1.1), c: BUB[0] }); }
   if (F.bag) for (let i = 0; i < 9; i++) part('lixi', p.x, p.y, { vx: rnd(-4, 4), vy: rnd(2, 7), g: 9, s: rnd(0.6, 0.95), l: 1.3, vr: rnd(-4, 4), c: W });
-  floatN(p, `+${short(win)}`, mine ? 'me' : '', F.v >= 15); if (mine) { sfx('bcCoin', 70); if (F.v >= 25) { big(`<small>${F.bag ? '🧧 Mở được ' + mul + ' lần tiền đạn' : F.name + ' × ' + mul}</small>+${fmt(win)}`, 'win'); sfx('win', 500); U.shake = 0.35; confetti(p); } }
+  floatN(p, `+${short(win)}`, mine ? 'me' : '', F.v >= 15); if (mine) { sfx('bcCoin', 70); if (F.v >= 25) { big(`<small>${F.bag ? '🧧 Mở được ' + String(mul).replace('.', ',') + ' lần tiền đạn' : F.name + ' × ' + String(mul).replace('.', ',')}</small>+${fmt(win)}`, 'win'); sfx('win', 500); U.shake = 0.35; confetti(p); } }
 }
 function bossEnd(won, id, last, w) {
   const f = U.fish.get(id), p = f?.p || { x: 0, y: 0 }, mine = U.seat >= 0 ? w[U.seat] : 0; U.fish.delete(id); U.gone.add(id);
@@ -245,7 +245,7 @@ function hud(s) {
 function shop(tab = U.tab || 'gun') {
   if (U.seat < 0) return tip('Vào ghế chơi rồi mới sắm đồ được nha'); U.tab = tab; U.panel?.remove(); C.sfx.pop(); if (U.auto) toggle('auto', false); const o = document.createElement('div'); o.className = 'bc-panel'; U.panel = o; const L = GEAR[tab], own = U.bag.own[tab], use = U.bag.use[tab], coins = C.socket.emit('myCoins');
   o.innerHTML = `<div class="bc-box"><header><div class="bc-tabs">${[['gun', 'Súng'], ['fx', 'Vệt đạn'], ['hat', 'Phụ kiện']].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div><span class="bc-c"><i class="bc-coin"></i><b>${fmt(coins)}</b></span><button class="bc-x" aria-label="Đóng">✕</button></header>
-    <div class="bc-list">${L.map((g, i) => { const has = own.includes(i), on = use === i, no = !has && coins < g.price; return `<div class="bc-it ${on ? 'on' : ''}"><div class="bc-pic">${tab === 'fx' ? `<span class="fx${i}">${FXIC[i]}</span>` : ''}</div><b>${g.name}</b>${tab === 'gun' ? `<small>${g.tip}</small><p>Đạn tới <u>${fmt(g.max)}</u> · ${String(g.rate).replace('.', ',')} viên/giây</p>` : ''}<button data-i="${i}" class="${on ? 'cur' : has ? 'use' : no ? 'no' : 'buy'}">${on ? 'Đang dùng' : has ? 'Dùng' : `<i class="bc-coin"></i>${fmt(g.price)}`}</button></div>`; }).join('')}</div></div>`;
+    <div class="bc-list">${L.map((g, i) => { const has = own.includes(i), on = use === i, no = !has && coins < g.price; return `<div class="bc-it ${on ? 'on' : ''}"><div class="bc-pic">${tab === 'fx' ? `<span class="fx${i}">${FXIC[i]}</span>` : ''}</div><b>${g.name}</b>${tab === 'gun' ? `<small>${g.tip}</small><p>Đạn tới <u>${fmt(g.max)}</u> · ${String(g.rate).replace('.', ',')} viên/giây<br>Sức hạ gục <u>${power(i, BETS.indexOf(g.max)).toFixed(1).replace('.', ',')}</u></p>` : ''}<button data-i="${i}" class="${on ? 'cur' : has ? 'use' : no ? 'no' : 'buy'}">${on ? 'Đang dùng' : has ? 'Dùng' : `<i class="bc-coin"></i>${fmt(g.price)}`}</button></div>`; }).join('')}</div></div>`;
   o.onclick = (e) => { if (e.target === o || e.target.closest('.bc-x')) { o.remove(); U.panel = null; C.sfx.pop(); return; } const t = e.target.closest('[data-t]'), b = e.target.closest('[data-i]'); if (t) shop(t.dataset.t); else if (b) buy(tab, +b.dataset.i); }; U.root.append(o);
   if (tab !== 'fx') { const P = o.querySelectorAll('.bc-pic'); L.forEach((g, i) => { const c = pic(tab, i); if (c) P[i].append(c); }); } const cur = o.querySelector('.bc-it.on'), li = o.querySelector('.bc-list'); if (cur) li.scrollTop = U.keepX ?? Math.max(0, cur.offsetTop - li.offsetTop - 60); U.keepX = null;
 }
