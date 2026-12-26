@@ -1,9 +1,9 @@
 // Phần vẽ 3D của Bắn Cá: biển có chiều sâu trôi nhẹ, cá 3D bơi bằng công thức trong card đồ hoạ, hiệu ứng gộp chung vài lần vẽ cho nhẹ máy.
 import * as THREE from 'three';
-import { FISH, GUNS, HATS, HH } from '../game/banca.js';
+import { FISH, GUNS, HATS, HW } from '../game/banca.js';
 import { fishGeo, gunGeo, deckGeo, pigGeo, hatGeo, MOVE } from './banca-models.js';
 
-const IMG = './img/banca/', FOV = 20, D = HH / Math.tan((FOV * Math.PI) / 360), time = { value: 0 };
+const IMG = './img/banca/', FOV = 20, TAN = Math.tan((FOV * Math.PI) / 360), time = { value: 0 };
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const FOG = [[0.12, 0.62, 0.86], [0.2, 0.17, 0.62], [0.1, 0.42, 0.62]];
 const fog = { value: new THREE.Vector3(...FOG[0]) }, glow = { value: 0 }, ice = { value: 0 };
@@ -76,26 +76,26 @@ const seaMat = () => new THREE.ShaderMaterial({ depthTest: false, depthWrite: fa
   vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,1.,1.); }',
   fragmentShader: `uniform sampler2D A,B,dA,dB; uniform float t,k,asp,dark,light,warm; uniform vec2 sway; varying vec2 u;
   vec3 sea(sampler2D m, sampler2D d, vec2 p){ float z=texture2D(d,p).r; vec2 q=p+sway*(1.-z)*(1.-z); z=texture2D(d,q).r; q=p+sway*(1.-z)*(1.-z); q+=vec2(sin(p.y*22.+t*.9),cos(p.x*19.+t*.8))*.0011; vec3 c=texture2D(m,q).rgb;
-    float fl=(1.-smoothstep(.15,.62,z))*smoothstep(.62,.2,p.y); vec2 w=vec2(q.x*2.14*9.,q.y*17./(0.4+q.y)); float ca=0.; vec2 i=w; for(int n=0;n<3;n++){ float T=t*.55*(1.-.31*float(n)); i=w+vec2(cos(T-i.x)+sin(T+i.y),sin(T-i.y)+cos(T+i.x)); ca+=1./length(vec2(w.x/(sin(i.x+T)*140.),w.y/(cos(i.y+T)*140.))+.0001)*.0; ca+=pow(abs(sin(i.x)*cos(i.y)),6.); }
+    float fl=(1.-smoothstep(.15,.62,z))*smoothstep(.36,.12,p.y); vec2 w=vec2(q.x*13.,q.y*22./(0.35+q.y)); float ca=0.; vec2 i=w; for(int n=0;n<3;n++){ float T=t*.55*(1.-.31*float(n)); i=w+vec2(cos(T-i.x)+sin(T+i.y),sin(T-i.y)+cos(T+i.x)); ca+=1./length(vec2(w.x/(sin(i.x+T)*140.),w.y/(cos(i.y+T)*140.))+.0001)*.0; ca+=pow(abs(sin(i.x)*cos(i.y)),6.); }
     c+=vec3(.75,1.,.95)*ca*.2*fl*light; return c; }
-  void main(){ float ia=2400./1120.; vec2 s=vec2(min(1.,asp/ia),min(1.,ia/asp)); vec2 p=(u-.5)*s*.955+.5; vec3 c=sea(A,dA,p);
+  void main(){ float ia=.5; vec2 s=vec2(min(1.,asp/ia),min(1.,ia/asp)); vec2 p=(u-.5)*s*.955+.5; vec3 c=sea(A,dA,p);
     if(k>0.){ float e=-.25+1.5*k+sin(u.y*9.+t*3.)*.035+sin(u.y*23.-t*5.)*.014; float q=(e-u.x)*asp; if(q>0.) c=sea(B,dB,p); float f=exp(-abs(q)*7.); float b=.5+.5*sin(u.y*60.+t*9.+q*20.); c=mix(c,vec3(.93,1.,1.),clamp(f*(.75+.45*b),0.,1.)); c=mix(c,vec3(.35,.8,.95),clamp(exp(-abs(q-.35)*3.),0.,1.)*.55*step(q,1.)); }
-    vec2 r=vec2((u.x-.36)*asp+(1.-u.y)*.42,u.y+.28); float a=r.x/r.y; float ray=(.5+.5*sin(a*13.+t*.22))*(.5+.5*sin(a*29.-t*.31+1.))*(.6+.4*sin(a*6.+t*.13)); ray*=smoothstep(.15,1.1,u.y); c+=mix(vec3(.85,1.,.96),vec3(1.,.84,.5),warm)*ray*.24*light;
+    vec2 r=vec2((u.x-.2)*asp+(1.-u.y)*.2,u.y+.35); float a=r.x/r.y; float ray=(.5+.5*sin(a*13.+t*.22))*(.5+.5*sin(a*29.-t*.31+1.))*(.6+.4*sin(a*6.+t*.13)); ray*=smoothstep(.3,1.05,u.y); c+=mix(vec3(.85,1.,.96),vec3(1.,.84,.5),warm)*ray*.24*light;
     c*=1.-dark*.42; vec2 v=u-.5; c*=1.-dot(v,v)*.34; gl_FragColor=vec4(c,1.); }` });
 
 let S = null, making = null;
 export const stage = () => (S ? Promise.resolve(S) : (making ||= make().catch((e) => { making = null; throw e; })));
 async function make() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.domElement.className = 'bc-cv'; renderer.setClearColor('#1a86c0');
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 2, 10, 140), L = new THREE.TextureLoader(); cam.position.set(0, 0, D);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 0.5, 20, 200), L = new THREE.TextureLoader(); 
   const T = {}, tex = (n) => (T[n] ||= new Promise((ok) => L.load(IMG + n, (t) => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; ok(t); }, undefined, () => ok(null)))), sea = (i) => Promise.all([tex(`sea${i}.webp`), tex(`deep${i}.webp`)]);
   const bm = seaMat(), bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bm); bg.frustumCulled = false; bg.renderOrder = -10; scene.add(bg);
   const at = atlas(), low = new Dots(260, at, 5), fx = new Dots(1500, at, 20), top = new Dots(700, at, 40); scene.add(low.mesh, fx.mesh, top.mesh);
   const school = {}, cap = { com: 36, he: 18, xanh: 18 }, get = (k) => (school[k] ||= (() => { const s = new School(k, cap[k] || (FISH[k].boss ? 1 : FISH[k].v > 24 ? 6 : 10)); scene.add(s.m); return s; })());
   const guard = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); guard.renderOrder = 29; guard.frustumCulled = false; guard.onBeforeRender = () => renderer.clearDepth(); scene.add(guard); // súng luôn nổi trước đàn cá
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), K = new THREE.Vector3(), mesh = (g, m) => { const x = new THREE.Mesh(g, m); x.renderOrder = 30; return x; };
-  S = { renderer, scene, cam, low, fx, top, bm, W: 0, H: 0, vw: HH * 2, sea: -1, shake: 0,
-    size(W, H, dpr) { this.W = W; this.H = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); this.hw = (HH * W) / H; bm.uniforms.asp.value = W / H; },
+  S = { renderer, scene, cam, low, fx, top, bm, W: 0, H: 0, sea: -1, shake: 0,
+    size(W, H, dpr) { this.W = W; this.H = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cam.aspect = W / H; cam.position.z = (HW * H) / W / TAN; cam.updateProjectionMatrix(); bm.uniforms.asp.value = W / H; },
     warm: (i) => sea(i),
     /** Hiện vùng biển i; k: sóng triều đã quét tới đâu (0..1) sang vùng j */
     async show(i) { if (this.sea === i) return; this.sea = i; const [a, d] = await sea(i); if (this.sea !== i || !a) return; bm.uniforms.A.value = a; bm.uniforms.dA.value = d; bm.uniforms.k.value = 0; this.look = [i, i, 0]; },

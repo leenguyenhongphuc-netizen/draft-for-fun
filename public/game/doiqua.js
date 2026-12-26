@@ -1,4 +1,4 @@
-// 🧧 ĐỔI QUÀ TẾT — mỗi người chụp món quà của mình treo lên cây mai hoặc cây đào (giữ kín), chủ phòng bắt đầu thì lần lượt mở hộp.
+// 🧧 ĐỔI QUÀ TẾT — mỗi người chụp món quà của mình treo lên cây mai hoặc cây đào (giữ kín), chủ phòng bắt đầu thì lần lượt mở bao lì xì.
 // - Ai mở được quà của ai đã được ghép NGẪU NHIÊN và KÍN ngay lúc bắt đầu, bảo đảm không ai nhận lại quà mình
 //   (nếu để hộp nào ra hộp đó thì người mở cuối có thể chỉ còn đúng quà của mình).
 // - Ảnh quà chỉ nằm ở máy chủ phòng, đến lúc mở hộp mới gửi cho cả phòng.
@@ -180,7 +180,7 @@ export class DoiQuaRoom extends BaseRoom {
         d.aim = p.box; this.hooks.emitState(this); return null;
       case 'open':
         if (d.phase !== 'pick' || !mine()) return null;
-        if (!this.free().includes(p.box)) return 'Hộp này mở rồi, chọn hộp khác nha';
+        if (!this.free().includes(p.box)) return 'Bao này mở rồi, chọn bao khác nha';
         this.open(p.box); return null;
       case 'help':                                           // chủ phòng chọn hộ người đang bận
         if (!host || d.phase !== 'pick' || this.cur().bot) return null;

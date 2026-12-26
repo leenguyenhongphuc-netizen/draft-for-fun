@@ -1262,7 +1262,7 @@ test('bắn cá: tỉ lệ trả xu nằm trong khoảng đã cân (90–103%), 
   for (let k = 0; k < 260000; k++) {
     if (s.fish.size < 12) { s.now += 1; s.spawn(); for (const f of s.fish.values()) f[2] = s.T - f[3] * .4; }
     const p = s.p[0]; p.tok = 5; s.shoot(0, k + 1, 0); const L = [...s.fish.keys()]; s.hit(0, k + 1, [L[Math.floor(Math.random() * L.length)]]); spent++;
-    if (p.en >= FULL) { const f = [...s.fish.values()][0]; fishAt(f, s.T, o); s.laser(0, Math.atan2(o.y + 7.7, o.x + 8)); } s.ev.length = 0;
+    if (p.en >= FULL) { const f = [...s.fish.values()][0]; fishAt(f, s.T, o); s.laser(0, Math.atan2(o.y + 12, o.x)); } s.ev.length = 0;
   }
   const back = 1 + (w[0] - 1e12) / spent; assert.ok(back > .9 && back < 1.03, 'trả ' + back.toFixed(3));
 });

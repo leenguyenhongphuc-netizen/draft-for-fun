@@ -4,10 +4,10 @@
 // - Xu tính bằng tổng lãi lỗ cộng dồn của từng người, gửi lặp lại, nên rớt mạng vài nhịp cũng không sai ví.
 import { BaseRoom } from './base.js';
 
-export const HW = 19.5, HH = 9, BV = 19;                    // nửa bề ngang, nửa bề cao vùng biển, tốc độ đạn
+export const HW = 9, HH = 16, BV = 24;                       // biển dọc: nửa bề ngang, nửa bề cao, tốc độ đạn
 export const BETS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
-export const POS = [[-8, -HH], [8, -HH], [8, HH], [-8, HH]];
-export const gunAt = (seat) => ({ x: POS[seat][0], y: POS[seat][1] * 0.86 });
+// Ai cũng thấy mình ngồi dưới đáy màn hình, người khác ở trên, trái, phải. Đường đạn tính từ chỗ dưới đáy, máy khác chỉ vẽ lại theo hướng của mình.
+export const GUN = { x: 0, y: -HH * 0.76 };
 // Súng: mức đạn cao nhất, số viên mỗi giây, bán kính lưới, số cá dính tối đa
 export const GUNS = [
   { id: 'nuoc', name: 'Súng Nước', price: 0, max: 10, rate: 3.6, net: 0.8, n: 1, tip: 'Súng tặng cho mọi nhà' },
@@ -54,11 +54,13 @@ export function where(f, T, o = {}) {
   const t = T - f[2]; o.u = t / f[3];
   if (FISH[f[1]].boss) {                                     // trùm: bơi vào, lượn qua lại, hết giờ thì đi
     const inn = Math.min(1, t / 4), out = Math.max(0, (t - f[3] + 4) / 4), e = inn * inn * (3 - 2 * inn);
-    o.x = (1 - e) * -28 + Math.sin(t * 0.36 - 0.7) * 9.5 * e + out * out * 34; o.y = Math.sin(t * 0.53) * 2.9 * e + 0.4; return o;
+    o.x = (1 - e) * -18 + Math.sin(t * 0.55 - 0.7) * 4.6 * e + out * out * 22; o.y = Math.sin(t * 0.27) * 6.4 * e + 1.5; return o;
   }
   const u = Math.max(0, Math.min(1, o.u)), v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
   o.x = a * f[4] + b * f[6] + c * f[8] + d * f[10] + f[12]; o.y = a * f[5] + b * f[7] + c * f[9] + d * f[11] + f[13] + Math.sin(T * 1.3 + f[0]) * 0.16; return o;
 }
+/** Độ dài thật của đường bơi */
+function lenOf(P) { const f = [0, 'com', 0, 1, ...P, 0, 0], a = {}, b = {}; let L = 0; where(f, 0, a); for (let i = 1; i <= 16; i++) { where(f, i / 16, b); L += Math.hypot(b.x - a.x, b.y - a.y); a.x = b.x; a.y = b.y; } return L; }
 const wa = {}, wb = {};
 /** Chỗ và hướng bơi */
 export function pose(f, T, o = {}) { where(f, T, wa); where(f, T + 0.12, wb); o.x = wa.x; o.y = wa.y; o.u = wa.u; o.dx = wb.x - wa.x; o.dy = wb.y - wa.y; return o; }
@@ -67,6 +69,8 @@ export function touch(p, k, x, y, pad = 0) {
   const F = FISH[k], up = k === 'ngua' || k === 'sua' || k === 'Bbt' || k === 'ruong', l = Math.hypot(p.dx, p.dy) || 1, c = up ? 1 : p.dx / l, s = up ? 0 : p.dy / l, X = x - p.x, Y = y - p.y;
   return ((X * c + Y * s) / (F.a + pad)) ** 2 + ((-X * s + Y * c) / (F.b + pad)) ** 2 < 1;
 }
+/** Điểm ngắm trên biển, để máy khác vẽ đạn bay tới đúng chỗ đó */
+const spot = (ang, x, y) => (Number.isFinite(x) && Number.isFinite(y) ? [Math.max(-HW, Math.min(HW, x)), Math.max(-HH, Math.min(HH, y))] : [GUN.x + Math.cos(ang) * 14, GUN.y + Math.sin(ang) * 14]);
 export const maxBet = (gun) => GUNS[gun].max;
 
 /** Vùng biển đang chơi: chỉ chạy ở máy chủ phòng */
@@ -79,15 +83,17 @@ export class Sea {
   // ---------- Đàn cá ----------
   add(k, path, dur, ox = 0, oy = 0, delay = 0) { const f = [++this.fid, k, r2(this.T + delay), r2(dur), ...path.map(r2), r2(ox), r2(oy)]; this.fish.set(f[0], f); this.emit('f', f); return f; }
   path(m) { // từ mép này sang mép kia, có khi trồi lên hay lặn xuống
-    const s = Math.random() < 0.5 ? 1 : -1, x = HW + 2 + m, y0 = rnd(-6.2, 6.2), y3 = rnd(-6.2, 6.2);
-    if (Math.random() < 0.16) { const q = Math.random() < 0.5 ? 1 : -1, x0 = rnd(-12, 12); return [x0, q * (HH + 1.5 + m), x0 + rnd(-6, 6), q * 2, rnd(-6, 6), rnd(-6, 6), s * x, y3]; }
-    return [-s * x, y0, -s * rnd(4, 8), rnd(-8, 8), s * rnd(4, 8), rnd(-8, 8), s * x, y3];
+    const s = Math.random() < 0.5 ? 1 : -1, x = HW + 2 + m, Y = () => rnd(-9, 12.5), r = Math.random(), y0 = Y();
+    if (r < 0.2) { const q = Math.random() < 0.6 ? 1 : -1, x0 = rnd(-6, 6); return [x0, q * (HH + 1.5 + m), rnd(-13, 13), q * 5, rnd(-13, 13), -q * 5, s * x, -q * rnd(2, 9)]; } // từ trên hoặc dưới lượn vào
+    if (r < 0.36) return [-s * x, y0, s * 15, y0 + rnd(-3, 3), s * 15, Y(), -s * x, Y()];                     // bơi vào rồi quay đầu
+    if (r < 0.66) { const a = rnd(5, 12), b = rnd(-9, -3), up = Math.random() < 0.5; return [-s * x, up ? b : a, s * 14, up ? b + 2 : a - 2, -s * 14, up ? a - 2 : b + 2, s * x, up ? a : b]; } // lượn chữ S qua cả biển
+    return [-s * x, y0, -s * rnd(1, 5), Y(), s * rnd(1, 5), Y(), s * x, Y()];
   }
   spawn() {
     const w = SEAS[this.sea].w, ks = Object.keys(w), big = [...this.fish.values()].filter((f) => FISH[f[1]].v >= 25).length;
     let r = Math.random() * ks.reduce((a, k) => a + w[k], 0), k = ks[0]; for (const q of ks) { r -= w[q]; if (r <= 0) { k = q; break; } }
     if (FISH[k].v >= 25 && big >= 4) k = 'com';
-    const F = FISH[k], n = irnd(...F.g), P = this.path(F.a), len = Math.hypot(P[6] - P[0], P[7] - P[1]) * 1.12, dur = len / (F.s * rnd(0.88, 1.12));
+    const F = FISH[k], n = irnd(...F.g), P = this.path(F.a), len = lenOf(P), dur = len / (F.s * rnd(0.88, 1.12));
     if (n >= 6 && Math.random() < 0.35) { const R = 0.5 + n * 0.13; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; this.add(k, P, dur, Math.cos(a) * R * 1.5, Math.sin(a) * R); } return; } // xếp vòng tròn
     for (let i = 0; i < n; i++) this.add(k, P, dur, 0, ((i % 3) - 1) * F.b * 2.1 * (n > 1 ? 1 : 0) + rnd(-0.2, 0.2), i * F.a * (n > 5 ? 0.62 : 1.3) / F.s);
   }
@@ -98,7 +104,7 @@ export class Sea {
     for (const [id, f] of this.fish) if (this.T > f[2] + f[3]) { this.fish.delete(id); if (this.boss && this.boss.id === id) this.endBoss(false); }
     const e = this.now - this.at;
     if (this.ph === 'swim') {
-      if (this.now > this.next && this.fish.size < 34 && this.ice <= 0) { this.spawn(); this.next = this.now + (this.fish.size < 14 ? 0.3 : rnd(0.8, 1.7)); }
+      if (this.now > this.next && this.fish.size < 34 && this.ice <= 0) { this.spawn(); this.next = this.now + (this.fish.size < 16 ? 0.3 : rnd(0.7, 1.4)); }
       if (e > SEA_S) { this.goto('boss'); const k = SEAS[this.sea].boss, n = Math.max(1, this.p.filter((p) => p && this.now - p.shotAt < 20).length), f = this.add(k, [0, 0, 0, 0, 0, 0, 0, 0], BOSS_S, 0, 0, 2.2); this.boss = { id: f[0], hp: 58 * n, max: 58 * n, by: [0, 0, 0, 0] }; }
     } else if (this.ph === 'boss') { if (this.now > this.next && this.fish.size < 12 && this.ice <= 0) { this.spawn(); this.next = this.now + rnd(1.2, 2.2); } if (!this.boss && this.now > this.after) this.goto('tide'); }
     else if (e > TIDE_S) { this.sea = (this.sea + 1) % SEAS.length; this.fish.clear(); this.next = this.now + 0.4; this.goto('swim'); }
@@ -107,10 +113,10 @@ export class Sea {
   }
   gain(i, n, win = n) { const p = this.p[i]; p.net += n; if (win > 0) p.won += win; this.pay(i, n); }
   // ---------- Bắn ----------
-  shoot(i, n, ang, lock) {
+  shoot(i, n, ang, lock, tx, ty) {
     const p = this.p[i], bet = BETS[p.bet]; if (!p || p.tok < 1 || this.coins(i) < bet || this.ph === 'tide' || !Number.isFinite(ang)) return false;
     p.tok--; p.net -= bet; p.spent += bet; this.pay(i, -bet); p.ang = ang; p.shotAt = this.now; p.bl.set(n, { bet, t: this.now, gun: p.gun }); if (p.en < FULL) { p.en++; p.es += bet; }
-    this.emit('s', i, n, r2(ang), lock || 0); return true;
+    const [x, y] = spot(ang, tx, ty); this.emit('s', i, n, r2(x), r2(y), lock || 0); return true;
   }
   prize(k) { const F = FISH[k]; return F.bag ? pick(F.bag) : F.v; }
   hit(i, n, ids) {
@@ -128,11 +134,12 @@ export class Sea {
     this.emit('b', won ? 1 : 0, B.id, last ?? -1, w);
   }
   /** ⚡ Siêu Pháo: đầy năng lượng thì bắn một luồng sáng xuyên cả biển */
-  laser(i, ang) {
+  laser(i, ang, tx, ty, ids) {
     const p = this.p[i]; if (!p || p.en < FULL || this.ph === 'tide' || !Number.isFinite(ang)) return false;
-    const g = gunAt(i), c = Math.cos(ang), s = Math.sin(ang), bet = Math.max(1, Math.round(p.es / FULL)), o = {}; p.en = 0; p.es = 0; p.ang = ang; p.shotAt = this.now;
-    const L = [...this.fish.values()].filter((f) => { if (this.T < f[2]) return false; where(f, this.T, o); const X = o.x - g.x, Y = o.y - g.y, a = X * c + Y * s; return a > 0 && Math.abs(-X * s + Y * c) < 1.1 + FISH[f[1]].b * 0.8 && Math.abs(o.x) < HW + 1 && Math.abs(o.y) < HH; });
-    this.emit('l', i, r2(ang)); const B = this.boss && L.some((f) => f[0] === this.boss.id) ? this.boss : null;
+    const g = GUN, c = Math.cos(ang), s = Math.sin(ang), bet = Math.max(1, Math.round(p.es / FULL)), o = {}; p.en = 0; p.es = 0; p.ang = ang; p.shotAt = this.now;
+    const own = Array.isArray(ids) && new Set(ids); // máy người bắn thấy luồng sáng quét qua con nào thì tính con đó
+    const L = [...this.fish.values()].filter((f) => { if (this.T < f[2] - (own ? 0.5 : 0)) return false; if (own) return own.has(f[0]); where(f, this.T, o); const X = o.x - g.x, Y = o.y - g.y, a = X * c + Y * s; return a > 0 && Math.abs(-X * s + Y * c) < 1.1 + FISH[f[1]].b * 0.8 && Math.abs(o.x) < HW + 1 && Math.abs(o.y) < HH; });
+    const [lx, ly] = spot(ang, tx, ty); this.emit('l', i, r2(lx), r2(ly)); const B = this.boss && L.some((f) => f[0] === this.boss.id) ? this.boss : null;
     if (B) { B.hp -= 12; B.by[i] += bet * 5; if (B.hp <= 0) { this.fish.delete(B.id); this.endBoss(true, i); } }
     const S = L.filter((f) => !FISH[f[1]].boss).sort((a, b) => FISH[a[1]].v - FISH[b[1]].v); let left = FULL * LASER; // chia phần để dành cho các cá trúng, cá nhỏ dễ hạ hơn
     S.forEach((f, q) => { const v = FISH[f[1]].v, pr = Math.min(0.96, left / (S.length - q) / v); left -= pr * v; if (Math.random() < pr) this.kill(i, f, bet); });
@@ -144,20 +151,20 @@ export class Sea {
     p.iceAt = this.now; p.net -= c; p.spent += c; this.pay(i, -c); this.ice = ICE_S; this.emit('i', i); return true;
   }
   bot(i, p) {
-    if (this.now < p.think || this.ph === 'tide') return; p.think = this.now + (1 / GUNS[p.gun].rate) * rnd(1.15, 2.3); const g = gunAt(i), o = {};
-    if (p.en >= FULL && Math.random() < 0.3) { const f = pick([...this.fish.values()]); if (f) { where(f, this.T, o); this.laser(i, Math.atan2(o.y - g.y, o.x - g.x)); } return; }
-    const see = (f) => { where(f, this.T, o); return this.T > f[2] && Math.abs(o.x) < 15 && Math.abs(o.y) < 7.4; };
+    if (this.now < p.think || this.ph === 'tide') return; p.think = this.now + (1 / GUNS[p.gun].rate) * rnd(1.15, 2.3); const g = GUN, o = {};
+    if (p.en >= FULL && Math.random() < 0.3) { const f = pick([...this.fish.values()]); if (f) { where(f, this.T, o); this.laser(i, Math.atan2(o.y - g.y, o.x - g.x), o.x, o.y); } return; }
+    const see = (f) => { where(f, this.T, o); return this.T > f[2] && Math.abs(o.x) < 8 && o.y > -9 && o.y < 13.5; };
     if (!this.fish.has(p.tg) || Math.random() < 0.12 || !see(this.fish.get(p.tg))) { const L = [...this.fish.values()].filter(see); if (!L.length) return; p.tg = (this.boss && Math.random() < 0.7 && L.some((f) => f[0] === this.boss.id) ? this.boss.id : pick(L)[0]); }
     const f = this.fish.get(p.tg); if (!f) return; let t = 0.4; for (let q = 0; q < 3; q++) { where(f, this.T + (this.ice > 0 ? 0 : t), o); t = Math.hypot(o.x - g.x, o.y - g.y) / BV; }
-    const n = ++p.bn; if (this.shoot(i, n, Math.atan2(o.y - g.y, o.x - g.x))) this.jobs.push({ t: this.now + t, fn: () => { if (this.p[i] === p) this.hit(i, n, [f[0]]); } });
+    const n = ++p.bn; if (this.shoot(i, n, Math.atan2(o.y - g.y, o.x - g.x), 0, o.x, o.y)) this.jobs.push({ t: this.now + t, fn: () => { if (this.p[i] === p) this.hit(i, n, [f[0]]); } });
   }
   /** Lệnh từ máy người chơi, gửi lặp tới khi được xác nhận */
   cmd(i, c) {
     const p = this.p[i]; if (!p || !(c[0] > p.seq)) return; p.seq = c[0];
     switch (c[1]) {
-      case 's': this.shoot(i, c[0], Number(c[2]), Number(c[3]) | 0); break;
+      case 's': this.shoot(i, c[0], Number(c[2]), Number(c[3]) | 0, c[5], c[6]); break;
       case 'h': if (Array.isArray(c[3])) this.hit(i, c[2], c[3].slice(0, 6)); break;
-      case 'l': this.laser(i, Number(c[2])); break;
+      case 'l': this.laser(i, Number(c[2]), c[3], c[4], Array.isArray(c[5]) ? c[5].slice(0, 60) : null); break;
       case 'i': this.freeze(i); break;
       case 'b': if (BETS[c[2]] && BETS[c[2]] <= maxBet(p.gun)) p.bet = c[2]; break;
       case 'g': { const ok = (k, v) => (Number.isInteger(v) && GEAR[k][v] ? v : 0); p.gun = ok('gun', c[2]); p.fx = ok('fx', c[3]); p.hat = ok('hat', c[4]); while (BETS[p.bet] > maxBet(p.gun)) p.bet--; break; }

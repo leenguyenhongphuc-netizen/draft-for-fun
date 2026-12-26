@@ -21,6 +21,28 @@ def lixi(loc, k=1, rot=0):
     R_ = mat('#e8202f',.5,coat=.4); G_ = mat('#ffd34d',.3,metal=.5); n0 = set(bpy.data.objects)
     cube((.62,.07,.96),(0,0,0),R_,.04); cube((.63,.075,.2),(0,-.003,.38),mat('#c9101f',.5),.03); cyl(.17,.03,(0,-.05,-.02),G_,.01,rot=(math.pi/2,0,0),v=24); cyl(.02,.5,(0,0,.7),G_,0,v=8)
     return pack(n0, loc, k, (0,rot,0))
+LX = [('#e3202f','#b9121f','#ffd34d','mai'),('#ff5c8d','#e2336c','#fff0c4','dao'),('#ffc22e','#f09a12','#e3202f','dao'),('#c2185b','#94104a','#ffd34d','mai'),('#ff5a36','#dd3718','#ffe08a','mai'),('#d4142a','#9d0c1c','#ffb6d3','dao')]
+def bao(i, body=True, lid=True, loc=(0,0,0), k=1, rot=(0,0,0)):   # bao lì xì tròn trĩnh có mặt cười, treo bằng dây vàng
+    a, b, g, hoa = LX[i]; A = mat(a,.45,coat=.45); B = mat(b,.45,coat=.4); G_ = mat('#ffcf4d',.25,metal=.6); D = mat('#4a1522',.15,coat=1); n0 = set(bpy.data.objects)
+    def hoa_(x,z,r,y): 
+        c = '#ffd21f' if hoa=='mai' else '#ff9cc4'
+        for q in range(5): t=2*math.pi*q/5+.3; sph(r*.5,(x+math.cos(t)*r*.56,y,z+math.sin(t)*r*.56),mat(c,.5),sc=(1,.42,1),seg=16)
+        sph(r*.27,(x,y-r*.17,z),mat('#e8791c' if hoa=='mai' else '#fff0b0',.5),seg=12)
+    if body:
+        cube((1.62,.5,2.16),(0,0,0),A,.2); w,h,r=.70,.97,.16                         # viền vàng mặt trước
+        curve([(-w+r,-.245,-h),(w-r,-.245,-h),(w,-.245,-h+r),(w,-.245,h-r),(w-r,-.245,h),(-w+r,-.245,h),(-w,-.245,h-r),(-w,-.245,-h+r)],.026,G_,cyc=True)
+        for s_ in (-1,1): sph(.105,(s_*.3,-.25,-.36),D,sc=(1,.45,1.2)); sph(.035,(s_*.3-.03,-.297,-.31),mat('#ffffff',.3,emit=1.5),seg=10); sph(.12,(s_*.51,-.245,-.53),mat('#ff9d9d' if i!=1 else '#ffd0dc',.7),sc=(1.1,.3,.7),seg=16)
+        curve([(-.1,-.265,-.47),(0,-.275,-.54),(.1,-.265,-.47)],.028,D)
+        for s_ in (-1,1): hoa_(s_*.5,-.83,.13,-.27)
+        if not lid: cube((1.24,.16,.5),(0,.0,1.1),mat('#fff3d6',.7),.05); cube((1.36,.3,.05),(0,0,1.07),mat('#5d0a14',.9),.02); [cyl(.2,.06,(x,-.12,1.2+z),G_,.015,rot=(math.pi/2,0,0),v=28) for x,z in ((-.36,.0),(.05,.08),(.4,-.02))]
+    if lid:
+        me=bpy.data.meshes.new('n'); bm=bmesh.new(); pts=[(-.8,1.0),(-.8,.72)]+[(-.8+1.6*t,.72-.70*math.sin(math.pi*t)**.8) for t in [q/16 for q in range(1,16)]]+[(.8,.72),(.8,1.0),(.72,1.08),(-.72,1.08)]
+        bm.faces.new([bm.verts.new((x,-.27,z)) for x,z in pts]); bm.to_mesh(me); bm.free(); o=add(me,B,(0,0,0)); m=o.modifiers.new('s','SOLIDIFY'); m.thickness=.09; m.offset=0; m=o.modifiers.new('b','BEVEL'); m.width=.035; m.segments=3
+        curve([(x,-.325,z) for x,z in pts[1:18:2]],.03,G_); cyl(.27,.1,(0,-.33,.12),G_,.03,rot=(math.pi/2,0,0),v=40); hoa_(0,.12,.2,-.41)
+        curve([(-.13,0,1.05),(-.2,0,1.32),(0,0,1.6),(.2,0,1.32),(.13,0,1.05)],.035,G_)                      # dây treo + nơ
+        for s_ in (-1,1): curve([(0,-.1,1.12),(s_*.2,-.12,1.27),(s_*.36,-.12,1.14),(s_*.18,-.12,1.04),(0,-.1,1.12)],.05,mat(g,.4,coat=.3))
+        sph(.09,(0,-.16,1.13),mat(g,.4,coat=.3),seg=16)
+    return pack(n0,loc,k,rot)
 def pack(n0, loc, k, rot=(0,0,0)):
     e = bpy.data.objects.new('e', None); C.objects.link(e)
     for o in set(bpy.data.objects)-n0-{e}:
@@ -136,7 +158,7 @@ def tet_room():
         for q in range(4): tor(.66-.03*q,.13,(0,-.05,2.92+.15*q),mat('#d8232f' if q%2==0 else '#b81826',.7,sheen=.4))
         sph(.12,(0,-.7,3.15),mat('#ffd34d',.3,metal=.5),seg=14); lixi((.98,-.95,1.35),.85,.15); pack(n0,(x,y,.15),k,(0,0,rz))
     pig(-3.0,-3.5,.8,.28)
-    gift(0,loc=(3.35,-3.0,.15),k=.7).rotation_euler=(0,0,-.3); gift(1,loc=(2.35,-4.3,.15),k=.5).rotation_euler=(0,0,.3); gift(2,loc=(-5.9,-1.2,0),k=.8).rotation_euler=(0,0,.4); gift(3,loc=(5.8,-1.2,0),k=.72).rotation_euler=(0,0,.2)
+    for q,x,y,k,r in ((0,3.7,-2.9,.95,-.3),(4,2.6,-4.2,.7,.25),(1,-5.9,-1.0,1.0,.35),(2,5.9,-1.0,.95,-.2),(3,4.75,-3.9,.66,-.1)): bao(q,loc=(x,y,.18+1.08*k),k=k,rot=(-.16,0,r))
     area((-7,-13,13),(0,2,4),7,2300,'#ffe6cc'); area((7,-10,9),(2,3,3),5,700,'#ffc7a0'); point((0,3.0,9.4),60,'#9db4ff',.8)
     cam((0,-24,8.2),(0,0,4.7),33,(1700,1760))
 
@@ -148,6 +170,10 @@ elif what.startswith('box'):
     _, i, part = what.split(':'); world('#ffeedd', .75); gift(int(i), part!='lid', part!='body')
     area((-4,-6,7),(0,0,1),4,480,'#fff4e4'); area((5,-4,3),(0,0,1),3,130,'#ffd9d0'); area((0,5,5),(0,0,1.4),4,300,'#ffe9d4')
     cam((0,-10.5,3.7),(0,0,1.36),70,(560,560))
+elif what.startswith('bao'):
+    _, i, part = what.split(':'); world('#ffeedd', .75); bao(int(i), part!='lid', part!='body', rot=(0,0,.2))
+    area((-4,-6,5),(0,0,.4),4,480,'#fff4e4'); area((5,-4,1),(0,0,0),3,130,'#ffd9d0'); area((0,5,4),(0,0,.4),4,300,'#ffe9d4')
+    cam((0,-12,1.0),(0,0,.2),104,(600,900))
 elif what == 'room': tet_room()
 S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.render.filepath = out
 bpy.ops.render.render(write_still=True)
