@@ -81,7 +81,9 @@ export const SKINS = [
 ];
 /** 🎄 Đồ thuộc bộ sưu tập Giáng Sinh (hiện ở gian Nổi bật) */
 export const NOEL_SET = ['skin:cb-noel', 'skin:cp-noel', 'skin:dm-noel', 'skin:oq-snow', 'map:noel', 'face:noel', 'back:noel', 'back:snow', 'avatar:🎅', 'avatar:🤶', 'avatar:⛄', 'avatar:🦌', 'acc:🎄', 'acc:🔔', 'acc:🎁', 'emote:🎄', 'emote:⛄', 'win:snow', 'win:santa', 'title:noel', 'title:trieu'];
-const MAP_PRICE = { noel: 5000, neon: 15000, vutru: 15000, laudai: 12000, daibien: 12000 };
+/** 🧧 Đồ hợp không khí năm mới và Tết */
+export const TET_SET = ['map:namoi', 'map:tet', 'back:mai', 'back:caro', 'back:dragon', 'skin:oq-lacquer', 'skin:xq-lacquer', 'skin:xq-gold', 'avatar:🐲', 'face:gold', 'skin:db-gold', 'skin:cb-gold'];
+const MAP_PRICE = { namoi: 8000, tet: 6000, noel: 5000, neon: 15000, vutru: 15000, laudai: 12000, daibien: 12000 };
 
 export const ITEMS = [
   ...SKINS,

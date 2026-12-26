@@ -598,6 +598,14 @@ export const sfx = {
     o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
     noise(sfxBus, t, dur * 0.8, { vol: 0.12 * vol, freq: 260, type: 'bandpass', q: 1.2 });
   },
+  bcShot(g = 0) { if (!ok()) return; const t = now(); tone(sfxBus, 420 - g * 34, t, 0.09, { type: 'triangle', vol: 0.055, glide: 0.45 }); noise(sfxBus, t, 0.05, { vol: 0.035, freq: 1500, type: 'bandpass', q: 1.4 }); },
+  bcNet() { if (!ok()) return; const t = now(); tone(sfxBus, 900 + Math.random() * 300, t, 0.07, { vol: 0.03, glide: 1.7 }); noise(sfxBus, t, 0.12, { vol: 0.035, freq: 900, type: 'lowpass' }); },
+  bcCoin() { if (!ok()) return; const t = now(); [83, 88, 91].forEach((n, i) => tone(sfxBus, midi(n), t + i * 0.055, 0.12, { type: 'triangle', vol: 0.06, release: 0.2 })); },
+  bcIce() { if (!ok()) return; const t = now(); [96, 91, 88, 84, 79].forEach((n, i) => tone(sfxBus, midi(n), t + i * 0.05, 0.3, { vol: 0.04, release: 0.5 })); noise(sfxBus, t, 0.6, { vol: 0.05, freq: 7000, sweep: 2500 }); },
+  bcLaser() { if (!ok()) return; const t = now(); tone(sfxBus, 140, t, 0.8, { type: 'sawtooth', vol: 0.09, glide: 3.2, cutoff: 1800 }); tone(sfxBus, 70, t, 0.9, { vol: 0.26, glide: 0.6 }); noise(sfxBus, t, 0.8, { vol: 0.12, freq: 900, sweep: 5000 }); },
+  bcBoss() { if (!ok()) return; const t = now(); [0, 0.45, 0.9].forEach((d) => { tone(sfxBus, 98, t + d, 0.36, { type: 'sawtooth', vol: 0.09, glide: 0.85, cutoff: 700 }); tone(sfxBus, 392, t + d, 0.16, { type: 'triangle', vol: 0.05 }); }); },
+  bcTide() { if (!ok()) return; const t = now(); noise(sfxBus, t, 2.6, { vol: 0.16, freq: 300, type: 'lowpass', sweep: 2200 }); noise(sfxBus, t + 1.2, 2, { vol: 0.08, freq: 1200, sweep: 300 }); },
+  bcBlast() { if (!ok()) return; const t = now(); tone(sfxBus, 80, t, 0.7, { vol: 0.4, glide: 0.4 }); noise(sfxBus, t, 0.7, { vol: 0.2, freq: 500, type: 'lowpass' }); [72, 76, 79, 84, 88, 91].forEach((n, i) => tone(sfxBus, midi(n), t + 0.15 + i * 0.07, 0.2, { type: 'triangle', vol: 0.07, release: 0.35 })); },
   pop() { if (!ok()) return; tone(sfxBus, 700, now(), 0.08, { vol: 0.08, glide: 2.2 }); },
   coin() { if (!ok()) return; const t = now(); tone(sfxBus, midi(83), t, 0.06, { type: 'square', vol: 0.04, cutoff: 4000 }); tone(sfxBus, midi(88), t + 0.07, 0.2, { type: 'square', vol: 0.04, cutoff: 4000, release: 0.3 }); },
   error() { if (!ok()) return; const t = now(); tone(sfxBus, 220, t, 0.1, { type: 'square', vol: 0.04, cutoff: 1200 }); tone(sfxBus, 180, t + 0.1, 0.15, { type: 'square', vol: 0.04, cutoff: 1200 }); },

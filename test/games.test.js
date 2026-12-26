@@ -1137,8 +1137,8 @@ test('Gấp hình: người chơi gửi nếp gấp sai thì không được tí
 });
 
 import * as Q26 from '../public/quests.js';
-import { dailyDeals, NOEL_SET, ITEM as ITEM26 } from '../public/shop.js';
-import { MAPS as MAPS26, MAPS_OF, pickMap, mapSvg } from '../public/maps.js';
+import { dailyDeals, NOEL_SET, TET_SET, ITEM as ITEM26 } from '../public/shop.js';
+import { MAPS as MAPS26, MAPS_OF, pickMap, mapSvg, season, nextFest } from '../public/maps.js';
 const memStore = () => { const m = {}; return { get: (k, d) => (k in m ? m[k] : d), set: (k, v) => { m[k] = v; } }; };
 test('quà Giáng Sinh: đúng 24–25/12 giờ Việt Nam, mỗi máy một lần', () => {
   const at = (t) => Date.parse(t + '+07:00');
@@ -1165,11 +1165,19 @@ test('bản đồ và cửa hàng: mọi tham chiếu đều có thật', () => 
   Object.keys(MAPS26).forEach((id) => { assert.ok(ITEM26['map:' + id], id); assert.ok(!/NaN|undefined/.test(mapSvg(id)), id); });
   assert.equal(pickMap('chess', 'ABCD1', 'neon'), 'neon');
   assert.equal(pickMap('chess', 'ABCD1'), pickMap('chess', 'ABCD1'));
-  NOEL_SET.forEach((id) => assert.ok(ITEM26[id], id));
+  [...NOEL_SET, ...TET_SET].forEach((id) => assert.ok(ITEM26[id], id));
   assert.deepEqual(dailyDeals('2026-12-24').map((x) => x.id), dailyDeals('2026-12-24').map((x) => x.id));
 });
 
-// ---------- 🎄 Đổi Quà Noel ----------
+test('mùa lễ và đếm ngược: Noel, năm mới, Tết đúng ngày', () => {
+  const d = (y, m, k) => season(new Date(y, m - 1, k, 12)), at = (t) => nextFest(Date.parse(t + '+07:00'));
+  assert.deepEqual([d(2026, 12, 17), d(2026, 12, 18), d(2026, 12, 25), d(2026, 12, 26), d(2027, 1, 3), d(2027, 1, 4), d(2027, 2, 6), d(2027, 2, 20), d(2027, 2, 21), d(2027, 7, 1)], ['', 'noel', 'noel', 'namoi', 'namoi', 'tet', 'tet', 'tet', '', '']);
+  assert.deepEqual(at('2026-12-31T23:59:59'), { at: Date.parse('2027-01-01T00:00:00+07:00'), name: 'năm 2027' });
+  assert.deepEqual(at('2027-01-01T00:00:00'), { at: Date.parse('2027-02-06T00:00:00+07:00'), name: 'Tết Đinh Mùi' });
+  assert.equal(at('2027-02-06T00:00:00').name, 'năm 2028');
+});
+
+// ---------- 🧧 Đổi Quà Tết ----------
 import { DoiQuaRoom, pairUp } from '../public/game/doiqua.js';
 const IMG = 'data:image/jpeg;base64,/9j/AAAA';
 const dqRoom = (n, extra = {}) => {
@@ -1222,6 +1230,59 @@ test('đổi quà: chủ phòng tải lại trang vẫn còn ảnh; người v�
   assert.equal(r2.dq.entries.length, 3);
   assert.equal(r2.action(0, { a: 'help' }), null); assert.equal(r2.dq.phase, 'open');
   r2.destroy();
+});
+
+test('đổi quà: chủ phòng chọn cây mai hoặc cây đào, giữ nguyên qua vòng mới, phòng cũ vẫn mở được', () => {
+  const { r } = dqRoom(3); assert.equal(r.viewFor('p1').dq.tree, 'mai');
+  assert.match(r.action(1, { a: 'tree', tree: 'dao' }), /Chủ phòng/); assert.equal(r.action(0, { a: 'tree', tree: 'thong' }), null); assert.equal(r.dq.tree, 'mai');
+  assert.equal(r.action(0, { a: 'tree', tree: 'dao' }), null); assert.equal(r.viewFor('p1').dq.tree, 'dao');
+  r.start(); assert.match(r.action(0, { a: 'tree', tree: 'mai' }), /vòng sau/); r.dq.phase = 'end'; r.action(0, { a: 'again' }); assert.equal(r.dq.tree, 'dao');
+  delete r.dq.tree; assert.equal(r.viewFor('p1').dq.tree, 'mai'); r.destroy();
+});
+
+// ---------- 🐠 Bắn Cá Đại Dương ----------
+import { Sea, BanCaRoom, FISH, GUNS, BETS, FULL, BV, where as fishAt } from '../public/game/banca.js';
+const bcSea = (coins = 1e9) => { const w = [coins, coins, coins, coins]; const s = new Sea((i, n) => { w[i] += n; }, (i) => w[i]); s.sit(0); s.sit(1); return { s, w }; };
+const bcRoom = () => { const w = {}, out = []; const r = new BanCaRoom({ code: 'BIEN', name: 'x', theme: 'candy', isPublic: true, hooks: { emitState() {}, emitEvent() {}, getCoins: (id) => w[id] ?? (w[id] = 1000), addCoins: (id, n) => { w[id] = (w[id] ?? 1000) + n; }, fast: (_, s) => out.push(s) } }); return { r, w, out }; };
+test('bắn cá: bắn thì trừ đúng xu, hạ cá thì cộng đúng xu, ví luôn khớp sổ', () => {
+  const { s, w } = bcSea(); s.add('voi', [0, 0, 0, 0, 0, 0, 0, 0], 50); const id = [...s.fish.keys()][0];
+  s.cmd(0, [1, 's', 1, 0]); assert.equal(w[0], 1e9 - 1); s.cmd(0, [1, 's', 1, 0]); assert.equal(w[0], 1e9 - 1);           // gửi lặp chỉ tính 1 lần
+  s.kill(0, s.fish.get(id), 1); assert.equal(w[0], 1e9 - 1 + 60);
+  s.cmd(0, [2, 'h', 1, [id]]); assert.equal(w[0], 1e9 + 60);                                                                    // cá đã bị hạ: trả lại tiền đạn
+  s.cmd(0, [3, 'h', 1, [id]]); assert.equal(w[0], 1e9 + 60); assert.equal(s.p[0].net, 60);                                       // không trả hai lần
+  s.cmd(0, [4, 's', 1, 0]); for (let t = 0; t < 15; t += .1) s.step(.1); assert.equal(w[0], 1e9 + 60);                          // đạn lạc cũng được trả
+});
+test('bắn cá: hết xu không bắn được, mức đạn không vượt súng, dữ liệu lạ bị bỏ qua', () => {
+  const { s, w } = bcSea(3); s.cmd(0, [1, 'b', 2]); s.cmd(0, [2, 's', 1, 0]); assert.equal(w[0], 3);
+  s.cmd(0, [3, 'b', 11]); assert.equal(s.p[0].bet, 2); s.cmd(0, [4, 'g', 6, 0, 0]); s.cmd(0, [5, 'b', 11]); assert.equal(s.p[0].bet, 11); s.cmd(0, [6, 'g', 0, 99, 'x']); assert.ok(BETS[s.p[0].bet] <= GUNS[0].max); assert.equal(s.p[0].fx, 0);
+  s.cmd(0, [7, 'b', 0]); s.cmd(0, [8, 's', NaN]); s.cmd(0, [9, 'l', 1]); s.cmd(0, [10, 'i']); s.cmd(0, [11, 'h', 5, 'abc']); assert.equal(w[0], 3);
+});
+test('bắn cá: tỉ lệ trả xu nằm trong khoảng đã cân (90–103%), Siêu Pháo và trùm không in xu', () => {
+  const { s, w } = bcSea(1e12); s.boss = null; let spent = 0; const o = {};
+  for (let k = 0; k < 260000; k++) {
+    if (s.fish.size < 12) { s.now += 1; s.spawn(); for (const f of s.fish.values()) f[2] = s.T - f[3] * .4; }
+    const p = s.p[0]; p.tok = 5; s.shoot(0, k + 1, 0); const L = [...s.fish.keys()]; s.hit(0, k + 1, [L[Math.floor(Math.random() * L.length)]]); spent++;
+    if (p.en >= FULL) { const f = [...s.fish.values()][0]; fishAt(f, s.T, o); s.laser(0, Math.atan2(o.y + 7.7, o.x + 8)); } s.ev.length = 0;
+  }
+  const back = 1 + (w[0] - 1e12) / spent; assert.ok(back > .9 && back < 1.03, 'trả ' + back.toFixed(3));
+});
+test('bắn cá: hạ trùm chia theo công, trùm chạy thì hoàn một nửa', () => {
+  const { s, w } = bcSea(); const go = (won) => { const f = s.add('Bmap', [0, 0, 0, 0, 0, 0, 0, 0], 40); s.boss = { id: f[0], hp: 1, max: 58, by: [100, 300, 0, 0] }; w[0] = w[1] = 1e6; s.endBoss(won, 0); };
+  go(true); const a = w[0] - 1e6, b = w[1] - 1e6; assert.ok(a >= 100 && a <= 160); assert.ok(Math.abs(b - a * 3) <= 2); go(false); assert.deepEqual([w[0] - 1e6, w[1] - 1e6], [50, 150]);
+});
+test('bắn cá: biển chạy hết ba vùng, có trùm, đàn cá không tràn, gói tin gọn', () => {
+  const { s } = bcSea(); s.p[1].bot = true; const seas = new Set(), bosses = new Set(); let big = 0;
+  for (let t = 0; t < 420; t += .1) { s.step(.1); seas.add(s.sea); if (s.boss) bosses.add(s.fish.get(s.boss.id)[1]); big = Math.max(big, JSON.stringify(s.snap()).length); assert.ok(s.fish.size < 60); }
+  assert.equal(seas.size, 3); assert.equal(bosses.size, 3); assert.ok(big < 9000, 'gói ' + big);
+});
+test('bắn cá: vào giữa chừng, bot nhường ghế, rời phòng vẫn đúng xu, chủ phòng tải lại', () => {
+  const { r, w } = bcRoom(); r.join({ id: 'a', name: 'A', avatar: '🐱' }); assert.equal(r.start(), null);
+  for (let i = 0; i < 3; i++) assert.equal(r.action(0, { a: 'bot', on: 1 }), null); assert.match(r.action(0, { a: 'bot', on: 1 }), /Hết ghế/);
+  r.join({ id: 'b', name: 'B', avatar: '🐶' }); const i = r.seatOf('b'); assert.ok(i > 0); assert.ok(r.sea.p[i] && !r.sea.p[i].bot); assert.ok(r.action(i, { a: 'bot' }));
+  r.onFast(i, { a: 1, c: [[1, 'b', 2], [2, 's', 1]] }); r.onFast(i, { a: 1, c: [[1, 'b', 2], [2, 's', 1]] }); assert.equal(w.b, 995);
+  assert.equal(r.owed('b', r.g.id, 0), -5); assert.equal(r.owed('b', r.g.id, -5), 0); assert.equal(r.owed('b', 'phiên cũ', 77), -5);
+  r.leave('b'); assert.equal(r.sea.p[i], null); r.join({ id: 'b', name: 'B', avatar: '🐶' }); assert.equal(r.sea.p[r.seatOf('b')].net, -5);
+  const r2 = BanCaRoom.restore(JSON.parse(JSON.stringify(r.serialize())), r.hooks); r.destroy(); r2.resume(); assert.equal(r2.owed('b', 'phiên cũ', -5), 0); r2.destroy();
 });
 
 // ---------- ⚔️ Đấu Trường Pum ----------

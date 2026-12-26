@@ -1,4 +1,4 @@
-// 🎄 ĐỔI QUÀ NOEL — mỗi người chụp món quà của mình treo lên cây thông (giữ kín), chủ phòng bắt đầu thì lần lượt mở hộp.
+// 🧧 ĐỔI QUÀ TẾT — mỗi người chụp món quà của mình treo lên cây mai hoặc cây đào (giữ kín), chủ phòng bắt đầu thì lần lượt mở hộp.
 // - Ai mở được quà của ai đã được ghép NGẪU NHIÊN và KÍN ngay lúc bắt đầu, bảo đảm không ai nhận lại quà mình
 //   (nếu để hộp nào ra hộp đó thì người mở cuối có thể chỉ còn đúng quà của mình).
 // - Ảnh quà chỉ nằm ở máy chủ phòng, đến lúc mở hộp mới gửi cho cả phòng.
@@ -24,7 +24,8 @@ export function pairUp(n) {
 const sameName = (a, b) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
 const isOwn = (a, b) => a.id === b.id || sameName(a, b);
 
-const fresh = () => ({ phase: 'hang', entries: [], order: [], pair: {}, boxes: [], turn: -1, aim: -1, until: 0 });
+export const TREES = ['mai', 'dao'];
+const fresh = () => ({ phase: 'hang', tree: 'mai', entries: [], order: [], pair: {}, boxes: [], turn: -1, aim: -1, until: 0 });
 
 export class DoiQuaRoom extends BaseRoom {
   static GAME = 'doiqua';
@@ -169,6 +170,11 @@ export class DoiQuaRoom extends BaseRoom {
         if (e.bot) { const s = this.seatOf(e.owner); if (s >= 0) this.seats[s] = null; }
         this.hooks.emitState(this); return null;
       }
+      case 'tree':                                           // chủ phòng chọn cây mai hay cây đào
+        if (!host) return 'Chủ phòng 👑 chọn cây nha';
+        if (d.phase !== 'hang') return 'Đang mở quà, vòng sau đổi cây nha';
+        if (!TREES.includes(p.tree) || d.tree === p.tree) return null;
+        d.tree = p.tree; this.hooks.emitState(this); return null;
       case 'aim':
         if (d.phase !== 'pick' || !mine() || !this.free().includes(p.box)) return null;
         d.aim = p.box; this.hooks.emitState(this); return null;
@@ -193,7 +199,7 @@ export class DoiQuaRoom extends BaseRoom {
       case 'again': {
         if (!host || d.phase !== 'end') return null;
         const keep = p.keep ? d.entries : [];
-        this.destroy(); this.meta.dq = { ...fresh(), entries: keep }; this.state = 'waiting'; this.g = null; this.results = null;
+        this.destroy(); this.meta.dq = { ...fresh(), tree: d.tree, entries: keep }; this.state = 'waiting'; this.g = null; this.results = null;
         if (!keep.length) this.seats.forEach((x, i) => { if (x && x.isBot) this.seats[i] = null; });
         this.hooks.emitState(this); return null;
       }
@@ -219,7 +225,7 @@ export class DoiQuaRoom extends BaseRoom {
     v.seats.forEach((p) => { if (p) p.cos = null; });
     if (d.phase === 'pick' && c) v.turn = this.seatOf(c.owner);
     v.dq = {
-      phase: d.phase, turn: d.turn, total: d.order.length, cur: c ? c.id : null, aim: d.aim, until: d.until,
+      phase: d.phase, tree: TREES.includes(d.tree) ? d.tree : 'mai', turn: d.turn, total: d.order.length, cur: c ? c.id : null, aim: d.aim, until: d.until,
       entries: d.entries.map((e) => ({ id: e.id, v: e.v, name: e.name, avatar: e.avatar, owner: e.owner, bot: !!e.bot })),
       // Đang mở thì chỉ cho biết hộp nào, chưa lộ quà của ai
       boxes: d.boxes.map((b, i) => (b ? { by: b.by, gift: d.phase === 'open' && i === d.aim ? null : b.gift } : null)),

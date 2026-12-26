@@ -1,13 +1,14 @@
-// Giao diện 🎄 Đổi Quà Noel: cây thông treo hộp quà, chụp ảnh quà, màn mở hộp cả phòng cùng xem.
+// Giao diện 🧧 Đổi Quà Tết: cây mai hoặc cây đào treo hộp quà, chụp ảnh quà, màn mở hộp cả phòng cùng xem.
 import { avaHTML } from '../ava.js';
 import { PER_PERSON, MAX_GIFTS } from '../game/doiqua.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Hình 3D dựng sẵn (Blender) xuất ra ảnh: nhìn khối thật mà máy chỉ phải vẽ ảnh
-const IMG = '/img/noel/', N = 6;
+const IMG = '/img/tet/', N = 6;
 const boxImg = (i, part = '') => `<img class="bx${part}" alt="" draggable="false" src="${IMG}box${i % N}${part}.webp">`;
-const TW = [[50, 25], [40, 38], [61, 41], [34, 55], [52, 52], [68, 58], [27, 70], [46, 69], [75, 73], [58, 78]];
-const TREE = `<div class="dq-tree"><img alt="" draggable="false" src="${IMG}tree.webp">${TW.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${(i * 0.43) % 2.6}s"></i>`).join('')}</div>`;
+const TW = [[50, 10], [33, 17], [66, 18], [22, 30], [50, 28], [79, 31], [13, 45], [38, 43], [63, 44], [88, 47], [27, 57], [72, 57]];
+const TREE = `<div class="dq-tree"><img class="t-mai" alt="" draggable="false" src="${IMG}mai.webp"><img class="t-dao" alt="" draggable="false" src="${IMG}dao.webp">${TW.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${(i * 0.43) % 2.6}s"></i>`).join('')}</div>
+  <div class="dq-pick"><button type="button" data-tree="mai"><span>🌼</span>Cây mai</button><button type="button" data-tree="dao"><span>🌸</span>Cây đào</button></div>`;
 
 let ui = null, reveal = null, sheet = null, big = null, timers = [];
 let pend = null;            // ảnh vừa treo, đang chờ chủ phòng nhận
@@ -30,18 +31,20 @@ const waitingOf = (s) => s.seats.filter((p) => p && !p.isBot && !s.dq.entries.so
 const btn = (cls, text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = text; b.onclick = fn; return b; };
 const picHTML = (p) => (p && p.img ? `<img alt="" src="${p.img}">` : `<span class="dq-emo">${esc((p && p.emoji) || '🎁')}</span>`);
 
-/** Xếp hộp thành các tầng theo dáng cây (đẹp nhất với 8–10 món). Trả về vị trí % và cỡ hộp */
-const ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [1, 3], 5: [2, 3], 6: [1, 2, 3], 7: [1, 3, 3], 8: [1, 3, 4], 9: [1, 2, 3, 3], 10: [1, 2, 3, 4], 11: [1, 3, 3, 4], 12: [1, 3, 4, 4], 13: [1, 2, 3, 3, 4], 14: [1, 2, 3, 4, 4], 15: [1, 2, 3, 4, 5], 16: [1, 2, 4, 4, 5], 17: [1, 3, 4, 4, 5], 18: [1, 3, 4, 5, 5], 19: [1, 3, 4, 5, 6], 20: [1, 2, 3, 4, 5, 5], 21: [1, 2, 3, 4, 5, 6], 22: [1, 3, 3, 4, 5, 6], 23: [1, 3, 4, 4, 5, 6], 24: [1, 3, 4, 5, 5, 6] };
-const YS = { 1: [58], 2: [44, 72], 3: [35, 56, 78], 4: [29, 45.5, 62.5, 80], 5: [26, 39, 52, 66, 81], 6: [24, 35, 46.5, 58, 70, 82] };
+/** Xếp hộp theo tán cây tròn: hẹp ở ngọn, xoè ở giữa. Trả về vị trí % và cỡ hộp */
+const ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [1, 3], 5: [2, 3], 6: [1, 3, 2], 7: [2, 3, 2], 8: [2, 3, 3], 9: [2, 4, 3], 10: [2, 4, 4], 11: [3, 4, 4], 12: [2, 3, 4, 3], 13: [2, 3, 4, 4], 14: [2, 4, 4, 4], 15: [2, 4, 5, 4], 16: [3, 4, 5, 4], 17: [3, 4, 5, 5], 18: [3, 5, 5, 5], 19: [2, 3, 5, 5, 4], 20: [2, 4, 5, 5, 4], 21: [2, 4, 5, 5, 5], 22: [3, 4, 5, 5, 5], 23: [3, 4, 5, 6, 5], 24: [3, 5, 5, 6, 5] };
+const YS = { 1: [35], 2: [25, 48], 3: [17, 36, 55], 4: [14, 28.5, 43, 58], 5: [12, 24, 36, 48, 60] };
+const WIDE = [[8, 14], [14, 24], [20, 33], [30, 41], [40, 45], [60, 45]];                    // nửa bề ngang tán cây theo độ cao
 function spots(n) {
-  const rows = ROWS[n] || [], ys = YS[rows.length] || [], out = [], half = (y) => (y - 5) * 0.56;
+  const rows = ROWS[n] || [], ys = YS[rows.length] || [], out = [];
+  const half = (y) => { for (let i = 1; i < WIDE.length; i++) if (y <= WIDE[i][0]) { const [a, p] = WIDE[i - 1], [b, q] = WIDE[i]; return p + ((q - p) * (Math.max(y, a) - a)) / (b - a); } return 45; };
   let size = 22;
-  rows.forEach((k, r) => { if (k > 1) size = Math.min(size, (half(ys[r]) * 2 * 1.12) / k); });
+  rows.forEach((k, r) => { if (k > 1) size = Math.min(size, (half(ys[r]) * 2 * 1.1) / k); });
   rows.forEach((k, r) => {
     const step = Math.min(size * 1.5, k > 1 ? (half(ys[r]) * 2 * 1.06 - size) / (k - 1) : 0);
     for (let i = 0; i < k; i++) { const c = i - (k - 1) / 2; out.push([50 + c * step, ys[r] - Math.abs(c) * 1.1]); }
   });
-  return { out, size, high: rows.length > 1 ? (ys[1] - ys[0]) * 0.75 : 30 };
+  return { out, size, high: rows.length > 1 ? (ys[1] - ys[0]) * 0.8 : 30 };
 }
 /** Hàng mặt người chơi: ai treo rồi, ai đang chụp, ai mở rồi, ai đang tới lượt */
 function strip(s) {
@@ -82,8 +85,8 @@ function openSheet(s, ctx, entry, extra) {
     <div class="dq-shot"><span>${boxImg(4)}<br>Chụp gói quà đã gói kín hay món quà bên trong đều được.<br>Không ai thấy ảnh cho tới lúc mở hộp.</span></div>
     <div class="dq-src"><label class="btn mint">📷 Chụp ảnh<input type="file" accept="image/*" capture="environment"></label><label class="btn soft">🖼️ Chọn ảnh có sẵn<input type="file" accept="image/*"></label></div>
     <label class="dq-f">Quà này của ai?<input class="nm" maxlength="16" placeholder="Tên người tặng" autocomplete="off"></label>
-    <label class="dq-f">Lời nhắn khi mở (không bắt buộc)<input class="ht" maxlength="60" placeholder="Ví dụ: Chúc bạn mùa đông thật ấm" autocomplete="off"></label>
-    <button type="button" class="btn big pink go">🎄 Treo lên cây</button></div>`;
+    <label class="dq-f">Lời nhắn khi mở (không bắt buộc)<input class="ht" maxlength="60" placeholder="Ví dụ: Chúc bạn năm mới thật vui" autocomplete="off"></label>
+    <button type="button" class="btn big pink go">🌸 Treo lên cây</button></div>`;
   const q = (x) => sheet.querySelector(x), shot = q('.dq-shot');
   q('.nm').value = entry ? entry.name : extra ? '' : (me ? me.name : '');
   sheet.querySelectorAll('input[type=file]').forEach((f) => { f.onchange = async () => {
@@ -165,7 +168,7 @@ function renderNext(s, ctx) {
   const k = 'show' + d.turn; if (box.dataset.k === k) return;
   box.dataset.k = k; box.innerHTML = '';
   const end = d.turn + 1 >= d.total, cur = E(s, d.cur);
-  if (ctx.isHost() || cur.owner === ctx.playerId()) { box.appendChild(btn('big mint', end ? '🎄 Xem tổng kết' : 'Người tiếp theo ▶', () => { ctx.sfx.pop(); ctx.socket.emit('act', { a: 'next' }); }));
+  if (ctx.isHost() || cur.owner === ctx.playerId()) { box.appendChild(btn('big mint', end ? '🧧 Xem tổng kết' : 'Người tiếp theo ▶', () => { ctx.sfx.pop(); ctx.socket.emit('act', { a: 'next' }); }));
     if (!cur.bot) box.appendChild(btn('soft', '🔄 Trúng quà mình? Bóc lại', () => { if (confirm(`Trả món này lại và để ${cur.name} bóc món khác?`)) { ctx.sfx.pop(); ctx.socket.emit('act', { a: 'redo' }); } })); }
   else box.innerHTML = `<small>${end ? 'Sắp xem tổng kết' : 'Sắp tới người tiếp theo'}…</small>`;
 }
@@ -173,7 +176,7 @@ function renderNext(s, ctx) {
 // ---------- Vẽ ----------
 function build(board) {
   board.innerHTML = `<div class="dq-top"></div><div class="dq-wrap">${TREE}<div class="dq-boxes"></div></div><div class="dq-end hidden"></div>`;
-  return { board, top: board.querySelector('.dq-top'), wrap: board.querySelector('.dq-wrap'), boxes: board.querySelector('.dq-boxes'), end: board.querySelector('.dq-end') };
+  return { board, top: board.querySelector('.dq-top'), wrap: board.querySelector('.dq-wrap'), boxes: board.querySelector('.dq-boxes'), end: board.querySelector('.dq-end'), pick: board.querySelector('.dq-pick') };
 }
 
 export function render(s, prev, ctx) {
@@ -183,9 +186,13 @@ export function render(s, prev, ctx) {
   if (!ui || !board.contains(ui.wrap)) ui = build(board);
   const was = last && last.dq; last = s;
   if (d.phase === 'hang' && was && was.phase !== 'hang') { pics.clear(); asked.clear(); }
-  if (pend && d.entries.some((e) => e.id === pend.id && e.v === pend.v)) { clearInterval(pend.t); pend = null; ctx.sfx.bigCombo(); ctx.toast('Quà đã lên cây 🎄'); }
+  if (pend && d.entries.some((e) => e.id === pend.id && e.v === pend.v)) { clearInterval(pend.t); pend = null; ctx.sfx.bigCombo(); ctx.toast('Quà đã lên cây 🌸'); }
   const me = ctx.playerId(), host = ctx.isHost(), cur = d.cur ? E(s, d.cur) : null, myTurn = !!cur && cur.owner === me;
   const hang = d.phase === 'hang', end = d.phase === 'end';
+
+  // Cây mai hay cây đào: chủ phòng chọn lúc đang treo quà
+  ui.wrap.dataset.tree = d.tree; ui.pick.classList.toggle('hidden', !hang);
+  ui.pick.querySelectorAll('button').forEach((b) => { const on = b.dataset.tree === d.tree; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => { if (!host) { ctx.sfx.tick(); return ctx.toast('Chủ phòng 👑 chọn cây nha'); } if (on) return ctx.toast(d.tree === 'mai' ? 'Đang dùng cây mai rồi' : 'Đang dùng cây đào rồi'); ctx.sfx.bigCombo(); ctx.socket.emit('act', { a: 'tree', tree: b.dataset.tree }); }; });
 
   // Vào sau hoặc rớt mạng: xin ảnh những món đã mở
   d.boxes.forEach((b, i) => {
@@ -319,7 +326,7 @@ export function render(s, prev, ctx) {
     }
     box.appendChild(row);
   } else if (end) {
-    ctx.banner('🎄 Giáng Sinh an lành cả nhà!', false);
+    ctx.banner('🌸 Chúc cả nhà năm mới an lành!', false);
     if (host) {
       row.append(btn('pink', '📷 Vòng mới', () => { if (confirm('Dọn cây để mọi người treo quà mới?')) ctx.socket.emit('act', { a: 'again' }); }),
         btn('soft', '🎲 Bốc lại quà cũ', () => { if (confirm('Bỏ kết quả này và bốc lại từ đầu?')) ctx.socket.emit('act', { a: 'again', keep: true }); }));

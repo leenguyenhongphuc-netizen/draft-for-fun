@@ -1,6 +1,6 @@
 // Giao diện 🛍️ Cửa hàng: các gian hàng, mua / dùng đồ, mở hộp quà, tặng xu.
-import { CATS, ITEMS, ITEM, BOX_PRICE, BOX_MAX, SKIN_SLOTS, NOEL_SET, DEAL_OFF, dailyDeals, roomItems, titleHTML } from './shop.js';
-import { MAPS, mapUrl, isXmas } from './maps.js';
+import { CATS, ITEMS, ITEM, BOX_PRICE, BOX_MAX, SKIN_SLOTS, NOEL_SET, TET_SET, DEAL_OFF, dailyDeals, roomItems, titleHTML } from './shop.js';
+import { MAPS, mapUrl, season } from './maps.js';
 import { cutePiece } from './art.js';
 import * as Q from './quests.js';
 import { avaHTML } from './ava.js';
@@ -171,14 +171,16 @@ function section(body, title, items, cls = '') {
   const g = document.createElement('div'); g.className = 'shop-grid ' + cls; items.forEach((x) => g.appendChild(card(x))); body.appendChild(g);
 }
 function renderHome(body) {
-  const xm = NOEL_SET.map((id) => ITEM[id]).filter(Boolean), got = xm.filter(has).length;
+  const ss = season(), xmas = ss === 'noel', pickSet = (L) => L.map((id) => ITEM[id]).filter(Boolean), xm = pickSet(xmas ? NOEL_SET : TET_SET), got = xm.filter(has).length;
   const total = allItems(), n = total.filter(has).length;
   const hero = document.createElement('div'); hero.className = 'sh-hero';
-  hero.style.backgroundImage = mapUrl(isXmas() ? 'noel' : 'keo', 620, 560);
-  hero.innerHTML = `<div><b>${isXmas() ? 'Bộ sưu tập Giáng Sinh' : 'Cửa hàng nhà Pum'}</b><small>Đã có ${got}/${xm.length} món Noel · ${n}/${total.length} món cả tiệm</small></div>`;
+  hero.style.backgroundImage = mapUrl(ss || 'keo', 620, 560);
+  if (ss === 'namoi') hero.style.backgroundPosition = '50% 14%';
+  hero.innerHTML = `<div><b>${{ noel: 'Bộ sưu tập Giáng Sinh', namoi: 'Sắm đồ đón năm mới', tet: 'Phiên chợ Tết nhà Pum' }[ss] || 'Cửa hàng nhà Pum'}</b><small>Đã có ${got}/${xm.length} món ${xmas ? 'Noel' : 'Tết'} · ${n}/${total.length} món cả tiệm</small></div>`;
   body.appendChild(hero);
   section(body, '⚡ Giảm 30% hôm nay <small>đổi mới mỗi ngày</small>', deals());
-  section(body, '🎄 Đồ Giáng Sinh', xm);
+  section(body, xmas ? '🎄 Đồ Giáng Sinh' : '🧧 Đồ năm mới và Tết', xm);
+  if (!xmas) section(body, '🎄 Đồ Giáng Sinh', pickSet(NOEL_SET));
 }
 function renderAchv(body) {
   const s = Q.statsOf(ctx.store), L = Q.levelOf(s.xp);

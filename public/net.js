@@ -16,6 +16,7 @@ import { ChessRoom } from './game/chess.js';
 import { XiangqiRoom } from './game/xiangqi.js';
 import { Chess4Room } from './game/chess4.js';
 import { SnakeRoom } from './game/snake.js';
+import { BanCaRoom } from './game/banca.js';
 import { MobaRoom } from './game/moba.js';
 import { FoldRoom } from './game/fold.js';
 import { BauCuaRoom, TaiXiuRoom } from './game/dicebet.js';
@@ -33,7 +34,7 @@ import { DuaThuRoom } from './game/duathu.js';
 import { DoiQuaRoom } from './game/doiqua.js';
 import { banterFor } from './game/banter.js';
 
-const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, moba: MobaRoom, fold: FoldRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom, doiqua: DoiQuaRoom };
+const GAME_CLASSES = { tienlen: Room, xidach: XiDachRoom, baicao: BaiCaoRoom, cangua: CaNguaRoom, typhu: TyPhuRoom, loto: LoToRoom, poker: PokerRoom, caro: CaroRoom, chess: ChessRoom, xiangqi: XiangqiRoom, chess4: Chess4Room, snake: SnakeRoom, moba: MobaRoom, banca: BanCaRoom, fold: FoldRoom, baucua: BauCuaRoom, taixiu: TaiXiuRoom, spin: SpinRoom, duoihinh: DuoiHinhRoom, duathu: DuaThuRoom, noitu: NoiTuRoom, hippo: HippoRoom, oanquan: OanQuanRoom, domino: DominoRoom, trieuphu: TrieuPhuRoom, bida: BidaRoom, keoco: KeoCoRoom, casau: CaSauRoom, doiqua: DoiQuaRoom };
 // 📷 Đổi Quà: mọi người rời trang để chụp ảnh, điện thoại có thể tạm ngắt mạng -> chờ lâu hơn hẳn
 const AWAY_MS = { doiqua: 600000 };
 import { createFastLink } from './fastlink.js';
@@ -158,6 +159,11 @@ export function createNet(playerId) {
   let hostGoneTimer = null;
   let lastHostSeen = 0;
 
+  // ----- 🐠 Ví của trò trừ xu liên tục: chủ phòng gửi tổng lãi lỗ cộng dồn, máy này chỉ cộng phần chênh -----
+  let purse = store.get('purse', null) || { k: '', n: 0 };
+  const wal = () => ({ wk: purse.k, wn: purse.n });
+  const owed = (room, id, p) => (room.owed ? room.owed(id, p.wk, Number(p.wn)) : 0);
+
   const toast = (msg) => fire('toast', msg);
 
   // ----- ⚡ Đường nhanh (Đấu Trường Pum) -----
@@ -265,7 +271,7 @@ export function createNet(playerId) {
       case 'join': {
         clearTimeout(host.dropTimers.get(from));
         const prof = { id: from, name: clean(p.name, 16) || 'Bạn Nhỏ', avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], acc: ACCS.includes(p.acc) ? p.acc : '', cos: cleanCos(p.cos) };
-        host.members.set(from, { coins: Number.isFinite(Number(p.coins)) ? Number(p.coins) : 1000 });
+        host.members.set(from, { coins: (Number.isFinite(Number(p.coins)) ? Number(p.coins) : 1000) + owed(room, from, p) });
         const seated = room.seatOf(from) >= 0;
         let s = -1;
         if (seated || !p.watch) s = room.join(prof);
@@ -308,7 +314,7 @@ export function createNet(playerId) {
         return;
       case 'syncCoins': { // người chơi vừa tiêu xu ở cửa hàng
         const m = host.members.get(from);
-        if (m && Number.isFinite(Number(p.coins))) { m.coins = Math.max(0, Number(p.coins)); hostHooks.emitState(room); }
+        if (m && Number.isFinite(Number(p.coins))) { m.coins = Math.max(0, Number(p.coins) + owed(room, from, p)); hostHooks.emitState(room); }
         return;
       }
       case 'gift': { // 🧧 tặng xu cho người khác trong phòng
@@ -462,7 +468,7 @@ export function createNet(playerId) {
     toast('Đang vào phòng… ⏳');
     try { await openRoomChannel(code); } catch (e) { return toast(`Không kết nối được máy chủ 🥲 (${(e && e.message) || e})`); }
     lastHostSeen = Date.now();
-    const ask = () => roomCh && roomCh.send({ t: 'act', from: playerId, type: 'join', p: { ...profile, coins, watch } });
+    const ask = () => roomCh && roomCh.send({ t: 'act', from: playerId, type: 'join', p: { ...profile, coins, ...wal(), watch } });
     ask();
     // Hỏi lại vài lần phòng khi kênh chưa sẵn sàng
     let tries = 0;
@@ -555,8 +561,8 @@ export function createNet(playerId) {
   // Ví đổi khi đang ở trong phòng (mua đồ, nhận thưởng): báo cho chủ phòng để cả bàn thấy đúng số xu
   function syncRoomCoins() {
     if (!roomCh) return;
-    if (host) { const m = host.members.get(playerId); if (m) m.coins = coins; hostHooks.emitState(host.room); }
-    else roomCh.send({ t: 'act', from: playerId, type: 'syncCoins', p: { coins } });
+    if (host) { const m = host.members.get(playerId); if (m) m.coins = coins + owed(host.room, playerId, wal()); hostHooks.emitState(host.room); }
+    else roomCh.send({ t: 'act', from: playerId, type: 'syncCoins', p: { coins, ...wal() } });
   }
 
   function on(ev, fn) { (handlers[ev] ||= []).push(fn); }
@@ -599,6 +605,8 @@ export function createNet(playerId) {
         return;
       }
       case 'refund': { const amt = Math.floor(Number(p.amount)); if (amt > 0) { coins += amt; store.set('coins', coins); fire('welcome', { coins }); syncRoomCoins(); } return; }
+      case 'wallet': { const n = Math.round(Number(p.n)), d = n - (purse.k === p.k ? purse.n : 0); if (!Number.isFinite(n) || (!d && purse.k === p.k)) return coins; coins = Math.max(0, coins + d); purse = { k: p.k, n }; store.set('coins', coins); store.set('purse', purse); return coins; }
+      case 'syncWallet': syncRoomCoins(); return;
       case 'myCoins': return coins;
       case 'createRoom': createRoom(p); return;
       case 'joinRoom': joinRoom(p.code, !!p.watch); return;
@@ -641,7 +649,7 @@ export function createNet(playerId) {
     backTimers.forEach(clearTimeout);
     backTimers = [400, 3000, 8000].map((ms) => setTimeout(() => {
       if (host) { hostHooks.emitState(host.room); return; }
-      if (roomCh && lastView) roomCh.send({ t: 'act', from: playerId, type: 'join', p: { ...profile, coins, watch: !!lastView.spectator } });
+      if (roomCh && lastView) roomCh.send({ t: 'act', from: playerId, type: 'join', p: { ...profile, coins, ...wal(), watch: !!lastView.spectator } });
     }, ms));
   });
 

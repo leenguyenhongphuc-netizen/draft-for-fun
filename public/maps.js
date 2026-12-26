@@ -64,6 +64,15 @@ const M = {
     + hill(W, H, H * .66, 22, '#c6cdf3') + many(W / 62, (i) => pine(i * 64 + rr(0, 24), H * .7 + rr(-4, 12), rr(.55, .8), '#4f8f8c', '#eef4ff')) + hill(W, H, H * .73, 20, '#dfe7ff')
     + house(W * .24, H * .79, 1.25, { roof: '#cf5566', snow: '#fff' }) + house(W * .8, H * .775, 1, { wall: '#f8dcc4', roof: '#5b76b8', snow: '#fff' }) + hill(W, H, H * .83, 16, '#f3f7ff')
     + pine(W * .53, H * .87, 1.35, '#2f8a6d', '#fff', true) + gift(W * .53 - 36, H * .885, 1, '#ff6f91', '#ffe28a') + gift(W * .53 + 34, H * .89, .9, '#5ec8d8', '#fff') + snowman(W * .86, H * .92, 1.1) + pig(W * .14, H * .925, 1.05) + hill(W, H, H * .95, 8, '#fff') },
+  namoi: { name: '🎆 Đêm Pháo Hoa Năm Mới', dark: 1, sky: ['#141043', '#46307f', '#f08a8c'], fx: 'star', draw: (W, H) => {
+    const boom = (x, y, r, c, c2) => circ(x, y, r * 1.15, c, op(.1)) + circ(x, y, r * .55, c, op(.14)) + many(16, (i) => { const a = i * Math.PI / 8, k = i % 2 ? .78 : 1, X = Math.cos(a), Y = Math.sin(a); return line(`M${f(x + X * r * .24)} ${f(y + Y * r * .24)}L${f(x + X * r * .8 * k)} ${f(y + Y * r * .8 * k)}`, i % 2 ? c2 : c, 2.6, op(.85)) + circ(x + X * r * .95 * k, y + Y * r * .95 * k, r * .05 + 1, i % 2 ? c2 : '#fff'); }) + circ(x, y, r * .1, '#fff');
+    const C = ['#ff6f91', '#ffd54f', '#7ce0ff', '#ffb36b'], q = Math.min(W, 520) / 400;
+    let s = stars(W, H, 70, .5) + boom(W * .24, H * .17, 66 * q, '#ffd54f', '#ff9a6b') + boom(W * .76, H * .13, 58 * q, '#ff7ea8', '#ffd0e4') + boom(W * .54, H * .27, 44 * q, '#7ce0ff', '#c8a7f5') + boom(W * .09, H * .34, 30 * q, '#b8f0a0', '#fff3a8') + boom(W * .91, H * .33, 34 * q, '#ffb36b', '#fff3a8');
+    for (let x = -10, i = 0; x < W; i++) { const w = rr(34, 58), h = H * rr(.1, .2), y = H * .62 - h; s += rect(x, y, w, h + 20, i % 2 ? '#3a2a78' : '#4a3589', 4); for (let a = 0; a < 3; a++) for (let b = 0; b < h / 20 - 1; b++) if (R() > .4) s += rect(x + 7 + a * (w - 16) / 3, y + 10 + b * 20, 6, 8, R() > .3 ? '#ffe28a' : '#ff9bc0', 1.5); x += w + 3; }
+    s += rect(0, H * .63, W, H * .4, '#3a2f7e') + many(38, () => rect(rr(0, W), rr(H * .645, H * .8), rr(14, 52), 3, ['#ffd27a', '#ff8fab', '#8fe0ff'][Math.floor(R() * 3)], 2, op(.5)));
+    s += many(5, (i) => at(W * (.1 + i * .2), H * (.69 + (i % 2) * .05), .95, circ(0, -6, 17, '#ffd27a', op(.28)) + path('M-13 0Q0 11 13 0L8 -9H-8Z', '#ff8fab') + path('M-4 -7Q0 -20 4 -7Z', '#ffe066')));
+    s += hill(W, H, H * .83, 14, '#5b3f86') + hill(W, H, H * .88, 12, '#7a4f9a') + blossom(W * .06, H * .93, 1.2, '#ffd43b', '#ffe684') + blossom(W * .95, H * .93, 1.2, '#ff9ebb', '#ffc7d7', -1) + lantern(W * .33, H * .07, .9) + lantern(W * .66, H * .055, .8);
+    return s + pig(W * .4, H * .935, 1.15) + pig(W * .55, H * .945, .95) + gift(W * .7, H * .95, 1.05, '#ff6f91', '#ffe28a') + many(W / 30, (i) => circ(i * 32 + rr(0, 14), rr(H * .96, H * .99), rr(2.5, 4.5), C[i % 4])); } },
   tet: { name: '🧧 Làng Mai Ngày Tết', sky: ['#ffd9a0', '#ffc9b5', '#ffe9d2'], fx: 'petalY', draw: (W, H) => sun(W * .5, H * .3, 30) + cloud(W * .8, H * .34, 1) + cloud(W * .16, H * .38, .9) + hill(W, H, H * .6, 26, '#f3b98a') + hill(W, H, H * .66, 22, '#e9c07f')
     + house(W * .5, H * .755, 1.25, { wall: '#fff1cf', roof: '#c8473f', win: '#ffcf6b' }) + many(W / 90, (i) => bush(i * 95 + 20, H * .755, .7, '#8cbd6a')) + hill(W, H, H * .75, 14, '#a9d07b')
     + blossom(W * .1, H * .86, 1.35, '#ffd43b', '#ffe684') + blossom(W * .92, H * .85, 1.3, '#ff9ebb', '#ffc7d7', -1) + hill(W, H, H * .85, 12, '#c3dd8d') + many(W / 34, (i) => flower(i * 36 + rr(0, 14), H * .9 + rr(0, H * .07), rr(.7, 1), ['#ff8fab', '#fff', '#ffb347'][i % 3])) + bulbs(W, H * .1, 14, 5, ['#ff7a6b', '#ffc04d']) + lantern(W * .3, H * .1 + 74, .95) + lantern(W * .7, H * .1 + 74, .95) + pig(W * .66, H * .93, 1.05) + at(W * .36, H * .935, 1, rect(-14, -26, 28, 26, '#e23d3d', 4) + circ(0, -14, 7, '#ffd54f') + rect(-14, -26, 28, 7, '#c92f30', 3)) },
@@ -110,7 +119,7 @@ export const MAPS = Object.fromEntries(Object.entries(M).map(([k, m]) => [k, { n
 
 /** Bộ bản đồ của từng trò (tự đổi mỗi ván) */
 export const MAPS_OF = {
-  doiqua: ['noel'], moba: ['rung', 'laudai', 'nongtrai'],
+  doiqua: ['tet'], moba: ['rung', 'laudai', 'nongtrai'], banca: ['daibien'],
   lobby: ['laudai', 'anhdao', 'bien', 'keo'],
   cangua: ['nongtrai', 'tet', 'sapa'], typhu: ['bien', 'hoian', 'sapa'], caro: ['thuvien', 'anhdao', 'keo'],
   chess: ['laudai', 'thuvien', 'anhdao', 'rung'], chess4: ['rung', 'laudai', 'vutru'], xiangqi: ['sapa', 'hoian', 'anhdao'],
@@ -119,15 +128,26 @@ export const MAPS_OF = {
   fold: ['anhdao', 'keo', 'thuvien'], snake: ['rung', 'nongtrai', 'keo'], baucua: ['tet', 'hoicho', 'hoian'], taixiu: ['hoicho', 'neon', 'tet'],
   spin: ['hoicho', 'keo', 'vutru'], duoihinh: ['keo', 'daibien', 'laudai'], duathu: ['nongtrai', 'sapa', 'bien'], noitu: ['thuvien', 'rung', 'daibien'], hippo: ['bien', 'daibien', 'laudai'],
 };
-/** Mùa Noel (18/12 – 1/1): thêm Làng Tuyết vào mọi trò */
-export function isXmas(d = new Date()) { const m = d.getMonth(), k = d.getDate(); return (m === 11 && k >= 18) || (m === 0 && k <= 1); }
+/** Mồng 1 Tết Âm lịch (tháng, ngày dương) */
+export const LUNAR = { 2027: [2, 6, 'Đinh Mùi'], 2028: [1, 26, 'Mậu Thân'], 2029: [2, 13, 'Kỷ Dậu'], 2030: [2, 2, 'Canh Tuất'] };
+/** Mùa lễ: noel 18–25/12 · namoi 26/12–3/1 · tet từ 4/1 tới rằm tháng Giêng · còn lại để trống */
+export function season(d = new Date()) {
+  const m = d.getMonth() + 1, k = d.getDate();
+  if (m === 12 && k >= 18) return k <= 25 ? 'noel' : 'namoi'; if (m === 1 && k <= 3) return 'namoi';
+  const L = LUNAR[d.getFullYear()]; return L && d < new Date(d.getFullYear(), L[0] - 1, L[1] + 15) ? 'tet' : '';
+}
+/** Mốc đếm ngược sắp tới (giờ Việt Nam): giao thừa dương lịch hoặc Tết Âm lịch */
+export function nextFest(now = Date.now()) {
+  const y = new Date(now + 7 * 3600e3).getUTCFullYear(), L = LUNAR[y], tet = L && Date.UTC(y, L[0] - 1, L[1]) - 7 * 3600e3;
+  if (tet && now < tet) return { at: tet, name: `Tết ${L[2]}` }; return { at: Date.UTC(y + 1, 0, 1) - 7 * 3600e3, name: `năm ${y + 1}` };
+}
 const hash = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 /** Chọn bản đồ: chủ phòng đã chọn thì dùng, không thì xoay theo phòng + chủ đề ván (cả phòng thấy giống nhau) */
 export function pickMap(game, key, forced) {
   if (forced && M[forced]) return forced;
-  if (game === 'lobby' && isXmas()) return 'noel';
+  const ss = season(); if (game === 'lobby' && ss) return ss;
   const list = [...(MAPS_OF[game] || MAPS_OF.lobby)];
-  if (isXmas()) list.unshift('noel');
+  if (ss && !list.includes(ss)) list.unshift(ss);
   return list[hash(key) % list.length];
 }
 
