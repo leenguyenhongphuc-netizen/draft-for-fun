@@ -508,7 +508,6 @@ function initLobby() {
     b.onclick = () => openGame(k);
     feat.appendChild(b);
   });
-  const sea = document.createElement('button'); sea.type = 'button'; sea.className = 'feat sea'; sea.dataset.game = 'banca'; sea.innerHTML = '<span class="ft-t"><b>Bắn Cá Đại Dương</b><small>Game mới: 4 người chung một vùng biển, bắn cá kiếm xu, sắm súng xịn</small></span>'; sea.onclick = () => openGame('banca'); feat.appendChild(sea);
   [40, 34, 49].forEach((id) => feat.querySelector('.ft-cards').appendChild(cardEl(id)));
   feat.querySelector('.ft-chess').innerHTML = ['N', 'K', 'Q'].map((t, i) => `<svg viewBox="0 0 100 100"><g fill="${i === 1 ? '#fff4e6' : i ? '#ffc4d8' : '#7a62b8'}" stroke="${i ? '#7a5470' : '#1d1238'}" stroke-width="2.6" stroke-linejoin="round">${cutePiece(t, i === 0)}</g></svg>`).join('');
   // Lọc theo nhóm
@@ -1748,7 +1747,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261226-0330';
+const APP_VERSION = '20261226-0408';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {
