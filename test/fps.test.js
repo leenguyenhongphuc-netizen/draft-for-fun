@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { Match, FpsRoom, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn } from '../public/game/fps.js';
+import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn } from '../public/game/fps.js';
 import { BOXES, SPAWN, SCATTER, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM } from '../public/game/fps-map.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -49,4 +49,18 @@ test('fps phòng: thiếu người thì bot vào, đổi chế độ, đổi đ�
 });
 test('fps đủ hình: súng, nhân vật, ánh sáng sân, tổng dung lượng tải vừa phải', () => {
   const D = new URL('../public/img/fps/', import.meta.url), L = ['level.bin.gz', 'units.bin.gz', 'lm.webp', 'signs.webp', ...WKEYS.map((k) => `w_${k}.webp`), ...'brick plaster siding wood road pave cobble grass tile stone'.split(' ').map((k) => `t_${k}.webp`)]; let n = 0; for (const f of L) { assert.ok(existsSync(new URL(f, D)), f); n += statSync(new URL(f, D)).size; } assert.ok(n < 5.5e6, 'tổng ' + n); assert.ok(Math.abs(turn(3, -3)) < 0.3);
+});
+test('fps tủ súng: luật trận khoá đúng ô súng, bắn chùm không vượt số viên, bắn xa yếu dần', () => {
+  assert.deepEqual(kitOf('all', ['sg', 'rv']), ['sg', 'rv']); assert.deepEqual(kitOf('all', ['pt', 'zz']), ['ar', 'pt']); assert.deepEqual(kitOf('pt', ['sg', 'rv']), [null, 'rv']); assert.deepEqual(kitOf('sn', null), ['sn', null]); assert.deepEqual(kitOf('kn', ['ar', 'pt']), [null, null]);
+  for (const k of [...MAIN, ...SIDE]) { const G = GUNS[k]; assert.ok(WKEYS.includes(k) && G.mag && G.load && G.name); const near = G.dmg * (G.n || 1) * falloff(G, 3), t = (Math.ceil(HP / near) - 1) * G.gap; assert.ok(t >= 0 && t < 1.7, `${k} hạ ở gần mất ${t}s`); assert.ok(falloff(G, 70) <= falloff(G, 5)); }
+  assert.ok(!PRICE.ar && !PRICE.pt, 'súng đầu tiên miễn phí');
+  const M = calm(2), [a, b] = M.men; place(a, 0, 0, 0); place(b, 3, 0, 0); b.hp = 1e4; const h0 = b.hp; M.blast(a, 'sg', [[1, 50, 50]], 3, 1, 0); assert.equal(h0 - b.hp, GUNS.sg.n * GUNS.sg.dmg); M.blast(a, 'ar', [[1, 5, 0]], 3, 1, 0); assert.equal(h0 - b.hp, GUNS.sg.n * GUNS.sg.dmg, 'súng thường không bắn chùm được');
+});
+test('fps phòng: súng đã chọn theo vào trận, không bắn được súng ngoài túi, đổi súng có từ lần hồi sinh sau', () => {
+  const r = room(1); r.action(0, { a: 'kit', k: ['sm', 'rv'] }); assert.deepEqual(r.picks()[0].kit, ['sm', 'rv']); r.action(0, { a: 'conf', rule: 'hack', goal: 7, time: 1 }); const v = r.viewFor('p0').fp; assert.equal(v.rule, 'all'); assert.equal(v.goal, 0); r.action(0, { a: 'conf', goal: 15, time: 180 }); assert.equal(r.viewFor('p0').fp.aim, 15);
+  assert.equal(r.start(), null); const M = r.match, me = M.men.find((p) => !p.bot); assert.deepEqual(me.kit, ['sm', 'rv']); assert.equal(M.goal, 15); assert.equal(M.time, 180); M.t = 1; const w = (k) => WKEYS.indexOf(k); assert.ok(r.may(me, w('sm')) && r.may(me, w('rv')) && !r.may(me, w('sn')));
+  r.onFast(0, { q: 1, sp: me.sp, p: [me.x, me.y, me.z, 0, 0, 0, w('sm')], c: [[1, 7, 'mg', 'pt']] }); assert.deepEqual(me.kit, ['sm', 'rv'], 'đang chơi thì giữ súng cũ'); me.safe = 0; M.hurt(me, 500, null, 0, 'ar', 0, 0); go(M, 4); assert.deepEqual(me.kit, ['mg', 'pt'], 'hồi sinh cầm súng mới'); r.destroy();
+});
+test('fps luật riêng: chỉ súng lục, chỉ bắn tỉa, chỉ dao thì bot vẫn đánh ra kết quả', () => {
+  for (const rule of Object.keys(RULES).slice(1)) { const M = new Match(Array.from({ length: 6 }, (_, i) => ({ hero: CHARS[i], team: i % 2 })), Array(6).fill(true), { rnd, rule, goal: 15 }); let n = 0; while (M.over < 0 && n++ < 30 * 400) M.step(); assert.ok(M.over >= 0 && Math.max(...M.kills) >= 10, `${rule} ${M.kills}`); const W = new Set(M.men.flatMap((p) => Object.keys(p.kw))); W.delete('nade'); assert.ok([...W].every((k) => (rule === 'kn' ? k === 'kn' : rule === 'sn' ? k === 'sn' : SIDE.includes(k))), `${rule}: ${[...W]}`); }
 });

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
 
-const IMG = './img/fps/', V = '?v=1';
+const IMG = './img/fps/', V = '?v=2';
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148']];
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
@@ -100,7 +100,7 @@ async function make(onPart) {
   const geos = {}, G = (k, n, fur, t) => (geos[[k, n, fur, t]] ||= partGeo(UN, UN.h.m[k].parts.find((e) => e.name === n), fur, COL[t || 0][0], COL[t || 0][1])), names2 = (k) => UN.h.m[k].parts.map((e) => e.name), meta = (k) => UN.h.m[k].meta;
   const gunMesh = (k, mat, fur, t) => { const g = new THREE.Group(), p = {}; for (const n of names2(k)) { p[n] = new THREE.Mesh(G(k, n, fur, t), mat); p[n].frustumCulled = false; g.add(p[n]); } g.p = p; return g; };
   const nadeM = unitMat(true), nades = []; const handMat = unitMat(true); handMat.uniforms.rk.value = 0.16;
-  const HM = { ar: gunMesh('g_ar', handMat), pt: gunMesh('g_pt', handMat), kn: gunMesh('g_kn', handMat), nade: gunMesh('g_nade', handMat) }, HG = new THREE.Group(); hand.add(HG); Object.values(HM).forEach((m) => { m.visible = false; HG.add(m); }); let paws = null, pawKey = '';
+  const HM = Object.fromEntries(['ar', 'pt', 'kn', 'nade', 'sm', 'sg', 'sn', 'mg', 'rv'].map((k) => [k, gunMesh('g_' + k, handMat)])), HG = new THREE.Group(); hand.add(HG); Object.values(HM).forEach((m) => { m.visible = false; HG.add(m); }); let paws = null, pawKey = '';
   const v3 = new THREE.Vector3();
   S = { renderer, scene, cam, fx, hx, HG, HM, hcam, meta, W: 0, H: 0, dpr: 0, handMat, SC, pool: {},
     size(W, H, dpr) { this.W = W; this.H = H; this.dpr = dpr; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cam.aspect = hcam.aspect = W / H; cam.updateProjectionMatrix(); hcam.updateProjectionMatrix(); },
@@ -108,6 +108,11 @@ async function make(onPart) {
     paws(fur, team) { const k = fur + team; if (k === pawKey) return paws; paws && Object.values(paws).forEach((m) => HG.remove(m)); pawKey = k; paws = { L: new THREE.Mesh(G('pawL', 'body', fur, team), handMat), R: new THREE.Mesh(G('pawR', 'body', fur, team), handMat) }; HG.add(paws.L, paws.R); paws.L.frustumCulled = paws.R.frustumCulled = false; return paws; },
     fur: (h) => UN.h.fur[h],
     view(x, y, z, yaw, pit, roll) { cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(x + Math.cos(yaw) * Math.cos(pit), y + Math.sin(pit), z + Math.sin(yaw) * Math.cos(pit)); if (roll) cam.rotateZ(roll); cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; fx.R = [e[0], e[1], e[2]]; fx.Q = [e[4], e[5], e[6]]; fx.eye = [x, y, z]; hx.eye = [0, 0, 0]; },
+    /** Tủ súng: một khẩu xoay chậm bên phải màn hình; t0: lúc vừa đổi súng */
+    show(k, t, t0) {
+      for (const w in HM) HM[w].visible = w === k; if (paws) paws.L.visible = paws.R.visible = false; const m = HM[k], c = (m.mid ||= new THREE.Box3().setFromObject(m.p.body).applyMatrix4(HG.matrixWorld.clone().invert()).getCenter(new THREE.Vector3())), big = !['pt', 'rv'].includes(k); for (const n in m.p) { m.p[n].position.set(0, 0, 0); m.p[n].visible = !(k === 'sg' && n === 'mag'); }
+      const a = Math.PI * 1.5 + 0.25 + Math.sin(t * 0.7) * 0.4, s = (big ? (k === 'sn' ? 0.8 : k === 'sm' ? 1.05 : 0.95) : 1.6) * Math.min(1, 0.7 + (t - t0) * 2), W2 = Math.tan((23 * Math.PI) / 180) * 1.5, x = 0.44 * W2 * hcam.aspect, y = 0.3 * W2; HG.rotation.order = 'YXZ'; HG.rotation.set(0.12, a, 0); HG.scale.setScalar(s); v3.copy(c).multiplyScalar(s).applyEuler(HG.rotation); HG.position.set(x - v3.x, y - v3.y + Math.sin(t * 1.6) * 0.008, -1.5 - v3.z); handMat.uniforms.lit.value = 1; handMat.uniforms.hot.value = 0; handMat.uniforms.sun.value.set(-0.45, 0.75, 0.5);
+    },
     /** Nắng chiếu trong khung súng trên tay, đổi theo hướng nhìn */
     handSun() { v3.set(...SUN).applyQuaternion(cam.quaternion.clone().invert()); handMat.uniforms.sun.value.copy(v3); },
     at(x, y, z) { v3.set(x, y, z).project(cam); return { x: ((v3.x + 1) / 2) * this.W, y: ((1 - v3.y) / 2) * this.H, z: v3.z }; },
@@ -117,8 +122,8 @@ async function make(onPart) {
       if (!u) {
         const M = meta(hero), mat = unitMat(false), g = new THREE.Group(), top = new THREE.Group(), mk = (n, to) => { const m = new THREE.Mesh(G(hero, n, null, t), mat); m.position.set(...(M.at[n] || [0, 0, 0])); to.add(m); return m; }; g.add(top); g.scale.setScalar(SC);
         const PY = 0.85, up = mk('up', top), head = mk('head', top); top.position.y = PY; up.position.y -= PY; head.position.y -= PY; const legL = mk('legL', g), legR = mk('legR', g), guns = {};
-        for (const [k, o] of [['ar', 'g_ar'], ['pt', 'g_pt'], ['kn', 'g_kn'], ['nade', 'g_nade']]) { const q = gunMesh(o, mat); q.scale.setScalar(k === 'ar' ? 1.5 : 1.75); q.position.set(M.gun[0], M.gun[1] - PY, M.gun[2] - (k === 'ar' ? 0.02 : 0)); q.visible = k === 'ar'; top.add(q); guns[k] = q; }
-        u = { g, top, up, head, legL, legR, guns, mat, hero, t, key, PY, hy: head.position.y, remove() { if (!u.on) return; u.on = false; scene.remove(g); L2.push(u); } };
+        const gun = (k) => { if (!guns[k]) { const q = (guns[k] = gunMesh('g_' + k, mat)), big = !['pt', 'rv', 'kn', 'nade'].includes(k); q.scale.setScalar(big ? 1.5 : 1.75); q.position.set(M.gun[0], M.gun[1] - PY, M.gun[2] - (big ? 0.02 : 0)); if (k === 'sg') q.p.mag.visible = false; top.add(q); } for (const j in guns) guns[j].visible = j === k; return guns[k]; }; gun('ar'); // súng nào cầm tới mới dựng
+        u = { g, top, up, head, legL, legR, gun, mat, hero, t, key, PY, hy: head.position.y, remove() { if (!u.on) return; u.on = false; scene.remove(g); L2.push(u); } };
       }
       u.on = true; u.g.visible = true; u.mat.uniforms.hot.value = 0; u.mat.uniforms.rim.value.set(...rim); u.mat.uniforms.rk.value = 0.75; u.g.rotation.set(0, 0, 0); u.g.scale.setScalar(SC); scene.add(u.g); return u;
     },
