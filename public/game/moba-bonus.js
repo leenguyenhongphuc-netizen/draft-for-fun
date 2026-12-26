@@ -1,20 +1,20 @@
 // ✨ Phép bổ trợ và bảng ngọc của Đấu Trường Pum: chọn trước trận, đổi được theo từng tướng. Máy chủ phòng và máy khách dùng chung bảng này.
 // need: phải có tướng địch trong tầm r mới dùng được
 export const SPELLS = [
-  { id: 'nhay', name: 'Nhảy Vèo', cd: 85, r: 4.5, dir: 1, tip: 'Nhảy ngay tới một chỗ gần đó để đuổi theo hoặc chạy thoát' },
-  { id: 'keo', name: 'Kẹo Hồi Sức', cd: 75, r: 8, tip: 'Hồi máu cho mình và đồng đội yếu máu nhất ở gần' },
-  { id: 'gio', name: 'Giày Gió', cd: 60, r: 0, tip: 'Hết bị làm chậm, chạy nhanh hơn 45% trong 4,5 giây' },
-  { id: 'bong', name: 'Bong Bóng', cd: 60, r: 0, tip: 'Có lá chắn trong 2,5 giây, bấm đúng lúc địch tung chiêu' },
-  { id: 'ot', name: 'Ớt Cay', cd: 70, r: 6.5, need: 1, tip: 'Địch gần nhất bị cay 4 giây: mất máu bỏ qua giáp, được hồi máu chỉ còn một nửa' },
-  { id: 'ngu', name: 'Buồn Ngủ', cd: 75, r: 6.5, need: 1, tip: 'Địch gần nhất đi chậm 45% và đánh yếu đi 35% trong 3 giây' },
+  { id: 'nhay', fit: 'heo meo soc cao', name: 'Nhảy Vèo', cd: 70, r: 4.5, dir: 1, tip: 'Nhảy ngay tới một chỗ gần đó để đuổi theo hoặc chạy thoát' },
+  { id: 'keo', fit: 'tho gau meo', name: 'Kẹo Hồi Sức', cd: 75, r: 8, tip: 'Hồi máu cho mình và đồng đội yếu máu nhất ở gần' },
+  { id: 'gio', fit: 'meo tho soc', name: 'Giày Gió', cd: 60, r: 0, tip: 'Hết bị làm chậm, chạy nhanh hơn 45% trong 4,5 giây' },
+  { id: 'bong', fit: 'tho gau heo cao', name: 'Bong Bóng', cd: 60, r: 0, tip: 'Có lá chắn trong 2,5 giây, bấm đúng lúc địch tung chiêu' },
+  { id: 'ot', fit: 'soc cao meo heo', name: 'Ớt Cay', cd: 70, r: 6.5, need: 1, tip: 'Địch gần nhất bị cay 4 giây: mất máu bỏ qua giáp, được hồi máu chỉ còn một nửa' },
+  { id: 'ngu', fit: 'heo gau soc', name: 'Buồn Ngủ', cd: 75, r: 6.5, need: 1, tip: 'Địch gần nhất đi chậm 45% và đánh yếu đi 35% trong 3 giây' },
 ];
 export const RUNES = [
-  { id: 'ba', name: 'Ba Ngôi Sao', tip: 'Trúng một tướng 3 lần trong 4 giây thì nổ thêm sát thương lớn. Hồi 14 giây' },
-  { id: 'sao', name: 'Sao Chổi', tip: 'Chiêu trúng tướng thì gọi thêm sao rơi trúng người đó. Hồi 8 giây' },
-  { id: 'hang', name: 'Vương Miện', tip: 'Mỗi lần trúng tướng thì mạnh thêm 4%, cộng dồn tới 5 lần, nghỉ đánh 4 giây là mất' },
-  { id: 're', name: 'Rễ Sồi', tip: 'Cứ 5 giây, đòn đánh thường trúng tướng hồi 4% máu và tăng 8 máu tối đa tới hết trận' },
-  { id: 'tt', name: 'Tim Thiên Thần', tip: 'Mọi hồi máu và lá chắn do bạn tạo ra mạnh thêm 25%' },
-  { id: 'may', name: 'Bước Mây', tip: 'Trúng tướng thì chạy nhanh 25% và hồi chút máu. Hồi 10 giây' },
+  { id: 'ba', fit: 'soc meo', name: 'Ba Ngôi Sao', tip: 'Trúng một tướng 3 lần trong 4 giây thì nổ thêm sát thương lớn. Hồi 14 giây' },
+  { id: 'sao', fit: 'cao tho', name: 'Sao Chổi', tip: 'Chiêu trúng tướng thì gọi thêm sao rơi trúng người đó. Hồi 8 giây' },
+  { id: 'hang', fit: 'meo cao', name: 'Vương Miện', tip: 'Mỗi lần trúng tướng thì mạnh thêm 3,5%, cộng dồn tới 5 lần, nghỉ đánh 4 giây là mất' },
+  { id: 're', fit: 'heo gau', name: 'Rễ Sồi', tip: 'Cứ 5 giây, đòn đánh thường trúng tướng hồi 3% máu và tăng 6 máu tối đa tới hết trận' },
+  { id: 'tt', fit: 'tho gau', name: 'Tim Thiên Thần', tip: 'Hồi máu và lá chắn bạn tạo ra mạnh thêm 25%. Trúng tướng thì hồi máu cho mình và đồng đội yếu nhất ở gần, hồi 7 giây' },
+  { id: 'may', fit: 'heo tho soc', name: 'Bước Mây', tip: 'Trúng tướng thì chạy nhanh 30% và hồi máu. Hồi 8 giây' },
 ];
 // 3 hàng ngọc phụ, mỗi hàng chọn 1. s: chỉ số cộng thẳng, p: công dụng riêng
 export const GEMS = [

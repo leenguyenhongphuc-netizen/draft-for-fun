@@ -1022,6 +1022,7 @@ function renderControls() {
   }
   const waiting = s.state === 'waiting' || (s.state === 'ended' && !reviewing && $('#resultModal').classList.contains('hidden'));
   $('#waitPanel').classList.toggle('hidden', !waiting || s.game === 'doiqua'); // Đổi Quà có màn chuẩn bị riêng
+  $('#closeResult').textContent = s.game === 'moba' ? '📊 Bảng tổng kết' : '👀 Xem ván'; $('#lob3dBtn').classList.toggle('hidden', s.game !== 'moba');
   if (waiting) {
     const count = s.seats.filter(Boolean).length;
     const max = s.maxSeats || 4;
@@ -1095,9 +1096,10 @@ $('#actions').addEventListener('pointerdown', (e) => {
 });
 $('#startBtn').onclick = () => socket.emit('start');
 $('#againBtn').onclick = () => { reviewing = false; $('#resultModal').classList.add('hidden'); if (state.hostId === playerId) socket.emit('start'); else renderControls(); };
-$('#closeResult').onclick = () => { reviewing = true; $('#resultModal').classList.add('hidden'); renderControls(); };
+$('#closeResult').onclick = () => { const G = GAMES[state.game]; if (G?.ui?.review) return G.ui.review(state, uiCtx); reviewing = true; $('#resultModal').classList.add('hidden'); renderControls(); };
 $('#reopenResult').onclick = () => { $('#resultModal').classList.remove('hidden'); renderControls(); };
 $('#reviewAgain').onclick = () => { reviewing = false; socket.emit('start'); };
+$('#lob3dBtn').onclick = () => GAMES[state.game]?.ui?.show?.(state, uiCtx);
 $('#addBotBtn').onclick = () => socket.emit('addBot', {});
 $('#leaveBtn').onclick = () => {
   if (state && state.state === 'playing' && state.seats[state.mySeat]?.inGame && !confirm('Đang chơi dở, rời phòng thì bot sẽ đánh thay bạn. Rời nhé?')) return;
@@ -1180,7 +1182,7 @@ function nameOf(seat) { const p = state && state.seats[seat]; return p ? p.avata
 function onEvent(ev) {
   if (!state) return;
   const G = GAMES[state.game || 'tienlen'];
-  if (G && G.ui && G.ui.onEvent) G.ui.onEvent(ev, uiCtx);
+  if (G && G.ui && G.ui.onEvent && G.ui.onEvent(ev, uiCtx) === true) return; // game tự lo sự kiện này
   const pos = relPos(ev.seat ?? 0);
   switch (ev.kind) {
     case 'deal':
@@ -1616,6 +1618,7 @@ const uiCtx = {
   rerender: () => { if (!state) return; const G2 = GAMES[state.game || 'tienlen']; if (G2 && G2.ui) G2.ui.render(state, null, uiCtx); },
   banner(text, mine, html = false) { const b = $('#turnBanner'); if (html) b.innerHTML = text; else b.textContent = text; b.classList.toggle('mine', !!mine); },
   playerId: () => playerId,
+  rerenderRoom: () => { const G2 = GAMES[state?.game]; G2?.ui?.hide?.(); renderControls(); },
 };
 
 // ---------- 🧧 Vòng quay lì xì ----------
@@ -1747,7 +1750,7 @@ initLobby();
 showLobby();
 
 // ---------- Báo có bản mới ----------
-const APP_VERSION = '20261226-0415';
+const APP_VERSION = '20261226-0459';
 document.querySelectorAll('.lobby-card').forEach((c) => { const v = document.createElement('div'); v.className = 'app-ver'; v.textContent = 'Phiên bản ' + APP_VERSION; c.appendChild(v); });
 async function checkUpdate() {
   try {

@@ -240,6 +240,15 @@ elif k == 'ic':
     elif arg=='gang':
         y=mat('#ffc93d',.5,sheen=.4); k=mat('#4a2f2a',.5); sph(.82,(0,0,.1),y,sc=(1,.6,1)); sph(.36,(-.85,-.1,.05),y,sc=(.8,.8,1.2)); cyl(.62,.4,(0,0,-.85),mat('#fff6ea',.6),.08); [cyl(.835-.05*abs(i),.13,(0,0,.1+i*.38),k,.02).__setattr__('scale',(1,.61,1)) for i in (-1,0,1)]
         [sph(.42,(s*.5,.35,.95),mat('#dff3ff',.15,coat=1),sc=(.75,.25,1)) for s in (-1,1)]
+    elif arg=='dien':
+        def bolt(x,z,k,rot,m,y): 
+            c=bpy.data.curves.new('b','CURVE'); c.dimensions='2D'; c.fill_mode='BOTH'; c.extrude=.13*k; c.bevel_depth=.05*k; c.bevel_resolution=3; q=c.splines.new('POLY'); pts=[(.25,1.2),(-.55,-.12),(-.08,-.12),(-.3,-1.2),(.6,.28),(.12,.28),(.5,1.2)]; q.points.add(len(pts)-1); q.use_cyclic_u=True
+            for a_,b_ in zip(q.points,pts): a_.co=(b_[0]*k,b_[1]*k,0,1)
+            o=bpy.data.objects.new('b',c); C.objects.link(o); c.materials.append(m); o.location=(x,y,z); o.rotation_euler=(math.pi/2,rot,0)
+        bl=mat('#8fdcff',.15,coat=1,metal=.2); cone(.36,.02,1.75,(.32,0,.5),bl,v=4,rot=(0,.62,0)); cube((1.0,.3,.2),(-.3,0,-.36),gold,.07,rot=(0,.62,0)); cyl(.15,.75,(-.6,0,-.75),mat('#6a4fc0',.5),.04,rot=(0,.62,0)); sph(.2,(-.84,0,-1.08),gold); bolt(.42,.22,.95,.12,mat('#ffe04a',.3,emit=.9),-.5)
+    elif arg=='lua':
+        for x,z,k_,y_ in ((-.78,.25,.62,.3),(.78,.25,.62,.3),(0,.5,.85,.45)): flame(x,z,k_,y_)
+        r_=mat('#e2462c',.3,coat=.8,metal=.2); sph(.82,(0,0,-.2),r_,sc=(1,.6,1.05)); [sph(.36,(q*.78,-.02,.18),gold,sc=(1.05,.8,.8)) for q in (-1,1)]; cyl(.6,.2,(0,0,-1.0),gold,.06).scale=(1,.7,1); heart(.62,(0,-.55,-.18),mat('#ffd34d',.2,emit=.7))
     elif arg=='nanh':
         w=mat('#fffaf0',.25,coat=1); [cone(.36,.03,1.25,(s*.52,0,-.2),w,rot=(math.pi,0,0)) for s in (-1,1)]; sph(.62,(-.5,0,.62),w,sc=(.8,.6,.75)); sph(.62,(.5,0,.62),w,sc=(.8,.6,.75)); sph(.5,(0,0,.6),w,sc=(1,.6,.7)); sph(.95,(0,.1,1.0),mat('#ff7d9c',.4,coat=.6),sc=(1.15,.5,.42)); sph(.17,(.52,-.05,-1.12),mat('#ff3558',.2,coat=1),sc=(1,1,1.3))
     elif arg=='ot':
