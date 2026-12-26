@@ -58,12 +58,23 @@ def m_fount(t):                                    # đài pha lê ở bệ hồ
     a,b,c,d=TEAM[t]; g=mat('#ffd06a',.35); cyl(1.0,.35,(0,0,.17),mat('#e6d9dc',.8),.08,v=16); cone(.7,.42,1.0,(0,0,.8),mat('#f3e6ec',.8),v=12); cyl(.62,.16,(0,0,1.32),g,.04,v=16)
     crystal(.52,1.9,(0,0,2.35),mat(a,.12,coat=1,emit=.6))
     for i in range(4): an=i*math.pi/2+.78; x,y=math.cos(an),math.sin(an); cone(.12,.02,.95,(x*.62,y*.62,1.75),g,v=6,rot=(-y*.3,x*.3,0)); sph(.13,(x*.78,y*.78,2.25),mat(b,.3,emit=1.6),seg=10)
-STATIC = {'treeA':lambda:m_tree(('#2f8f5b','#3aa066','#279060','#4bb170')),'treeB':lambda:m_tree(('#4c9f45','#5fb350','#73c25b','#499a48'),2),'treeP':lambda:m_tree(('#f27fab','#ff9cc2','#e96c9d','#ffb2cf'),4),'pine':m_pine,'rock0':lambda:m_rock(0),'rock1':lambda:m_rock(1),'bush':m_bush,'mush':m_mush,'tuft':m_tuft,'reed':m_reed,
+def m_icew():                                      # một khối của tường băng (Cụt Tuyết)
+    a=mat('#8fdcff',.15,coat=1,emit=.12); b=mat('#d9f5ff',.15,coat=1,emit=.2)
+    for x,y,h,r,m,ry in ((0,0,2.5,.52,a,.05),(-.5,.18,1.7,.36,b,-.16),(.52,.1,1.9,.38,b,.18),(.12,-.42,1.25,.34,a,.1),(-.3,-.35,.9,.28,b,-.2)): cone(r,r*.82,h*.7,(x,y,h*.35),m,v=6,rot=(0,ry*.6,.3)); cone(r*.82,.02,h*.36,(x+ry*h*.42,y,h*.87),m,v=6,rot=(0,ry*.6,.3))
+    blob(.75,(0,0,.08),'#f4fbff',.12,12,(1.1,.95,.34),seed=3)
+def m_nest():                                      # ổ trứng làm bẫy (Vịt Xạ Thủ)
+    for i in range(12): a=i*math.pi/6; o=cone(.13,.04,.85,(math.cos(a)*.62,math.sin(a)*.62,.16),mat(('#c99a5a','#a97a42','#e0b877')[i%3],.9),v=6,rot=(math.pi/2-.25,0,a+.35))
+    blob(.62,(0,0,.1),'#8f6536',.08,12,(1,1,.25),seed=5)
+    for x,y,k,c in ((-.24,.08,.31,'#fff3d6'),(.27,.1,.29,'#ffe08a'),(0,-.24,.33,'#ffd34d')): sph(k,(x,y,.36),mat(c,.3),sc=(.85,.85,1.15),seg=14)
+    for i in range(8): a=i*math.pi/4+.2; cone(.09,.0,.42,(math.cos(a)*.92,math.sin(a)*.92,.2),mat('#dfe6f0',.4),v=6,rot=(-math.sin(a)*.5,math.cos(a)*.5,0))
+STATIC = {'icew':m_icew,'nest':m_nest,'treeA':lambda:m_tree(('#2f8f5b','#3aa066','#279060','#4bb170')),'treeB':lambda:m_tree(('#4c9f45','#5fb350','#73c25b','#499a48'),2),'treeP':lambda:m_tree(('#f27fab','#ff9cc2','#e96c9d','#ffb2cf'),4),'pine':m_pine,'rock0':lambda:m_rock(0),'rock1':lambda:m_rock(1),'bush':m_bush,'mush':m_mush,'tuft':m_tuft,'reed':m_reed,
   'lamp_b':lambda:m_lamp('b'),'lamp_r':lambda:m_lamp('r'),'bridge':m_bridge,'rubble':m_rubble,'fruit':m_fruit,'fount_b':lambda:m_fount('b'),'fount_r':lambda:m_fount('r'),'tower_b':lambda:tower('b'),'tower_r':lambda:tower('r'),'nexus_b':lambda:nexus('b'),'nexus_r':lambda:nexus('r')}
 
 # ---------- Vị trí (toạ độ game: x dọc đường, z ngang) ----------
 def river(z): return .9*math.sin(z*.42)
 BUSH = [(x,z) for x in (-17.5,-7,7,17.5) for z in (-6.9,6.9)]   # giống BUSHES trong public/game/moba.js
+CAMP = [(-12.25,-1,'nam'),(-12.25,1,'cua'),(12.25,1,'nam'),(12.25,-1,'cua')]   # ô rừng khoét vào vách, giống CAMPS và zMax trong public/game/moba.js
+def pocket(x,z,m=0): return any(z*s>8.4-m and ((x-cx)/(3.6+m))**2+(max(0,z*s-8.4)/(3.0+m))**2<1 for cx,s,_ in CAMP)
 def layout():
     R = random.Random(23); L = {k: [] for k in STATIC}; put = lambda k,x,z,s: L[k].append([round(x,2),round(z,2),round(s,2),round(R.uniform(0,6.28),2)])
     for side in (-1,1):
@@ -95,6 +106,11 @@ def layout():
     for bx,bz in BUSH:                                # mỗi bụi: cỏ mọc kín một khoảng bầu dục
         for i in range(30):
             a=i*2.4; q=math.sqrt((i+.5)/30); put('reed',bx+math.cos(a)*q*2.2,bz+math.sin(a)*q*1.3,R.uniform(.85,1.15))
+    for k in L: L[k]=[q for q in L[k] if not pocket(q[0],q[1],{'rock':.9,'bush':.9,'mush':.7,'tree':2.7,'pine':2.7,'tuft':-.5}.get(k[:4],0))]
+    for cx,s,kd in CAMP:                              # vách quây quanh ô rừng
+        for i in range(11):
+            a=.22+(math.pi-.44)*i/10; put(('rock0','bush','rock1')[i%3],cx+math.cos(a)*4.75,s*(8.4+math.sin(a)*4.1),R.uniform(.85,1.1))
+        for i in range(5): a=.6+i*.5; put('mush' if kd=='nam' else 'tuft',cx+math.cos(a)*3.6,s*(8.4+math.sin(a)*3.0),R.uniform(.6,.9) if kd=='nam' else 1.3)
     L['bridge']=[[0,0,1,0]]; return L
 
 if what == 'map':
@@ -145,6 +161,12 @@ if what == 'map':
         if abs(x-river(-y))<2.2 or abs(x)>25.3: continue
         flower(x,y,R.choice(('#ff8fb6','#ffffff','#ffd84d','#b79bff')),R.uniform(.7,1.1))
     for bx,bz in BUSH: cyl(1,.02,(bx,-bz,.02),mat('#3f7f3a',.95),0,v=40).scale=(2.5,1.6,1)
+    for cx,s,kd in CAMP:                              # nền ô rừng: lối mòn vào, đất nện, vành đá, hoa văn màu theo loại quái
+        for i in range(16): cyl(.95+.2*math.sin(i*1.7),.02,(cx+.35*math.sin(i*.6),-s*(3.0+i*.36),.02+i*3e-5),R.choice((d0,d1)),0,v=18)
+        a_,b_,c_=(('#6d5a86','#8f78b5','#c9b2f0') if kd=='nam' else ('#b98a45','#dcb45f','#ffe39a'))
+        cyl(1,.03,(cx,-s*9.0,.03),mat('#a9814f',.95),0,v=48).scale=(3.35,2.55,1); cyl(1,.03,(cx,-s*9.2,.045),mat(a_,.95),0,v=48).scale=(2.5,1.85,1); cyl(1,.03,(cx,-s*9.2,.06),mat(b_,.9),0,v=48).scale=(1.75,1.3,1)
+        for i in range(18): a=i*math.pi/9; cube((.42,.3,.12),(cx+math.cos(a)*2.55,-s*9.2+math.sin(a)*1.9,.08),R.choice(stones),.04,rot=(0,0,a+R.uniform(-.2,.2)))
+        for i in range(8): a=i*math.pi/4+.2; sph(.13,(cx+math.cos(a)*1.35,-s*9.2+math.sin(a)*1.0,.08),mat(c_,.4,emit=.5),sc=(1,1,.5),seg=12)
     # cây đá: chỉ đổ bóng, không hiện hình (trong game là 3D thật)
     for k,arr in L.items():
         if not arr or k in ('tuft',): continue

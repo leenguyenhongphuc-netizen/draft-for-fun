@@ -1318,7 +1318,7 @@ test('đấu trường: đứng dưới trụ một mình bị bắn, đánh tr�
 test('đấu trường: bot đấu bot mọi cặp tướng luôn có người thắng, không ra khỏi sân, hình trận gọn', () => {
   for (const p of [['heo', 'meo'], ['meo', 'heo'], ['meo', 'meo'], ['heo', 'heo']]) {
     const m = new Match(p, [true, true]); let big = 0;
-    while (m.over < 0 && m.t < 1500) { m.step(); m.heroes.forEach((h) => assert.ok(Math.abs(h.x) <= 37.01 && Math.abs(h.z) <= 8.41 && Number.isFinite(h.hp), JSON.stringify([h.x, h.z, h.hp]))); if (Math.round(m.t * 30) % 90 === 0) big = Math.max(big, JSON.stringify(m.snap()).length); }
+    while (m.over < 0 && m.t < 1500) { m.step(); m.heroes.forEach((h) => assert.ok(Math.abs(h.x) <= 37.01 && Math.abs(h.z) <= mbZ(h.x) + 0.01 && Number.isFinite(h.hp), JSON.stringify([h.x, h.z, h.hp]))); if (Math.round(m.t * 30) % 90 === 0) big = Math.max(big, JSON.stringify(m.snap()).length); }
     assert.ok(m.over >= 0, p.join()); assert.ok(big < 6000, 'hình trận ' + big);
   }
 });
@@ -1403,7 +1403,7 @@ test('moba 3v3: bot đấu bot luôn có đội thắng, mọi tướng đều d
   const used = new Set(); let big = 0;
   for (const [a, b] of [[['heo', 'meo', 'tho'], ['gau', 'cao', 'soc']], [['cao', 'soc', 'gau'], ['heo', 'tho', 'meo']], [['vit', 'coc', 'heo'], ['nhim', 'cut', 'tho']], [['nhim', 'cut', 'gau'], ['coc', 'vit', 'soc']]]) {
     const m = mb3(a, b), cast = m.cast; m.cast = function (h, i, x) { const e = cast.call(this, h, i, x); if (!e) used.add(h.hero + i); return e; };
-    while (m.over < 0 && m.t < 1500) { m.step(); if (Math.round(m.t * 30) % 90 === 0) { big = Math.max(big, JSON.stringify(m.snap(false)).length); m.heroes.forEach((h) => assert.ok(Number.isFinite(h.hp) && Math.abs(h.x) < 37.1 && Math.abs(h.z) < 8.5)); } }
+    while (m.over < 0 && m.t < 1500) { m.step(); if (Math.round(m.t * 30) % 90 === 0) { big = Math.max(big, JSON.stringify(m.snap(false)).length); m.heroes.forEach((h) => assert.ok(Number.isFinite(h.hp) && Math.abs(h.x) < 37.1 && Math.abs(h.z) < 11.5)); } }
     assert.ok(m.over >= 0);
   }
   assert.ok(used.size >= 28, [...used].sort().join()); assert.ok(big < 7000, 'hình trận ' + big);
@@ -1509,4 +1509,40 @@ test('moba cân bằng: cùng cấp cùng vàng, xạ thủ hạ tướng trâu 
   const P = new URL('../public/img/moba/', import.meta.url); for (const k of MBK) { assert.ok(mbHas(new URL(`hero_${k}.webp`, P)), k); assert.equal(MBD[k].length, 6); HEROES[k].sk.forEach((s) => assert.ok(mbHas(new URL(`ic_${s.icon}.webp`, P)), s.icon)); } MBI.forEach((i) => assert.ok(mbHas(new URL(`it_${i.id}.webp`, P)), i.id));
   const sum = mbRead(new URL('../public/ui/moba-sum.js', import.meta.url), 'utf8'); MBI.forEach((i) => assert.ok(sum.includes(` ${i.id}: (v)`), 'bảng tổng kết thiếu ' + i.id));
   Object.values(MBM).flat().forEach((v) => assert.ok(v >= 0.75 && v <= 1.35));
+});
+import { CAMPS as MBC, zMax as mbZ, CAMP_AT as MBCA, CAMP_S as MBCS, SKA as MBA } from '../public/game/moba.js';
+test('moba trụ: tướng băng trụ thì bị bắn trước lính, bị nhắm rồi thì bắn tới khi ra khỏi tầm; đi cùng lính đúng luật thì trụ bắn lính', () => {
+  const set = (ax, bx) => { const m = mbDuel('heo', 'meo'), [a, b] = m.heroes, T = m.builds.find((q) => q.team === 1 && q.tower === 0); m.waveAt = 0; m.step(); m.waveAt = 1e9; m.minions = m.minions.filter((q) => q.team === 0).slice(0, 3); const hold = (n) => { for (let i = 0; i < n; i++) { m.minions.forEach((q, k) => { q.x = T.x - 1.8; q.z = (k - 1) * 0.8; q.hp = q.max = 5000; }); a.x = T.x + ax; b.x = T.x + bx; a.hp = a.max; b.hp = b.max; a.dead = b.dead = 0; m.step(); } }; return { m, a, b, T, hold }; };
+  { const { a, T, hold } = set(-4, 20); hold(20); assert.notEqual(T.tgt, a.id, 'đứng sau lính thì trụ bắn lính'); }
+  { const { m, a, b, T, hold } = set(-5, 5); hold(20); assert.notEqual(T.tgt, a.id); m.hurt(b, 5, a); hold(3); assert.equal(T.tgt, a.id, 'đánh tướng nhà là bị nhắm'); hold(150); assert.equal(T.tgt, a.id, 'nhắm rồi thì không quay lại bắn lính'); }
+  { const { a, T, hold } = set(2.5, 20); hold(3); assert.equal(T.tgt, a.id, 'vượt qua trụ'); }
+  { const { a, T, hold } = set(-3, -1); hold(3); assert.equal(T.tgt, a.id, 'áp sát tướng đang nép trụ'); }
+});
+test('moba quái rừng: đứng yên trong hang, bị đánh thì đánh lại, kéo xa thì về hồi máu, hạ được vàng và kinh nghiệm rồi mọc lại', () => {
+  const m = mbDuel('heo', 'meo', 1), [a, b] = m.heroes; mbRun(m, MBCA + 0.5); const L = m.minions.filter((q) => q.mob); assert.equal(L.length, 4); assert.deepEqual(MBC.map((c) => c.x).sort((p, q) => p - q), [-12.25, -12.25, 12.25, 12.25]);
+  MBC.forEach((c) => assert.ok(mbZ(c.x) > Math.abs(c.z) + 1.5)); assert.equal(mbZ(0), 8.4); const c = L.find((q) => q.kind === 'cua' && q.x < 0), hp = a.hp;
+  a.x = c.x; a.z = c.z - 2.6; mbRun(m, 2); assert.equal(c.hp, c.max, 'đứng gần không tự gây sự'); assert.equal(a.hp, hp); a.inp.atk = 1; mbRun(m, 3); assert.ok(c.hp < c.max && a.hp < a.max); a.inp.atk = 0; a.x = 0; a.z = 0; mbRun(m, 4); assert.equal(c.hp, c.max); assert.ok(Math.hypot(c.x + 12.25, c.z - 9.2) < 0.5);
+  const g = a.gold, x = a.xp, g2 = b.gold; m.hurt(c, 1e5, a); mbRun(m, 0.1); assert.ok(a.gold - g > 100 && a.xp > x && b.gold - g2 < 5); assert.equal(a.cs, 1); assert.equal(m.minions.filter((q) => q.mob).length, 3); assert.ok(m.snap().c[1] > 40); mbRun(m, MBCS); assert.equal(m.minions.filter((q) => q.mob).length, 4);
+  const w = new Match(['heo', 'meo'], [true, true]); let jg = 0; for (let i = 0; i < 30 * 400 && w.over < 0; i++) { w.step(); jg = Math.max(jg, ...w.heroes.map((h) => h.jg || 0)); } assert.ok(jg > 0, 'bot cũng vào rừng'); assert.ok(w.minions.every((q) => Number.isFinite(q.x)));
+});
+test('moba chiêu 2: mỗi tướng một kiểu, chỉ Mèo lướt; bẫy trứng, tường băng, phồng bụng, khiên bùn, lửa ma trơi đều đúng công dụng', () => {
+  const dash = MBK.filter((k) => { const m = mbDuel(k, 'gau'), h = m.heroes[0]; h.x = 0; m.heroes[1].x = 20; assert.equal(m.cast(h, 1, { x: 3, z: 0 }), null); return h.dash || h.air; }); assert.deepEqual(dash, ['meo']); MBK.forEach((k) => assert.equal(MBA[k].length, 3));
+  { const m = mbDuel('vit', 'heo'), [a, b] = m.heroes; a.x = 0; b.x = 9; for (let i = 0; i < 3; i++) { a.cd[1] = 0; m.cast(a, 1, { x: 4, z: i - 1 }); } assert.equal(m.zones.filter((z) => z.k === 'trap').length, 2); mbRun(m, 1); assert.equal(b.hp, b.max); b.x = 4; mbRun(m, 0.1); assert.ok(b.hp < b.max && m.speedOf(b) < 0.5 && a.rapid > 2); }
+  { const m = mbDuel('cut', 'heo'), [a, b] = m.heroes; a.x = 0; b.x = 6; m.cast(a, 1, { x: 3, z: 0 }); b.inp.mx = -1; mbRun(m, 2.5); assert.ok(b.x > 3.5, 'địch bị chặn ' + b.x); a.inp.mx = 1; mbRun(m, 0.8); mbRun(m, 1); assert.ok(b.x < 6); const n = mbDuel('cut', 'heo'), [c] = n.heroes; c.x = 0; n.heroes[1].x = 25; n.cast(c, 1, { x: 2, z: 0 }); c.inp.mx = 1; mbRun(n, 1.2); assert.ok(c.x > 4, 'mình đi xuyên qua'); }
+  { const m = mbDuel('coc', 'heo'), [a, b] = m.heroes; a.x = 0; b.x = 2; m.cast(a, 1, {}); const h0 = a.hp; m.hurt(a, 100, b); const soft = h0 - a.hp; mbRun(m, 1.9); assert.ok(b.x > 4 && b.hp < b.max); a.hp = h0; m.hurt(a, 100, b); assert.ok(soft < (h0 - a.hp) * 0.75); }
+  { const m = mbDuel('heo', 'meo'), [a, b] = m.heroes; a.x = 0; b.x = 1.8; m.cast(a, 1, {}); assert.ok(a.sh > 100 && b.hp === b.max); m.hurt(a, 9999, b, 't'); if (!a.dead) { m.step(); assert.ok(b.hp < b.max); } const n = mbDuel('heo', 'meo'), [c, d] = n.heroes; c.x = 0; n.cast(c, 1, {}); for (let i = 0; i < 80; i++) { d.x = 2.5; n.step(); } assert.ok(d.hp < d.max && d.slow > 0 && c.sh === 0); }
+  { const m = mbDuel('cao', 'gau'), [a, b] = m.heroes; a.x = 0; b.x = 4; m.cast(a, 1, {}); a.acd = 99; assert.equal(a.wisp.n, 3); mbRun(m, 2); assert.equal(a.wisp, null); assert.ok(b.max - b.hp > 60); }
+});
+
+test('moba: bảng đọc chiêu khớp với số trong trận', async () => {
+  const { Match, HEROES, HKEYS, SKMAX, SKA } = await import('../public/game/moba.js'); const { skInfo } = await import('../public/game/moba-info.js');
+  for (const k of HKEYS) for (let i = 0; i < 3; i++) {
+    const q = skInfo(k, i, { A: 100, max: 1000, sk: 0.1, cdr: 0.1, aid: 1 });
+    assert.equal(typeof q.note, 'string'); assert.ok(HEROES[k].sk[i].stat); assert.equal(q.need.length, SKMAX[i]);
+    for (const r of q.rows) { assert.equal(r.v.length, SKMAX[i]); for (const v of r.v) assert.match(v, /^\d+(,\d)?$/); }
+    const cd = q.rows.at(-1).v.map((v) => +v.replace(',', '.')); assert.ok(cd.every((v, j) => !j || v < cd[j - 1]), 'bậc cao hồi nhanh hơn'); assert.equal(typeof SKA[k][i], 'number');
+  }
+  // khiên bùn: lá chắn thật đúng bằng số ghi trong bảng
+  const m = new Match([{ hero: 'heo', team: 0 }, { hero: 'meo', team: 1 }], [false, false], () => 0.5), h = m.heroes[0]; m.addXp(h, 900); m.upSkill(h, 1); m.upSkill(h, 1); h.cd[1] = 0; assert.equal(m.cast(h, 1, { x: 1, z: 0 }), null);
+  assert.equal(String(Math.round(h.sh)), skInfo('heo', 1, { A: 1, max: h.max, aid: h.aid }).rows[0].v[1]);
 });

@@ -140,6 +140,7 @@ const CORNER = [[-1, -1], [1, -1], [1, 1], [-1, 1]], tmp = new Float32Array(12);
 // ---------- Sân khấu (dùng lại qua các ván) ----------
 let S = null, making = null;
 /** Máy quay phòng chờ, trùng với scripts/moba3d/lobby.py */
+const SCALE = { mel: 1.12, ran: 1.12, nam: 1.2, cua: 1.15 };
 const LOB = { pos: [0, 3.1, 13.5], at: [0, 1.5, 0], fov: 26, asp: 3 };
 export const stage = () => (S ? Promise.resolve(S) : (making ||= make().catch((e) => { making = null; throw e; })));
 async function make() {
@@ -168,7 +169,7 @@ async function make() {
     size(W, H, dpr) { this.W = W; this.H = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); this.dpr = dpr; const z = ZOOM[this.zoom], vh = Math.min(z * 1.32, Math.max(z, (z * 1.78) / (W / H))); top.k = (z / 11.8) ** 0.7; this.vw = (vh * W) / H; this.dist = vh / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = W / H; cam.updateProjectionMatrix(); },
     side(v) { this.team = v; for (const b of builds) b.m.rotation.y = (v ? Math.PI : 0) - YAW; }, // công trình luôn quay mặt về phía người chơi
     look(x, z, y = 0.6) {
-      this.cx = x = Math.max(-34, Math.min(34, x)); this.cz = z = Math.max(-5, Math.min(5, z)); const s = this.team ? -1 : 1, F = [s * SY, -s * CY], D = this.dist;
+      this.cx = x = Math.max(-34, Math.min(34, x)); this.cz = z = Math.max(-6.6, Math.min(6.6, z)); const s = this.team ? -1 : 1, F = [s * SY, -s * CY], D = this.dist;
       V.r = [s * CY, 0, s * SY]; V.u = [F[0] * SP, CP, F[1] * SP]; V.f = [F[0] * CP, -SP, F[1] * CP];
       cam.position.set(x - V.f[0] * D, y - V.f[1] * D, z - V.f[2] * D); cam.up.set(0, 1, 0); cam.lookAt(x, y, z);
     },
@@ -184,13 +185,15 @@ async function make() {
     lobbyAt(x, y, z) { X3.set(x, y, z).project(this.lob.cam); return { x: ((X3.x + 1) / 2) * this.W, y: ((1 - X3.y) / 2) * this.H }; },
     lobbyDraw(t) { time.value = t; renderer.render(this.lob.scene, this.lob.cam); },
     unit(kind, team, inLobby = false) {
-      const home = inLobby ? this.lob.scene : scene, L = (this.pool[kind + team] ||= []); if (L.length) { const u = L.pop(); u.home = home; u.g.visible = true; u.g.scale.setScalar(kind !== 'mel' && kind !== 'ran' ? 1.16 : 1.12); u.shade(!this.lite); u.flash(false); home.add(u.g); return u; } // dùng lại lính cũ, khỏi dựng mới mỗi đợt
+      const home = inLobby ? this.lob.scene : scene, L = (this.pool[kind + team] ||= []); if (L.length) { const u = L.pop(); u.home = home; u.g.visible = true; u.g.scale.setScalar(SCALE[kind] || 1.16); u.shade(!this.lite); u.flash(false); home.add(u.g); return u; } // dùng lại lính cũ, khỏi dựng mới mỗi đợt
       const sh2 = [];
       const g = new THREE.Group(), body = new THREE.Group(), p = {}; g.add(body);
       uparts(kind, team).forEach((q) => { const m = new THREE.Mesh(q.g, mat), s = new THREE.Mesh(q.g, sh); m.position.set(...q.at); m.renderOrder = 2; s.renderOrder = -4; s.frustumCulled = false; m.add(s); sh2.push(s); body.add(m); p[q.n] = m; });
-      g.scale.setScalar(kind !== 'mel' && kind !== 'ran' ? 1.16 : 1.12); home.add(g);
+      g.scale.setScalar(SCALE[kind] || 1.16); home.add(g);
       const u = { g, body, p, kind, team, home, remove() { if (!u.home) return; u.home.remove(g); u.home = null; L.push(u); }, shade: (on) => { const w = on || (kind !== 'mel' && kind !== 'ran'); if (sh2[0].visible !== w) sh2.forEach((q) => { q.visible = w; }); }, flash: (on, ghost) => { const w = on ? hot : ghost ? dim : mat; if (u.p.body.material !== w) for (const m of Object.values(p)) m.material = w; } }; u.shade(!this.lite); return u;
     },
+    /** Vật dựng tạm trên sân (tường băng, ổ trứng): L = [[x, z, cỡ, cao, xoay], ...] vẽ mỗi khung, thiếu thì dựng thêm, thừa thì ẩn */
+    prop(k, L, lob) { const P = ((this.props ||= {})[k + (lob ? '~' : '')] ||= []); while (P.length < L.length) { const g = solo(k, 0, 0, 1, true); if (lob) this.lob.scene.add(g); P.push(g); } P.forEach((g, i) => { const q = L[i]; g.visible = !!q; if (q) { g.position.set(q[0], 0, q[1]); g.scale.set(q[2], q[2] * q[3], q[2]); g.rotation.y = q[4]; } }); },
     draw(t) { time.value = t; renderer.render(scene, cam); },
   };
   renderer.compile(scene, cam); // dịch sẵn mọi chất liệu, khỏi khựng ở cú đánh đầu tiên
