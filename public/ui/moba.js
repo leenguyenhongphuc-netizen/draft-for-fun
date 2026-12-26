@@ -390,7 +390,17 @@ function pressAtk() {
   const now = performance.now(), h = latest()?.s.h[U.me]; U.atkT = now + Math.max(420, U.nextAtk - now + 160); U.ringT = now; if (!h) return; // chạm lúc tay đang hồi: nhớ lại, hồi xong là đánh
   if (h[8] > 0) nope(U.el.atk); // chưa có ai trong tầm thì vòng tầm đánh hiện dưới chân là đủ
 }
+/** Ngón tay đang giữ: mã ngón → { mv, end }. Nghe ở cả cửa sổ chứ không ở từng nút, vì Safari có lúc không báo nhấc tay về đúng nút, làm nút kẹt "đang giữ" và không bấm được nữa */
+const FING = new Map();
+function letGo(id, ok) { const f = FING.get(id); if (!f) return; FING.delete(id); f.end(ok); }
+const letAll = (ok) => [...FING.keys()].forEach((id) => letGo(id, ok));
+addEventListener('pointermove', (e) => FING.get(e.pointerId)?.mv?.(e), true);
+addEventListener('pointerup', (e) => { FING.get(e.pointerId)?.mv?.(e); letGo(e.pointerId, true); }, true); addEventListener('pointercancel', (e) => letGo(e.pointerId, false), true);
+// Chốt chặn: không còn ngón nào trên màn hình thì chắc chắn mọi nút đều đã nhả
+addEventListener('touchend', (e) => { if (!e.touches.length) letAll(true); }, true); addEventListener('touchcancel', (e) => { if (!e.touches.length) letAll(false); }, true);
+addEventListener('blur', () => letAll(false)); document.addEventListener('visibilitychange', () => document.hidden && letAll(false));
 function wireControls($) {
+  FING.clear();
   const pad = $('.mb-pad'), E = U.el, J = U.joy;
   $('.mb-zoom').onclick = () => { const st = U.st; if (!st) return; st.zoom = (st.zoom + 1) % 3; try { localStorage.setItem('tlc:mobaZoom', st.zoom + 1); } catch { /* không sao */ } U.fit(); C.sfx.pop(); };
   $('.mb-quit').onclick = openMenu; if (U.menu) { closeMenu(); openMenu(); }
@@ -409,7 +419,7 @@ function wireControls($) {
     if (p.x > U.W * 0.52) { // chạm hụt sát mép nút vẫn tính là bấm nút gần nhất
       const n = boxes().filter((q) => !q.b.classList.contains('hidden')).map((q) => [hyp(e.clientX - q.x, e.clientY - q.y) - q.r, q.b]).sort((a, b) => a[0] - b[0])[0]; if (n && n[0] < 24 * K()) n[1]._down?.(e); return;
     }
-    if (J.id != null) return; e.preventDefault(); J.id = e.pointerId; hold(pad, e.pointerId);
+    if (J.id != null) letGo(J.id, true); e.preventDefault(); J.id = e.pointerId; hold(pad, e.pointerId); FING.set(J.id, { mv, end: up });
     const r = rad() + 14; place({ x: Math.max(p.x, r), y: clamp(p.y, r, U.H - r) }); mv(e);
   });
   // Cần luôn bám theo ngón: kéo quá vòng thì cả cần trôi theo, nên quay đầu là tướng quay ngay
@@ -420,26 +430,24 @@ function wireControls($) {
     if (k < 0.14) { J.x = J.z = 0; } else { const w = toWorld(dx, dy, U.v), q = hyp(w.x, w.z) || 1; J.x = w.x / q; J.z = w.z / q; if (k > 0.5) coachDone('move'); }
     if (hyp(J.x - ox, J.z - oz) > (C.isHost() ? 0.02 : 0.2)) send(true);
   };
-  const up = (e) => { if (e.pointerId !== J.id) return; J.id = null; J.x = J.z = 0; E.joy.classList.remove('on'); E.knob.style.transform = ''; rest(); send(true); };
-  pad.addEventListener('pointermove', mv); pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('lostpointercapture', up);
+  const up = () => { J.id = null; J.x = J.z = 0; E.joy.classList.remove('on'); E.knob.style.transform = ''; rest(); send(true); };
   // Đánh thường: giữ để đánh liên tục, chạm nhẹ thì đánh 1 phát
-  let aId = null; const aD = E.atk._down = (e) => { e.preventDefault(); aId = e.pointerId; hold(E.atk, aId); U.atk = 1; pressAtk(); E.atk.classList.add('dn'); send(true); };
-  const aU = (e) => { if (!U || !U.atk || (e && e.pointerId !== aId)) return; aId = null; U.atk = 0; E.atk.classList.remove('dn'); send(true); };
-  E.atk.addEventListener('pointerdown', aD); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((k) => E.atk.addEventListener(k, aU));
+  let aId = null; const aD = E.atk._down = (e) => { e.preventDefault(); if (aId != null) letGo(aId, true); aId = e.pointerId; hold(E.atk, aId); FING.set(aId, { end: aU }); U.atk = 1; pressAtk(); E.atk.classList.add('dn'); send(true); };
+  const aU = () => { aId = null; U.atk = 0; E.atk.classList.remove('dn'); send(true); };
+  E.atk.addEventListener('pointerdown', aD);
   /** Nút chiêu, phép: chạm là dùng, giữ rồi kéo thì chọn hướng, kéo vào ô ✕ thì huỷ */
   const aimBtn = (b, S, o) => {
-    let id = null, sx = 0, sy = 0; const R = () => R_AIM * K();
+    let id = null, sx = 0, sy = 0, A = null; const R = () => R_AIM * K();
     b._down = (e) => {
-      e.preventDefault(); if (id != null) return; const A = o.start(); if (!A) return; id = e.pointerId; hold(b, id); cancelBox(); const p = local(e); sx = p.x; sy = p.y; b.classList.add('dn'); U.aim = { S, auto: true, ...A };
+      e.preventDefault(); if (id != null) letGo(id, false); const q = o.start(); if (!q) return; id = e.pointerId; hold(b, id); FING.set(id, { mv: aim, end }); cancelBox(); const p = local(e); sx = p.x; sy = p.y; b.classList.add('dn'); U.aim = A = { S, auto: true, ...q };
     };
     b.addEventListener('pointerdown', b._down);
-    b.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== id || !U.aim) return; const p = local(e), dx = p.x - sx, dy = p.y - sy, l = hyp(dx, dy), A = U.aim, c = l > 30 && inCancel(e); if (c !== !!A.cancel) { A.cancel = c; E.cancel.classList.toggle('hot', c); }
+    const aim = (e) => {
+      const p = local(e), dx = p.x - sx, dy = p.y - sy, l = hyp(dx, dy), c = l > 30 && inCancel(e); if (c !== !!A.cancel) { A.cancel = c; E.cancel.classList.toggle('hot', c); }
       if (S.kind !== 'self' && (l > 12 || !A.auto)) { A.auto = false; const k = Math.min(1, l / R()) * S.range / Math.max(1, l), w = toWorld(dx * k, dy * k, U.v); A.x = w.x; A.z = w.z; }
       if (l > 14 && !A.show) { A.show = 1; E.cancel.classList.add('on'); }
-    });
-    const end = (e, ok) => { if (e.pointerId !== id) return; id = null; b.classList.remove('dn'); E.cancel.classList.remove('on', 'hot'); const A = U.aim; U.aim = null; if (!A) return; if (!ok || A.cancel) return; o.fire(A); };
-    b.addEventListener('pointerup', (e) => end(e, true)); b.addEventListener('pointercancel', (e) => end(e, false));
+    };
+    const end = (ok) => { const q = A; id = A = null; b.classList.remove('dn'); if (U.aim === q) { U.aim = null; E.cancel.classList.remove('on', 'hot'); } if (ok && !q.cancel) o.fire(q); };
   };
   E.sk.forEach((b, i) => { const S = U.D.sk[i]; aimBtn(b, S, {
     start() {
