@@ -175,9 +175,9 @@ def fountain():
     for q in (-1, 1): cone(.17, .02, .3, (q * .34, -.05, 3.02), mat('#ff9fba', .6), v=12, rot=(0, q * .5, 0)); ball(.19, q * .55, 2.05, 0, pk, (.7, 1.3, .8), 12)
     cyl(.24, .16, (0, -.05, 3.14), mat('#ffd34d', .35), .03, v=16); [ball(.05, math.cos(i * 1.257) * .22, 3.26, .05 + math.sin(i * 1.257) * .22, '#ff5a6e', seg=6) for i in range(5)]
 def bags(a, b, i):
-    x0, _, z0 = a; x1, h, z1 = b; nx = round((x1 - x0) / .72)
+    x0, yb, z0 = a; x1, h, z1 = b; nx = round((x1 - x0) / .72)
     for r in range(3):
-        for q in range(nx - (r % 2)): x = x0 + (q + .5 + (r % 2) * .5) * (x1 - x0) / nx; ball(.4, x, .19 + r * .33, (z0 + z1) / 2, ('#e9cfa2', '#dfc192', '#f1dab3')[(q + r) % 3], (1.02, .52, .92), 14, .95)
+        for q in range(nx - (r % 2)): x = x0 + (q + .5 + (r % 2) * .5) * (x1 - x0) / nx; ball(.4, x, yb + .19 + r * .33, (z0 + z1) / 2, ('#e9cfa2', '#dfc192', '#f1dab3')[(q + r) % 3], (1.02, .52, .92), 14, .95)
 def greens(x0, z0, x1, z1, y, r, n, fl=True):
     for i in range(n): x = x0 + (x1 - x0) * (i + .5) / n; z = z0 + (z1 - z0) * (.3 + .4 * R.random()) if abs(z1 - z0) > .1 else z0; blob(r * (.85 + .3 * R.random()), (x, -z, y), ('#4fae5b', '#62bf64', '#79cf6d')[i % 3], .16, 10, (1, 1, .85), seed=R.random() * 50); fl and [ball(.055, x + R.uniform(-r, r) * .7, y + r * .68, z + R.uniform(-r, r) * .6, R.choice(('#ff7f9f', '#ffffff', '#ffd34d', '#c58bff')), seg=6) for _ in range(3)]
 def planter(a, b): box(a[0], a[1], a[2], b[0], a[1] + .55, b[2], '#fff1e2', .05); box(a[0] - .02, a[1] + .5, a[2] - .02, b[0] + .02, a[1] + .6, b[2] + .02, '#ff9f8a', .02); greens(a[0] + .1, a[2], b[0] - .1, b[2], a[1] + .72, .34, max(4, int((b[0] - a[0]) / .42)))

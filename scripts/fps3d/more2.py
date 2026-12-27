@@ -1,5 +1,5 @@
 # Hàm dùng chung cho ba sân kiểu ngõ (pho.py, ga.py, gau.py), nạp sau more.py
-SOLID.update({k: 0 for k in 'brail drum jar stall ring2 seat bench bagg kiosk stop hut bpost loco2 clock sheet bed trol vend xray wash ballp bear2 ambu recep sky shelfb bigbear fort stepb'.split()})
+SOLID.update({k: 0 for k in 'brail drum jar stall ring2 seat bench bagg kiosk stop hut bpost loco2 clock sheet bed trol vend xray wash ballp bear2 ambu recep sky shelfb copter mach kinh bigbear fort stepb'.split()})
 SG3 = 'TRONG TRA LUA LONG BAO PHOCO GA VE2 CHO LY GAU MO XQ THUOC KHOG CHOI'.split(); _sign2 = sign
 def sign(k, ax, s, c, u, v, w, h, fr='#fff6ea'):
     if k not in SG3: return _sign2(k, ax, s, c, u, v, w, h, fr)

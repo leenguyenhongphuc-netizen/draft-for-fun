@@ -109,7 +109,7 @@ async function make(onPart) {
     G0.off = () => { scene.remove(G0); lm.dispose(); G0.children.forEach((m) => { m.geometry.dispose(); if (m.material !== pm) m.material.dispose(); }); }; return G0;
   };
   let signs2 = null, signs3 = null; areas.nga = build(LV, lm);
-  const at = atlas(), fx = new Sprites(1400, at, 5), hx = new Sprites(60, at, 5); scene.add(fx.mesh); hand.add(hx.mesh);
+  const at = atlas(), fx = new Sprites(1400, at, 5), hx = new Sprites(90, at, 5); scene.add(fx.mesh); hand.add(hx.mesh);
   const geos = {}, G = (k, n, fur, t) => (geos[[k, n, fur, t]] ||= partGeo(UN, UN.h.m[k].parts.find((e) => e.name === n), fur, COL[t || 0][0], COL[t || 0][1])), names2 = (k) => UN.h.m[k].parts.map((e) => e.name), meta = (k) => UN.h.m[k].meta;
   const gunMesh = (k, mat, fur, t) => { const g = new THREE.Group(), p = {}; for (const n of names2(k)) { p[n] = new THREE.Mesh(G(k, n, fur, t), mat); p[n].frustumCulled = false; g.add(p[n]); } g.p = p; return g; };
   const nadeM = unitMat(true), nades = {}, marks = []; const handMat = unitMat(true); handMat.uniforms.rk.value = 0.16;
