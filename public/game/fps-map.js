@@ -1,7 +1,8 @@
 // Sân "Ngã Tư Nhà Pum" của game bắn súng: mọi thứ là khối hộp, dùng chung cho va chạm, tia đạn, đường đi của bot,
 // và cho scripts/fps3d dựng hình (nên hình và chỗ chặn luôn khớp nhau). x: đông, y: lên, z: nam, đơn vị mét.
-// Hai sân cùng cỡ: 'nga' (Ngã Tư, đối xứng quay nửa vòng cho hai đội công bằng) và 'trai' (Nông Trại, cho zombie: nhiều chỗ thủ, sáu chỗ kín lưng chỉ một lối vào, còn lại thoáng nhiều lối).
+// Các sân cùng cỡ, hai sân đầu ở đây, các sân sau ở fps-san.js: 'nga' (Ngã Tư, đối xứng quay nửa vòng cho hai đội công bằng) và 'trai' (Nông Trại, cho zombie: nhiều chỗ thủ, sáu chỗ kín lưng chỉ một lối vào, còn lại thoáng nhiều lối).
 // useMap(tên) đổi sân đang chơi; mỗi máy chỉ chơi một sân một lúc.
+import { MAPS } from './fps-san.js';
 export const XM = 32, ZM = 22, RAD = 0.36, TALL = 1.75, LOW = 1.2, EYE = 1.55, EYE_LOW = 1.02, STEP = 0.46, GRAV = 17, JUMP = 6.6;
 let B = [], ONE = 0; // { a: [x0,y0,z0], b: [x1,y1,z1], k: loại }
 const put = (x0, y0, z0, x1, y1, z1, k, one) => { B.push({ a: [x0, y0, z0], b: [x1, y1, z1], k }); if (!one && !ONE) B.push({ a: [-x1, y0, -z1], b: [-x0, y1, -z0], k, m: 1 }); };
@@ -68,14 +69,14 @@ put(-30, 0, -2.1, -20, 0.95, -1.95, 'fence'); put(-17.6, 0, -2.1, -11.4, 0.95, -
 put(-4.6, 0, -9.7, -1.4, 1.05, -9, 'bags'); put(-5.6, 0, -19, -4.4, 1.15, -17.8, 'crate'); put(-4.4, 0, -19, -3.2, 1.15, -17.8, 'crate'); put(2, 0, -20.6, 4.6, 1.4, -19.2, 'bin'); put(-30.2, 0, -12.4, -29.4, 4, -11.6, 'tree'); put(28.6, 0, 9.6, 29.4, 4, 10.4, 'tree'); put(5, 0, 15.6, 5.8, 4, 16.4, 'tree'); put(-13, 0, 18.4, -12.2, 4, 19.2, 'tree'); put(19, 0, -9.4, 19.8, 4, -8.6, 'tree');
 }
 /** Chỗ thủ ở Nông Trại (bot tìm tới): x, y, z, [hướng nhìn ra lối vào, tên chỗ, 1 = nhảy xuống thoát được]: chỉ có ở chỗ kín lưng, mỗi chỗ vài góc đứng để không chen nhau */
-const HOLDS = [[-24.5, 3, -7.5, -1.2, 'gac', 1], [-20.5, 3, -8.5, -1.57, 'gac', 1], [-23.5, 3, -11.5, -0.9, 'gac', 1], [27.5, 0, -15.5, 2.1, 'ga'], [23.5, 0, -16.5, 0.9, 'ga'], [22.5, 0, 15.5, -2.8, 'hoa'], [22.5, 0, 12.5, 2.8, 'hoa'],
+const HOLDS0 = [[-24.5, 3, -7.5, -1.2, 'gac', 1], [-20.5, 3, -8.5, -1.57, 'gac', 1], [-23.5, 3, -11.5, -0.9, 'gac', 1], [27.5, 0, -15.5, 2.1, 'ga'], [23.5, 0, -16.5, 0.9, 'ga'], [22.5, 0, 15.5, -2.8, 'hoa'], [22.5, 0, 12.5, 2.8, 'hoa'],
   [27.5, 0, -3.5, 3.14, 'xe'], [0.5, 0, -0.5, 1.57, 'xay'], [-1.5, 3.3, 13.5, 0, 'rom', 1], [-1.5, 3.3, 16.5, 0, 'rom', 1], [-3.5, 3.3, 14.5, 0, 'rom', 1], [11.5, 3.4, -14.5], [25.5, 2.7, -15], [14, 3.5, 10], [21, 3.5, 14.5], [-22, 0, 10.8], [25.5, 2.35, -3.3]];
-const DROPS = [[-3.5, 0, -6.5], [8, 0, 1], [-13, 0, 2.5], [16, 0, -7], [-9, 0, 19], [26, 0, 6.5], [13, 0, 14.6], [-16.8, 0, -12]];
-const ZSPAWN = [[-30, 0, -20, 0.7], [30, 0, -20, 2.4], [-30, 0, 20, -0.7], [30, 0, 20, -2.4], [0, 0, -20.6, 1.57], [0, 0, 20.6, -1.57], [30, 0, 1, 3.14], [-30, 0, 2, 0]];
+const DROPS0 = [[-3.5, 0, -6.5], [8, 0, 1], [-13, 0, 2.5], [16, 0, -7], [-9, 0, 19], [26, 0, 6.5], [13, 0, 14.6], [-16.8, 0, -12]];
+const ZSPAWN0 = [[-30, 0, -20, 0.7], [30, 0, -20, 2.4], [-30, 0, 20, -0.7], [30, 0, 20, -2.4], [0, 0, -20.6, 1.57], [0, 0, 20.6, -1.57], [30, 0, 1, 3.14], [-30, 0, 2, 0]];
 const SAN = {};
-export let BOXES = [], MAP = ''; let N = 0, F = null, NAV = null;
-/** Đổi sân đang chơi: 'nga' hoặc 'trai' */
-export function useMap(id) { if (MAP === id) return; SAN[MAP] && (SAN[MAP].nav = NAV); const S = (SAN[id] ||= (() => { B = []; ONE = id === 'trai'; (ONE ? trai : nga)(); const L = B, f = new Float32Array(L.length * 6); L.forEach((b, i) => f.set([...b.a, ...b.b], i * 6)); return { L, f, nav: null }; })()); MAP = id; BOXES = S.L; N = S.L.length; F = S.f; NAV = S.nav; }
+export let BOXES = [], MAP = '', HOLDS = [], DROPS = [], ZSPAWN = [], SCATTER = [], SITE = [], WAIT = []; let N = 0, F = null, NAV = null;
+/** Đổi sân đang chơi: tên trong MAPS */
+export function useMap(id) { if (MAP === id) return; SAN[MAP] && (SAN[MAP].nav = NAV); const S = (SAN[id] ||= (() => { B = []; ONE = MAPS[id].one; MAPS[id].build(put, wall); const L = B, f = new Float32Array(L.length * 6); L.forEach((b, i) => f.set([...b.a, ...b.b], i * 6)); return { L, f, nav: null }; })()); MAP = id; BOXES = S.L; N = S.L.length; F = S.f; NAV = S.nav; const I = MAPS[id]; HOLDS = I.holds || []; DROPS = I.drops || []; ZSPAWN = I.zspawn || []; SCATTER = I.scatter || []; SITE = I.site || []; WAIT = I.wait || []; }
 
 /** Tia từ (x,y,z) theo hướng đơn vị d, dài tối đa m. Trả về khoảng cách tới khối đầu tiên (m nếu không vướng); đích ghi vào HIT */
 export const HIT = { i: -1, ax: 1, s: 1 };
@@ -120,19 +121,22 @@ export function walk(p, wx, wz, speed, jump, low, dt) {
 
 // ---------- Đường đi cho bot: lưới 1 mét, mỗi ô có thể có nhiều tầng (đất, thùng, sân thượng) ----------
 const HOPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-export function nav() {
-  if (NAV) return NAV; const cells = new Map(), V = [], key = (i, j) => i * 100 + j;
+export function nav() { if (!NAV) { const I = (SAN[MAP].gen ||= navGen()); while (!I.next().done); } return NAV; }
+/** Tính dần bản đồ đường đi lúc rảnh ở phòng chờ, mỗi lần vài phần nghìn giây; trả về true khi xong */
+export function warmNav(ms = 5) { const e = performance.now() + ms; while (!NAV && performance.now() < e) for (let k = 0; k < 4 && !NAV; k++) (SAN[MAP].gen ||= navGen()).next(); return !!NAV; }
+function* navGen() {
+  const cells = new Map(), V = [], key = (i, j) => i * 100 + j;
   for (let i = -XM; i < XM; i++) for (let j = -ZM; j < ZM; j++) {
     const x = i + 0.5, z = j + 0.5, hs = new Set([0]); for (let o = 0; o < N * 6; o += 6) if (over(o, x, z, RAD) && F[o + 4] < 5) hs.add(F[o + 4]);
     for (const h of hs) { if (blocked(x, h, z, TALL) >= 0 || Math.abs(floorAt(x, z, h, 0.02) - h) > 0.02) continue; const v = { i: V.length, x, y: h, z, to: [] }; V.push(v); (cells.get(key(i, j)) || cells.set(key(i, j), []).get(key(i, j))).push(v); }
   }
   const clear = (a, b, hop = false) => { // đi thử bằng đúng luật đi thật
     const p = { x: a.x, y: a.y, z: a.z, vx: 0, vy: 0, vz: 0, air: false, low: false }; const l = Math.hypot(b.x - a.x, b.z - a.z); let up = hop; for (let t = 0; t < 45; t++) { const dx = b.x - p.x, dz = b.z - p.z, q = Math.hypot(dx, dz); if (q < 0.25 && Math.abs(p.y - b.y) < 0.1) return t / 30 / l * 5; const s = Math.min(1, q * 4) / (q || 1); walk(p, dx * s, dz * s, 5, up, 0, 1 / 30); up = false; } return 0; };
-  for (const v of V) for (const [a, b] of HOPS) for (const w of cells.get(key(Math.floor(v.x) + a, Math.floor(v.z) + b)) || []) { const d = w.y - v.y; if (d > 1.25 || d < -3.7) continue; if (d <= 1 && (Math.abs(d) < 0.01 && !(a && b) ? sweep(v, w) : clear(v, w))) v.to.push([w.i, Math.hypot(a, b) + (d < -0.6 ? 2 : Math.abs(d))]); else if (!(a && b) && d > -0.6 && clear(v, w, true)) v.to.push([w.i, 2.6 + Math.max(0, d), 1]); } // [ô, giá, 1 = phải nhảy]
+  for (const v of V) { yield; for (const [a, b] of HOPS) for (const w of cells.get(key(Math.floor(v.x) + a, Math.floor(v.z) + b)) || []) { const d = w.y - v.y; if (d > 1.25 || d < -3.7) continue; if (d <= 1 && (Math.abs(d) < 0.01 && !(a && b) ? sweep(v, w) : clear(v, w))) v.to.push([w.i, Math.hypot(a, b) + (d < -0.6 ? 2 : Math.abs(d))]); else if (!(a && b) && d > -0.6 && clear(v, w, true)) v.to.push([w.i, 2.6 + Math.max(0, d), 1]); } } // [ô, giá, 1 = phải nhảy]
   // chỉ giữ phần nối được từ sân nhà
   const near = (x, y, z) => { let b = null, m = 1e9; for (const v of V) { if (v.off) continue; const q = (v.x - x) ** 2 + (v.z - z) ** 2 + ((v.y - y) * 3) ** 2; if (q < m) { m = q; b = v; } } return b; };
   const s = near(-30, 0, 0), seen = new Set([s.i]), Q = [s]; while (Q.length) for (const [j] of Q.pop().to) if (!seen.has(j)) { seen.add(j); Q.push(V[j]); } V.forEach((v) => { v.off = !seen.has(v.i); });
-  return (NAV = { V, near, open: V.filter((v) => !v.off) });
+  NAV = { V, near, open: V.filter((v) => !v.off) }; SAN[MAP].gen = null;
 }
 function sweep(a, b) { for (let t = 0; t <= 1; t += 0.25) if (blocked(a.x + (b.x - a.x) * t, a.y, a.z + (b.z - a.z) * t, TALL) >= 0) return false; return true; }
 /** Đường ngắn nhất, trả về danh sách điểm */
@@ -144,6 +148,7 @@ export function path(x0, y0, z0, x1, y1, z1) {
 }
 /** Chỗ hồi sinh: mỗi đội 8 chỗ ở sân nhà; đấu đơn thì rải khắp sân */
 export const SPAWN = [[], []]; for (let i = 0; i < 8; i++) { const x = -30.2, z = -5.2 + i * 1.5; SPAWN[0].push([x, 0, z, 0]); SPAWN[1].push([-x, 0, -z, Math.PI]); }
-export const SCATTER = [[-30, 0, -18], [-30, 0, 18], [30, 0, -18], [30, 0, 18], [-17, 0, -14], [17, 0, 14], [-14, 3.6, -13], [14, 3.6, 13], [0, 0, -20], [0, 0, 20], [-20.5, 0, 0], [20.5, 0, 0], [13, 0, -19], [-13, 0, 19]];
-export { HOLDS, DROPS, ZSPAWN };
+const SCATTER0 = [[-30, 0, -18], [-30, 0, 18], [30, 0, -18], [30, 0, 18], [-17, 0, -14], [17, 0, 14], [-14, 3.6, -13], [14, 3.6, 13], [0, 0, -20], [0, 0, 20], [-20.5, 0, 0], [20.5, 0, 0], [13, 0, -19], [-13, 0, 19]];
+Object.assign(MAPS.nga, { build: nga, site: [[15, 0, 9.6], [20.8, 0, -18.5]], wait: [[7, -18.6], [7.4, 0.4], [12, 3.6], [6.6, 12], [3.6, 18.6], [10, -3], [4.2, -7]], scatter: SCATTER0 });
+Object.assign(MAPS.trai, { build: trai, one: 1, holds: HOLDS0, drops: DROPS0, zspawn: ZSPAWN0, door: { gac: [-17.2, 1.5, -17], ga: [25.2, 0, -11.2], hoa: [18.5, 0, 14], xe: [22, 0, -3.3], xay: [0, 0, 1.75], rom: [0, 2, 15] } });
 useMap('nga');

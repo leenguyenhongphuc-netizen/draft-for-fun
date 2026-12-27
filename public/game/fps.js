@@ -1,4 +1,4 @@
-// 🔫 Biệt Đội Pum: luật trận bắn súng góc nhìn thứ nhất. Sinh tử đội và sinh tử đơn trên sân Ngã Tư, có tủ súng.
+// 🔫 Biệt Đội Pum: luật trận bắn súng góc nhìn thứ nhất. Sinh tử đội và sinh tử đơn trên các sân đấu trong fps-san.js, có tủ súng.
 // Máy nào tự lo bước đi và phát bắn của người đó (bấm là ra ngay, không đợi mạng); máy chủ phòng giữ máu, mạng hạ, bot, lựu đạn, đồng hồ.
 // Zombie V3 (sân Nông Trại): mỗi hiệp có giờ chuẩn bị, rồi một người hoá zombie ngay tại chỗ và một người thành Hero cầm súng đẩy lùi mạnh. Bị cào là hoá zombie;
 // còn người trụ hết giờ thì phe người thắng hiệp. Luật riêng nằm ở fps-zombie.js.
@@ -7,6 +7,7 @@
 //  - Zombie V4: một zombie được chọn làm Terminator, ít bị đẩy lùi; bù lại sát thương của người cao hơn V3.
 import { BaseRoom } from './base.js';
 import { ray, sees, walk, path, nav, floorAt, SPAWN, SCATTER, EYE, EYE_LOW, HIT, XM, ZM, useMap } from './fps-map.js';
+import { mapsOf, kindOf } from './fps-san.js';
 import { ZOMBIE, ROUNDS, ZTIMES } from './fps-zombie.js';
 import { BOMB, CWINS, CTIMES } from './fps-c4.js';
 
@@ -107,8 +108,8 @@ const PLAY = { ar: { near: 5, far: 16, max: 55 }, sm: { near: 3, far: 9, max: 30
 
 export class Match {
   /** who: [{hero, team}], bots: [bool]; mode 'team' | 'solo' */
-  constructor(who, bots, { mode = 'team', lv = 1, goal = 30, time = TIME, rule = 'all', rnd = Math.random, rt = 100 } = {}) {
-    useMap((this.map = mode === 'zombie' ? 'trai' : 'nga'));
+  constructor(who, bots, { mode = 'team', lv = 1, goal = 30, time = TIME, rule = 'all', rnd = Math.random, rt = 100, map = '' } = {}) {
+    useMap((this.map = mapsOf(mode).includes(map) ? map : mapsOf(mode)[0]));
     Object.assign(this, { mode, lv, goal, time, rule, rnd, t: -5, over: -1, fx: [], fxId: 1, nades: [], smokes: [], rt, kills: [0, 0], n: 0, noises: [] });
     this.men = who.map((w, ix) => ({ ix, hero: w.hero, next: w.hero, kit: kitOf(rule, w.kit), nkit: w.kit, kw: {}, team: mode === 'solo' ? ix : w.team, bot: !!bots[ix], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, air: false, low: false, yaw: 0, pit: 0, hp: HP, dead: 0, safe: 0, w: 0, act: 0, k: 0, d: 0, hs: 0, dmg: 0, streak: 0, best: 0, multi: 0, multiT: 0, top: 0, by: new Map(), ack: 0, sp: 0, bag: 0, slow: 0, stun: 0, blind: 0, hitT: -9, max: HP, zom: 0, vip: 0, fireT: -9, B: null, ping: 0 }));
     if (mode === 'zombie') this.zInit(); else if (mode === 'c4') this.cInit(); else this.men.forEach((p) => this.spawn(p, 1));
@@ -253,7 +254,9 @@ export class FpsRoom extends BaseRoom {
   static MAX = 8;
   minPlayers() { return 1; }
   /** Luật ván: mode, n (số người mỗi đội, hoặc cả sân khi đấu đơn), lv (bot 0..2) */
-  conf() { const c = this.meta.c || {}, mode = ['solo', 'zombie', 'c4'].includes(c.mode) ? c.mode : 'team', h = this.humans().length; let n = [1, 2, 3, 4].includes(c.n) ? c.n : 3; n = Math.max(n, Math.ceil(h / 2)); return { mode, n, cw: CWINS.includes(c.cw) ? c.cw : 4, ct: CTIMES.includes(c.ct) ? c.ct : 100, seats: mode === 'solo' || mode === 'zombie' ? Math.max(4, n * 2) : n * 2, zr: ROUNDS.includes(c.zr) ? c.zr : 5, zt: ZTIMES.includes(c.zt) ? c.zt : 100, lv: [0, 1, 2].includes(c.lv) ? c.lv : 1, rule: RULES[c.rule] ? c.rule : 'all', goal: GOALS.includes(c.goal) ? c.goal : 0, time: TIMES.includes(c.time) ? c.time : TIME }; }
+  conf() { const c = this.meta.c || {}, mode = ['solo', 'zombie', 'c4'].includes(c.mode) ? c.mode : 'team', h = this.humans().length; let n = [1, 2, 3, 4].includes(c.n) ? c.n : 3; n = Math.max(n, Math.ceil(h / 2)); return { mode, n, cw: CWINS.includes(c.cw) ? c.cw : 4, ct: CTIMES.includes(c.ct) ? c.ct : 100, seats: mode === 'solo' || mode === 'zombie' ? Math.max(4, n * 2) : n * 2, zr: ROUNDS.includes(c.zr) ? c.zr : 5, zt: ZTIMES.includes(c.zt) ? c.zt : 100, lv: [0, 1, 2].includes(c.lv) ? c.lv : 1, map: this.mapOf(mode), rule: RULES[c.rule] ? c.rule : 'all', goal: GOALS.includes(c.goal) ? c.goal : 0, time: TIMES.includes(c.time) ? c.time : TIME }; }
+  /** Sân chủ phòng chọn, nhớ riêng cho sân đấu và sân zombie; 'any' là để máy bốc */
+  mapOf(mode) { const m = this.meta.c?.maps?.[kindOf(mode)]; return m === 'any' || mapsOf(mode).includes(m) ? m : mapsOf(mode)[0]; }
   goalOf(c) { return c.mode === 'zombie' ? c.zr : c.mode === 'c4' ? c.cw : c.goal || (c.mode === 'solo' ? GOAL.solo : GOAL.team[c.n - 1]); }
   fill() {
     const S = this.seats, st = this.state; S.forEach((p, i) => { if (p && p.leftMidGame) S[i] = null; }); const n = this.conf().seats; for (let i = S.length - 1; i >= 0 && this.playerCount() > n; i--) if (S[i] && S[i].isBot) S[i] = null;
@@ -268,8 +271,8 @@ export class FpsRoom extends BaseRoom {
     const used = new Set(L.map((x) => x.hero)); L.forEach((x) => { if (!x.hero) { x.hero = CHARS.find((k) => !used.has(k)) || CHARS[x.i % 10]; used.add(x.hero); } }); return out;
   }
   begin() {
-    const c = this.conf(), P = this.picks(), order = P.map((x, i) => (x ? i : -1)).filter((i) => i >= 0); this.g = { phase: 'fight', id: Date.now(), order, picks: P, mode: c.mode, lv: c.lv, rule: c.mode === 'zombie' ? 'all' : c.rule, time: c.mode === 'c4' ? c.ct : c.time, goal: this.goalOf(c), zt: c.zt };
-    this.match = new Match(order.map((i) => P[i]), order.map((i) => this.botSeat(this.seats[i])), { mode: c.mode, lv: c.lv, rule: this.g.rule, time: this.g.time, goal: this.g.goal, rt: c.zt }); nav(); this.last = performance.now(); this.acc = 0; this.nf = 0; this.hooks.emitState(this); clearInterval(this.iv); this.iv = setInterval(() => this.loop(), 1000 / 30);
+    const c = this.conf(), P = this.picks(), all = mapsOf(c.mode), rest = all.filter((k) => k !== this.meta.last), map = c.map === 'any' ? rest[Math.floor(Math.random() * rest.length)] : c.map, order = P.map((x, i) => (x ? i : -1)).filter((i) => i >= 0); this.g = { phase: 'fight', id: Date.now(), order, picks: P, mode: c.mode, map, lv: c.lv, rule: c.mode === 'zombie' ? 'all' : c.rule, time: c.mode === 'c4' ? c.ct : c.time, goal: this.goalOf(c), zt: c.zt };
+    this.match = new Match(order.map((i) => P[i]), order.map((i) => this.botSeat(this.seats[i])), { mode: c.mode, map, lv: c.lv, rule: this.g.rule, time: this.g.time, goal: this.g.goal, rt: c.zt }); this.meta.last = map; nav(); this.last = performance.now(); this.acc = 0; this.nf = 0; this.hooks.emitState(this); clearInterval(this.iv); this.iv = setInterval(() => this.loop(), 1000 / 30);
   }
   resume() { this.state = 'waiting'; this.g = null; } // chủ phòng tải lại trang: trận đang bắn không giữ được
   destroy() { super.destroy(); clearInterval(this.iv); this.iv = null; }
@@ -299,11 +302,11 @@ export class FpsRoom extends BaseRoom {
   action(seat, p = {}) {
     const S = this.seats[seat]; if (!S) return null; const P = (this.meta.p ||= {}), me = (P[S.id] ||= {});
     if (this.state === 'playing') return null;
-    if (p.a === 'conf') { if (S.id !== this.hostId) return 'Chỉ chủ phòng mới đổi được nha'; const c = { ...(this.meta.c || {}) }; if (['team', 'solo', 'zombie', 'c4'].includes(p.mode)) c.mode = p.mode; if (ROUNDS.includes(p.zr)) c.zr = p.zr; if (ZTIMES.includes(p.zt)) c.zt = p.zt; if (CWINS.includes(p.cw)) c.cw = p.cw; if (CTIMES.includes(p.ct)) c.ct = p.ct; if ([1, 2, 3, 4].includes(p.n)) { if (this.humans().length > p.n * 2) return `Phòng đang có ${this.humans().length} người, không xếp vừa`; c.n = p.n; } if ([0, 1, 2].includes(p.lv)) c.lv = p.lv; if (RULES[p.rule]) c.rule = p.rule; if (GOALS.includes(p.goal)) c.goal = p.goal; if (TIMES.includes(p.time)) c.time = p.time; this.meta.c = c; } else if (p.a === 'hero' && CHARS.includes(p.h)) me.hero = p.h; else if (p.a === 'kit') me.kit = kitOf('all', p.k); else if (p.a === 'team') { const now = this.picks()[seat].team, to = 1 - now, n = this.conf().n; if (this.picks().filter((x) => x && !x.bot && x.team === to).length >= n) return 'Đội bên kia đủ người thật rồi'; me.team = to; } else return null;
+    if (p.a === 'conf') { if (S.id !== this.hostId) return 'Chỉ chủ phòng mới đổi được nha'; const c = { ...(this.meta.c || {}) }; if (['team', 'solo', 'zombie', 'c4'].includes(p.mode)) c.mode = p.mode; if (ROUNDS.includes(p.zr)) c.zr = p.zr; if (ZTIMES.includes(p.zt)) c.zt = p.zt; if (CWINS.includes(p.cw)) c.cw = p.cw; if (CTIMES.includes(p.ct)) c.ct = p.ct; if ([1, 2, 3, 4].includes(p.n)) { if (this.humans().length > p.n * 2) return `Phòng đang có ${this.humans().length} người, không xếp vừa`; c.n = p.n; } if ([0, 1, 2].includes(p.lv)) c.lv = p.lv; if (RULES[p.rule]) c.rule = p.rule; { const md = c.mode || 'team'; if (p.map === 'any' || mapsOf(md).includes(p.map)) c.maps = { ...c.maps, [kindOf(md)]: p.map }; } if (GOALS.includes(p.goal)) c.goal = p.goal; if (TIMES.includes(p.time)) c.time = p.time; this.meta.c = c; } else if (p.a === 'hero' && CHARS.includes(p.h)) me.hero = p.h; else if (p.a === 'kit') me.kit = kitOf('all', p.k); else if (p.a === 'team') { const now = this.picks()[seat].team, to = 1 - now, n = this.conf().n; if (this.picks().filter((x) => x && !x.bot && x.team === to).length >= n) return 'Đội bên kia đủ người thật rồi'; me.team = to; } else return null;
     this.hooks.emitState(this); return null;
   }
   viewFor(id) {
     const v = this.baseView(id), g = this.g, c = this.conf();
-    v.fp = this.state === 'playing' && g ? { phase: g.phase, id: g.id, order: g.order, picks: g.picks, mode: g.mode, goal: g.goal, rule: g.rule, time: g.time, zt: g.zt, win: g.win ?? -1, sum: g.phase === 'done' ? this.meta.sum : null } : { phase: 'wait', picks: this.picks(), ...c, aim: this.goalOf(c), sum: this.state === 'ended' ? this.meta.sum || null : null }; return v;
+    v.fp = this.state === 'playing' && g ? { phase: g.phase, id: g.id, order: g.order, picks: g.picks, mode: g.mode, map: g.map, goal: g.goal, rule: g.rule, time: g.time, zt: g.zt, win: g.win ?? -1, sum: g.phase === 'done' ? this.meta.sum : null } : { phase: 'wait', picks: this.picks(), ...c, aim: this.goalOf(c), sum: this.state === 'ended' ? this.meta.sum || null : null }; return v;
   }
 }

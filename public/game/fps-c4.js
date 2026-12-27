@@ -1,12 +1,11 @@
-// 💣 Chế độ C4 của Biệt Đội Pum, chơi trên sân Ngã Tư. Các hàm ở đây được gắn vào lớp Match của fps.js.
+// 💣 Chế độ C4 của Biệt Đội Pum, chơi trên mọi sân đấu. Các hàm ở đây được gắn vào lớp Match của fps.js.
 // Đội công mang một trái C4 (gói bánh chưng) sang đặt ở điểm A hoặc B bên sân nhà đội thủ, rồi giữ cho tới lúc nổ.
 // Đội thủ canh hai điểm; C4 đã đặt thì phải tới gỡ. Mỗi người một mạng mỗi hiệp. Đủ (số hiệp cần thắng − 1) hiệp thì hai đội đổi phe.
 import { DT, turn } from './fps.js';
-import { walk, nav, ray, sees, floorAt, SPAWN } from './fps-map.js';
+import { walk, nav, ray, sees, floorAt, SPAWN, MAP, SITE, WAIT } from './fps-map.js';
 
 export const CWINS = [3, 4, 6], CTIMES = [75, 100, 130], C4 = { prep: 5, end: 5, plant: 3.2, fix: 6, fuse: 30, R: 2.6, reach: 1.9, blast: 9 };
-/** Hai điểm đặt khi đội Đỏ thủ [x, y, z]; đội Xanh thủ thì lấy đối xứng qua giữa sân */
-const SITE = [[15, 0, 9.6], [20.8, 0, -18.5]];
+/** Hai điểm đặt của sân đang chơi [x, y, z]: SITE là khi đội Đỏ thủ; đội Xanh thủ thì lấy đối xứng qua giữa sân */
 export const sitesOf = (atk) => SITE.map(([x, y, z]) => (atk === 0 ? [x, y, z] : [-x, y, -z]));
 /** Đứng ở đây có đặt được không: trả về 0 (A), 1 (B) hoặc -1 */
 export const siteAt = (atk, x, y, z) => (y > 1 ? -1 : sitesOf(atk).findIndex((s) => Math.hypot(s[0] - x, s[2] - z) < C4.R));
@@ -15,7 +14,7 @@ export const lay = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), POSTS = {};
 /** Chỗ đứng canh quanh một điểm: nhìn thấy điểm đặt, kèm hướng nên ngó [x, y, z, hướng, khoảng cách] */
 function posts(atk, i) {
-  return (POSTS[atk * 2 + i] ||= (() => {
+  return (POSTS[MAP + atk + i] ||= (() => {
     const s = sitesOf(atk)[i], out = []; for (const q of nav().open) {
       const l = hyp(q.x - s[0], q.z - s[2]); if (l < 2 || l > 11 || q.y > 1 || !sees(q.x, q.y + 1.4, q.z, s[0], 0.7, s[2])) continue;
       let yaw = 0, m = -9; for (let k = 0; k < 20; k++) { const a = (k * Math.PI) / 10, d = Math.min(18, ray(q.x, q.y + 1.4, q.z, Math.cos(a), 0.0001, Math.sin(a), 18)) + 5 * Math.cos(a) * (atk ? 1 : -1); if (d > m) { m = d; yaw = a; } }
@@ -89,5 +88,5 @@ export const BOMB = {
     const r = this.zFollow(p), a = B.way[Math.min(3, B.way.length - 1)]; if (a && hyp(a.x - p.x, a.z - p.z) > 0.6) p.yaw += clamp(turn(p.yaw, Math.atan2(a.z - p.z, a.x - p.x)), -4 * DT, 4 * DT); p.pit *= 0.9; return [r[0], r[1], r[2], false];
   },
   /** Đội công tản ra giữa sân đợi nhau trước khi ập vào */
-  cWait(p) { const s = p.team ? 1 : -1, L = [[7, -18.6], [7.4, 0.4], [12, 3.6], [6.6, 12], [3.6, 18.6], [10, -3], [4.2, -7]], q = L[(p.ix + this.C.n + this.C.plan * 2) % L.length], N = nav().open; let g = null, m = 9; for (const o of N) { const l = hyp(o.x - q[0] * s, o.z - q[1] * s) + Math.abs(o.y) * 3; if (l < m) { m = l; g = o; } } return [g.x, g.y, g.z, p.team ? Math.PI : 0]; },
+  cWait(p) { const s = p.team ? 1 : -1, L = WAIT, q = L[(p.ix + this.C.n + this.C.plan * 2) % L.length], N = nav().open; let g = null, m = 9; for (const o of N) { const l = hyp(o.x - q[0] * s, o.z - q[1] * s) + Math.abs(o.y) * 3; if (l < m) { m = l; g = o; } } return [g.x, g.y, g.z, p.team ? Math.PI : 0]; },
 };

@@ -1,7 +1,8 @@
-// 🧟 Zombie V3 của Biệt Đội Pum, chơi trên sân Nông Trại. Các hàm ở đây được gắn vào lớp Match của fps.js.
+// 🧟 Zombie V3 của Biệt Đội Pum, chơi trên các sân zombie trong fps-san.js. Các hàm ở đây được gắn vào lớp Match của fps.js.
 // Mỗi hiệp: chuẩn bị (chạy tìm chỗ thủ) → một người hoá zombie ngay tại chỗ, một người thành Hero → hết giờ còn người trụ thì phe người thắng, bị lây hết thì zombie thắng.
 // Người thường bị cào một cái là hoá zombie; Hero có máu riêng. Zombie bị hạ thì đứng dậy lại nhưng yếu dần, nên phe nào cũng có đường thắng.
 import { GUNS, PUSH, GEAR, TRAIT, NADES, WKEYS, MGS, DT, HP, strike, eye, dir, turn, maxHp } from './fps.js';
+import { MAPS } from './fps-san.js';
 import { walk, path, sees, floorAt, HOLDS, DROPS, ZSPAWN } from './fps-map.js';
 
 export const ROUNDS = [3, 5, 7], ZTIMES = [70, 100, 130], PREP = 14, REST = 5;
@@ -33,7 +34,7 @@ export const ZOMBIE = {
   },
   zPut(p, x, y, z, yaw) { Object.assign(p, { x, y, z, yaw, pit: 0, vx: 0, vy: 0, vz: 0, kx: 0, kz: 0, air: false, low: false }); p.sp++; if (p.B) { p.B.way = []; p.B.tgt = null; p.B.hold = null; } },
   /** Thành zombie: vuốt và đồ đã chọn */
-  zDress(p) { const G = GEAR[p.kit[5] in GEAR ? p.kit[5] : 'none'], hp = Math.round((p.first ? ZHP.first : ZHP.inf) * (ZHP.n[this.men.length] || 1) * ZHP.lv[this.lv] * (G.hp || 1) * p.worn), k = p.max > 0 && p.zom === 2 ? p.hp / p.max : 1; p.kit = [null, null, p.kit[2], p.kit[3], p.nkit?.[4] || p.kit[4] || 'zc', p.nkit?.[5] || p.kit[5] || 'none']; p.max = hp; p.hp = hp * k; p.zom = 2; p.jmp = 1.08 * (G.jmp || 1); p.w = WKEYS.indexOf(p.kit[4]); p.bag = 0; if (p.B) { p.B.w = p.kit[4]; p.B.load = 0; p.B.way = []; p.B.tgt = null; } },
+  zDress(p) { const G = GEAR[p.kit[5] in GEAR ? p.kit[5] : 'none'], hp = Math.round((p.first ? ZHP.first : ZHP.inf) * (ZHP.n[this.men.length] || 1) * ZHP.lv[this.lv] * (MAPS[this.map].zhp || 1) * (G.hp || 1) * p.worn), k = p.max > 0 && p.zom === 2 ? p.hp / p.max : 1; p.kit = [null, null, p.kit[2], p.kit[3], p.nkit?.[4] || p.kit[4] || 'zc', p.nkit?.[5] || p.kit[5] || 'none']; p.max = hp; p.hp = hp * k; p.zom = 2; p.jmp = 1.08 * (G.jmp || 1); p.w = WKEYS.indexOf(p.kit[4]); p.bag = 0; if (p.B) { p.B.w = p.kit[4]; p.B.load = 0; p.B.way = []; p.B.tgt = null; } },
   /** Hoá zombie ngay tại chỗ đang đứng. Con nào lây được người thì hồi máu và khoẻ thêm */
   zTurn(p, by) {
     p.zom = 1; p.vip = 0; p.team = 1; p.grit = 0; p.d++; p.streak = 0; p.stun = p.slow = p.blind = 0; p.ward = p.fast = 0; p.cd = 3; this.zDress(p); p.safe = p.wake = by ? ZT.wake2 : ZT.wake; let m = 0, s = 0; if (by) { const k = (by.boost || 1) < 1.5 ? ZT.boost : 1; by.boost = (by.boost || 1) * k; by.max = Math.round(by.max * k); by.hp = Math.min(by.max, by.hp * k + by.max * ZT.heal); by.inf++; by.pts += 3; [m, s] = this.zChain(by); }
