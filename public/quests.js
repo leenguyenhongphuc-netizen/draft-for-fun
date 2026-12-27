@@ -90,7 +90,8 @@ export function claimEventGift(store, now = Date.now()) {
 }
 
 // ---------- 🎟️ Mã nạp xu: gõ vào ô Mã phòng. Ở đây chỉ có dấu băm nên đọc mã nguồn không ra mã; mỗi máy dùng 1 lần ----------
-const TOPUPS = [{ h: '0b1a2b10887a064ac2fae0bd28e48cc2918efdedfc1fa94ff117f9d8b0dee8b9', amount: 20000000, until: Date.UTC(2027, 0, 3, 17) }];
+const TOPUPS = [{ h: '0b1a2b10887a064ac2fae0bd28e48cc2918efdedfc1fa94ff117f9d8b0dee8b9', amount: 20000000, until: Date.UTC(2027, 0, 3, 17) },
+  { h: '5dbb70465babd47053875603bae5d43ad97473ad4776d0a3c47df452f111f212', amount: 20000000, until: Date.UTC(2027, 0, 10, 17) }];
 export async function redeem(store, code, now = Date.now()) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code.toUpperCase().replace(/\s/g, ''))), h = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''), t = TOPUPS.find((x) => x.h === h);
   if (!t) return 'Mã này không đúng. Mã phòng có 4 ký tự, bạn xem lại nha';
