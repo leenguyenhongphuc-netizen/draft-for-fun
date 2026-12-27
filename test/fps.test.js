@@ -216,3 +216,12 @@ test('fps va chạm: bot không xuyên nhau, không kẹt cửa ở mọi sân; 
   const hit = (map, x, z) => { useMap(map); const p = { x: x - 3, y: 0, z, vx: 0, vy: 0, vz: 0, air: false, low: false }; for (let i = 0; i < 60; i++) walk(p, 1, 0, 5, false, false, DT); return x - p.x; };
   try { assert.ok(hit('dai', -28, 14.4) > 1.3, 'thông'); assert.ok(hit('vien', -10.2, 5.2) > 0.4, 'cột đèn'); assert.ok(hit('hoc', 6.8, -0.6) > 0.4, 'cột cờ'); } finally { useMap('nga'); }
 });
+test('fps 10 người: 5v5 và Zombie đủ chỗ đứng riêng, chọn được ở phòng chờ, đấu đơn giữ 8', () => {
+  for (const [mode, map] of [['team', 'nga'], ['team', 'dai'], ['c4', 'nga'], ['c4', 'dai'], ['zombie', 'trai'], ['zombie', 'hoc'], ['zombie', 'vien']]) for (let k = 0; k < 12; k++) {
+    const M = new Match(Array.from({ length: 10 }, (_, i) => ({ hero: CHARS[i], team: i % 2 })), Array(10).fill(true), { mode, map, goal: 3, time: 60, rnd });
+    for (const p of M.men) { assert.equal(blocked(p.x, p.y, p.z, TALL), -1, `${map}: kẹt trong vật`); for (const o of M.men) if (o.ix > p.ix) assert.ok(Math.hypot(p.x - o.x, p.z - o.z) >= BODY || Math.abs(p.y - o.y) > 1.6, `${mode} ${map}: hai người chồng nhau`); }
+  }
+  useMap('nga'); assert.equal(FpsRoom.MAX, 10); const conf = (c, h) => FpsRoom.prototype.conf.call({ meta: { c }, humans: () => Array(h).fill({}), mapOf: () => 'nga' });
+  assert.equal(conf({ mode: 'team', n: 5 }, 1).seats, 10); assert.equal(conf({ mode: 'c4', n: 5 }, 3).seats, 10); assert.equal(conf({ mode: 'zombie', n: 5 }, 1).seats, 10); assert.equal(conf({ mode: 'solo', n: 5 }, 1).seats, 8); assert.equal(conf({ mode: 'team', n: 1 }, 9).seats, 10);
+  const M = calm(10); M.emit('shot', { by: 0, w: 'ar', x: 1.23456789, y: 0.1 + 0.2, z: -4.999999, hit: 0 }); const e = M.fx.at(-1); assert.deepEqual([e.x, e.y, e.z], [1.23, 0.3, -5]);
+});

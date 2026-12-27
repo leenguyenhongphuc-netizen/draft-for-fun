@@ -7,7 +7,7 @@ import { walk, path, sees, HOLDS, DROPS, ZSPAWN } from './fps-map.js';
 
 export const ROUNDS = [3, 5, 7], ZTIMES = [70, 100, 130], PREP = 14, REST = 5;
 export const ZT = { grit: 0.03, boost: 1.08, heal: 0.2, wake: 1.6, wake2: 1.3, far: 17, back: 3, worn: 0.85 }; // wake: giây biến hình của zombie đầu tiên, wake2: của người vừa bị lây, lúc đó chưa cào được. grit: bị bắn dồn thì mỗi phát đẩy lùi ít dần, nên cả nhóm cùng bắn zombie vẫn nhích tới được
-export const ZHP = { first: 1550, inf: 430, n: { 4: 0.6, 5: 0.7, 6: 0.73, 7: 0.75, 8: 0.76 }, lv: [0.75, 1, 1.2] }, VIPHP = 260, DROP_EVERY = 22;
+export const ZHP = { first: 1550, inf: 430, n: { 4: 0.6, 5: 0.7, 6: 0.73, 7: 0.75, 8: 0.76, 9: 0.8, 10: 0.85 }, lv: [0.75, 1, 1.2] }, VIPHP = 260, DROP_EVERY = 22;
 /** Cú lao của zombie, con nào cũng có như nhau. Người thì không ai có kỹ năng bấm nút */
 export const LUNGE = { name: 'Phóng Tới', cd: 9 };
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), full = (k) => k[3].reduce((a, q) => a | (1 << NADES.indexOf(q)), 0);
@@ -17,7 +17,7 @@ export const ZOMBIE = {
   zSnap() { const Z = this.Z; return { n: Z.n, p: Z.ph === 'prep' ? 0 : Z.ph === 'play' ? 1 : 2, l: Math.round(Z.left * 10) / 10, w: Z.won, r: Z.last, d: Z.drops.reduce((a, t, i) => a | (t <= 0 ? 1 << i : 0), 0) }; },
   /** Đầu hiệp: ai cũng là người, đứng rải giữa sân */
   zRound() {
-    const Z = this.Z; Z.ph = 'prep'; Z.left = PREP; Z.drops.fill(0); this.nades = []; this.smokes = []; const L = DROPS.map((q) => [q, this.rnd()]).sort((a, b) => a[1] - b[1]).map((q) => q[0]);
+    const Z = this.Z; Z.ph = 'prep'; Z.left = PREP; Z.drops.fill(0); this.nades = []; this.smokes = []; const mix = (Q) => Q.map((q) => [q, this.rnd()]).sort((a, b) => a[1] - b[1]).map((q) => q[0]), L = [...mix(DROPS), ...mix(ZSPAWN.filter((q) => DROPS.every((o) => hyp(o[0] - q[0], o[2] - q[2]) > 3)))]; // quá 8 người thì đứng thêm ở các góc sân
     this.men.forEach((p, i) => { const q = L[i % L.length]; Object.assign(p, { hero: p.next, zom: 0, vip: 0, team: 0, first: 0, worn: 1, boost: 1, grit: 0, cd: 0, dead: 0, safe: 0 }); this.zPut(p, q[0], q[1], q[2], Math.atan2(-q[2], -q[0])); this.arm(p); });
   },
   zPut(p, x, y, z, yaw) { Object.assign(p, { x, y, z, yaw, pit: 0, vx: 0, vy: 0, vz: 0, kx: 0, kz: 0, air: false, low: false }); p.sp++; if (p.B) { p.B.way = []; p.B.tgt = null; p.B.hold = null; } },
