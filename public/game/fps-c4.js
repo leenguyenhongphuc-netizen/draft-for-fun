@@ -32,7 +32,7 @@ export const BOMB = {
   },
   /** Bấm nút C4: on 1 bắt đầu, 0 thôi. Bắt đầu được khi đứng đúng chỗ */
   cCan(p) { const C = this.C, b = C.b; if (p.dead || p.air || (C.ph !== 'play' && C.ph !== 'set')) return ''; if (p.team === C.atk) return b.s === 0 && b.by === p.ix && siteAt(C.atk, p.x, p.y, p.z) >= 0 ? 'set' : ''; return b.s === 2 && hyp(p.x - b.x, p.z - b.z) < C4.reach && Math.abs(p.y - b.y) < 1 && !this.men.some((o) => o !== p && o.use && o.team === p.team) ? 'fix' : ''; },
-  cUse(p, on) { if (!on) { p.use = 0; p.useT = 0; return; } if (p.use || !this.cCan(p)) return; p.use = 1; p.useT = 0; p.ux = p.x; p.uz = p.z; this.emit('c4', { a: p.team === this.C.atk ? 'setting' : 'fixing', u: p.ix }); },
+  cUse(p, on) { if (this.C.st) return; if (!on) { p.use = 0; p.useT = 0; return; } if (p.use || !this.cCan(p)) return; p.use = 1; p.useT = 0; p.ux = p.x; p.uz = p.z; this.emit('c4', { a: p.team === this.C.atk ? 'setting' : 'fixing', u: p.ix }); },
   cDrop(p) { const b = this.C.b; p.use = 0; p.useT = 0; if (b.s === 0 && b.by === p.ix) { Object.assign(b, { s: 1, by: -1, x: p.x, y: floorAt(p.x, p.z, p.y, 0.1), z: p.z }); this.emit('c4', { a: 'drop', u: p.ix }); } },
   cEnd(w, why) { const C = this.C; if (C.ph === 'end') return; C.ph = 'end'; C.left = C4.end; C.last = w; C.why = why; C.won[w]++; this.kills[w]++; this.men.forEach((p) => { p.use = 0; p.useT = 0; }); this.emit('c4', { a: 'end', w, y: why }); },
   cStep() {

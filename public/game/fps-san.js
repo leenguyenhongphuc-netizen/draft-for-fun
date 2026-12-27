@@ -1,5 +1,6 @@
 // Các sân mới của Biệt Đội Pum. Mỗi sân: build(put, wall) xếp khối, one = 1 là không tự lấy đối xứng, zhp là máu zombie của riêng sân đó (dò bằng bot cho hai phe ngang nhau), còn lại là các chỗ bot cần biết.
 // Sân đấu (kind 'duel') đối xứng quay nửa vòng nên hai đội như nhau: site là điểm A, B khi đội Đỏ giữ, wait là chỗ đội đặt tụ lại trước khi ập vào.
+// Sân sinh tử (kind 'st') cũng đối xứng như vậy; lay là chỗ đặt sẵn súng của nửa sân đội Xanh [x, z]: home gần nhà, side súng lục, far dọc đường, mid giữa ngã tư.
 // Sân zombie (kind 'zom'): cao: tầng cao nhất bot đi tới (mặc định 5), holds chỗ thủ [x, y, z, hướng nhìn ra lối vào, tên chỗ, 1 = nhảy xuống thoát được], door là lối vào duy nhất của từng chỗ kín lưng, drops hộp tiếp tế, zspawn chỗ zombie dậy lại.
 import { NEW } from './fps-san2.js';
 /** Khối 'dc' chặn người ở đúng chỗ đồ trang trí đã dựng hình (cột đèn, người tuyết, ngựa gỗ...), 'leaf' là tán lá thấp: bản thân khối không vẽ gì. [x, z, nửa bề ngang, cao, nửa bề dọc] */
@@ -109,7 +110,21 @@ export const MAPS = {
     },
   },
 };
+/** Sân của chế độ Sinh Tử: bốn khối nhà đặc, bốn con đường cắt nhau ở giữa và một vòng đường rộng chạy quanh; giữa ngã tư để trống */
+MAPS.mua = {
+  name: 'Ngã Tư Bốn Mùa', say: 'Đường rộng, bốn khối nhà Xuân Hạ Thu Đông, súng nằm sẵn dưới đất', kind: 'st',
+  scatter: [[-30, 0, -17], [30, 0, 17], [-30, 0, 17], [30, 0, -17], [0, 0, -18], [0, 0, 18], [-17, 0, 0], [17, 0, 0]],
+  lay: { home: [[-26.6, -4.6], [-26.6, 4.6], [-26.2, 8.4], [-26.2, -8.4], [-22, -4.4], [-22, 4.4]], side: [[-27.2, 0], [-22.4, 0]], far: [[-6.4, 0.6], [-13.5, -17.6], [-13.5, 17.4], [-1.6, -13.4]], mid: [0, 0] },
+  build(put) {
+    put(-33, 0, -23, -32, 6, 23, 'edge'); put(-32, 0, -23, 32, 6, -22, 'edge');
+    put(-20.5, 0, -14, -5, 6.4, -4, 'khoi'); put(-20.5, 0, 4, -5, 6.4, 14, 'khoi'); // cao và trơn: không ai leo lên được
+    put(-25.3, 0, -1.5, -23.7, 2.2, 1.5, 'thung'); put(-24.6, 0, 11.6, -23.4, 1.2, 12.8, 'crate'); put(-24.8, 0, -12.4, -21.8, 1.05, -11.6, 'bags'); // sân nhà
+    put(-14.6, 0, 1.7, -11.6, 1.05, 2.5, 'bags'); put(-9.4, 0, -3, -8.2, 1.2, -1.8, 'crate'); put(2.2, 0, -10.2, 3.4, 1.2, -9, 'crate'); // hai con đường giữa
+    put(-11, 0, -19.6, -8, 1, -18.8, 'planter'); put(-18, 0, -15.2, -16.8, 1.2, -14, 'crate'); put(-16.8, 0, -15.2, -15.6, 2.4, -14, 'crate'); put(-6.6, 0, 19, -5.4, 1.2, 20.2, 'crate'); put(-19.4, 0, 18.4, -16.4, 1, 19.2, 'planter'); // vòng ngoài
+    put(-31, 0, -20.6, -30.2, 4, -19.8, 'tree'); put(-31, 0, 19.8, -30.2, 4, 20.6, 'tree'); deco(put, [[-21.1, -3.4, 0.12, 3.8], [-21.1, 14.6, 0.12, 3.8], [-4.4, -14.6, 0.12, 3.8], [-4.4, 3.4, 0.12, 3.8]]); // cây, cột đèn
+  },
+};
 Object.assign(MAPS, NEW);
-export const kindOf = (mode) => (mode === 'zombie' ? 'zom' : 'duel');
+export const kindOf = (mode) => (mode === 'zombie' ? 'zom' : mode === 'st' ? 'st' : 'duel');
 /** Các sân chơi được ở một chế độ, sân đầu là mặc định */
 export const mapsOf = (mode) => Object.keys(MAPS).filter((k) => MAPS[k].kind === kindOf(mode));

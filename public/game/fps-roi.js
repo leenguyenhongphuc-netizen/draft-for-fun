@@ -1,4 +1,5 @@
 // 🔫 Súng rơi dưới đất, dùng cho mọi chế độ. Các hàm ở đây được gắn vào lớp Match của fps.js.
+// Riêng chế độ Sinh Tử thì súng nằm đó suốt hiệp, không biến mất.
 // Ai bị hạ (hoặc bị lây) thì rơi súng đang cầm; người chơi cũng tự vứt được. Ô súng trống thì chạy ngang là nhặt, đang có súng thì bấm để đổi, khẩu cũ nằm lại chỗ đó.
 import { GUNS, WKEYS, SIDE } from './fps.js';
 import { AMMO } from './fps-zombie.js';
@@ -14,7 +15,7 @@ export const resMax = (w, zombie) => Math.round(GUNS[w].spare * 1.5 * (zombie ? 
 export const LOOT = {
   /** Đặt một khẩu xuống đất */
   lay(w, x, y, z, mag, res) {
-    const G = GUNS[w]; this.loot.push({ id: this.fxId++, w, x, y: floorAt(x, z, y + 0.3, 0.1, 0.1), z, mag: clamp(num(mag), 0, G.mag), res: clamp(num(res), 0, resMax(w, !!this.Z)), t: this.t }); if (this.loot.length > ROI.max) this.loot.shift();
+    const G = GUNS[w]; this.loot.push({ id: this.fxId++, w, x, y: floorAt(x, z, y + 0.3, 0.1, 0.1), z, mag: clamp(num(mag), 0, G.mag), res: clamp(num(res), 0, resMax(w, !!this.Z)), t: this.t }); if (this.loot.length > (this.C?.st ? 60 : ROI.max)) this.loot.shift();
   },
   /** Bị hạ hoặc bị lây: rơi khẩu đang cầm. Súng của Hero thì không rơi */
   lose(p) {
@@ -32,6 +33,6 @@ export const LOOT = {
     const s = gunSlot(q.w), old = p.kit[s]; if (old === HEROGUN) return false; this.loot.splice(i, 1); const add = old === q.w ? 1 : 0; if (old && !add) this.lay(old, q.x, q.y, q.z, mag, res); if (!add) { p.kit = p.kit.slice(); p.kit[s] = q.w; }
     this.emit('gun', { a: 'get', u: p.ix, w: q.w, mag: q.mag, res: q.res, add }); return true;
   },
-  lootStep() { if (this.loot.length) this.loot = this.loot.filter((q) => this.t - q.t < ROI.life); },
+  lootStep() { if (this.loot.length && !this.C?.st) this.loot = this.loot.filter((q) => this.t - q.t < ROI.life); },
   lootSnap() { const r = (v) => Math.round(v * 100) / 100; return this.loot.map((q) => [q.id, r(q.x), r(q.y), r(q.z), WKEYS.indexOf(q.w)]); },
 };
