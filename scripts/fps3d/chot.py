@@ -20,20 +20,24 @@ def star_(ax, s, c, u, v, r, col, d=.05):  # ngôi sao nổi trên mặt đứng
     for q in range(10): t = q * math.pi / 5 + math.pi / 2; k = r if q % 2 == 0 else r * .46; X, Y, Z = (c + s * d, v + math.sin(t) * k, u + math.cos(t) * k) if ax == 'x' else (u + math.cos(t) * k, v + math.sin(t) * k, c + s * d); P.append((X, -Z, Y))
     X, Y, Z = (c + s * (d + .03), v, u) if ax == 'x' else (u, v, c + s * (d + .03)); P.append((X, -Z, Y)); me.from_pydata(P, [], [(q, (q + 1) % 10, 10) for q in range(10)] + [(10, (q + 1) % 10, q) for q in range(10)]); me.materials.append(mat(col, .5)); o = bpy.data.objects.new('sao', me); C.objects.link(o)
 def mat4(a, c): return (('x', -1, a[0], a[2], c[2]), ('x', 1, c[0], a[2], c[2]), ('z', -1, a[2], a[0], c[0]), ('z', 1, c[2], a[0], c[0]))
+def bo(o, dirs):  # bỏ các mặt khuất, dirs: hướng (x, y, z) của mặt cần bỏ
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if any(f.normal.x * x + f.normal.z * y - f.normal.y * z > .9 for x, y, z in dirs)], context='FACES'); o.data = o.data.copy(); bm.to_mesh(o.data); bm.free(); return o
+UD = [(0, 1, 0), (0, -1, 0)]
 def sach(a, c, n, v):  # chồng sách khổng lồ
     H = (c[1] - a[1]) / n; K = ('#ff7f9f', '#5fb0ea', '#ffb347', '#6fcf97', '#a583e6', '#ff8a5c')
     for q in range(n):
         col = K[(v * 2 + q) % 6]; y = a[1] + q * H; j = .0 if q == n - 1 else .05 * ((q * 3 + v) % 3); s = (q + v) % 4; A = [a[0] + j, a[2] + j * .5]; B = [c[0] - j * .5, c[2] - j]
-        box(A[0], y, A[1], B[0], y + .07, B[1], col, 0); grid(box(A[0], y + H - .07, A[1], B[0], y + H - .002, B[1], col, 0), 2); e = [.07] * 4; e[s] = .05
-        grid(box(A[0] + e[0], y + .06, A[1] + e[2], B[0] - e[1], y + H - .06, B[1] - e[3], '#fff8e6', 0), 2); sp = ((A[0], A[1], A[0] + .08, B[1]), (B[0] - .08, A[1], B[0], B[1]), (A[0], A[1], B[0], A[1] + .08), (A[0], B[1] - .08, B[0], B[1]))[s]; grid(box(sp[0], y, sp[1], sp[2], y + H, sp[3], col, 0), 2)
-        for t in (.2, .8): X0, Z0, X1, Z1 = sp; o = .012; L = (X1 - X0) if s > 1 else (Z1 - Z0); box(*((X0 + L * t - .05, y + .02, Z0 - o, X0 + L * t + .05, y + H - .02, Z1 + o) if s > 1 else (X0 - o, y + .02, Z0 + L * t - .05, X1 + o, y + H - .02, Z0 + L * t + .05)), '#fff3c4', 0)
+        box(A[0], y, A[1], B[0], y + .07, B[1], col, 0); T = box(A[0], y + H - .07, A[1], B[0], y + H - .002, B[1], col, 0); q == n - 1 and grid(T, 4); e = [.07] * 4; e[s] = .05
+        grid(bo(box(A[0] + e[0], y + .06, A[1] + e[2], B[0] - e[1], y + H - .06, B[1] - e[3], '#fff8e6', 0), UD), 4); sp = ((A[0], A[1], A[0] + .08, B[1]), (B[0] - .08, A[1], B[0], B[1]), (A[0], A[1], B[0], A[1] + .08), (A[0], B[1] - .08, B[0], B[1]))[s]
+        grid(bo(box(sp[0] - .003, y + .01, sp[1] - .003, sp[2] + .003, y + H - .01, sp[3] + .003, col, 0), UD + [((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))[s]]), 3)
+        for t in (.2, .8): X0, Z0, X1, Z1 = sp; o = .012; L = (X1 - X0) if s > 1 else (Z1 - Z0); bo(box(*((X0 + L * t - .05, y + .02, Z0 - o, X0 + L * t + .05, y + H - .02, Z1 + o) if s > 1 else (X0 - o, y + .02, Z0 + L * t - .05, X1 + o, y + H - .02, Z0 + L * t + .05)), '#fff3c4', 0), UD)
 def buc(a, c, v, big):  # bục xiếc: sọc đứng, sao vàng
     c1, c2 = (('#ff5f7e', '#fff4e6'), ('#5f8fe8', '#fff4e6'), ('#9a6fe0', '#ffe9b0'), ('#2fb8a6', '#fff4e6'))[v % 4]; grid(box(a[0] + .03, a[1], a[2] + .03, c[0] - .03, c[1] - .01, c[2] - .03, c2, .02), 3); W = c[0] - a[0]; D = c[2] - a[2]; n = 5 if big else 3
     for ax, s, C_, u0, u1 in mat4(a, c):
-        for q in range(n): k = (u1 - u0) / (2 * n + 1); u = u0 + k * (2 * q + 1); grid(bx(ax, s, C_ - s * .04, u, u + k, a[1] + .02, c[1] - .06, .06, c1, 0), 2)
+        for q in range(n): k = (u1 - u0) / (2 * n + 1); u = u0 + k * (2 * q + 1); grid(bo(bx(ax, s, C_ - s * .04, u, u + k, a[1] + .02, c[1] - .06, .06, c1, 0), UD + [(-s, 0, 0) if ax == 'x' else (0, 0, -s)]), 2)
         star_(ax, s, C_, (u0 + u1) / 2, (a[1] + c[1]) / 2 + .05, .52 if big else .3, '#ffd34d')
         if big:
-            for q in range(5): u = u0 + (u1 - u0) * (q + .5) / 5; X, Y, Z = at(ax, C_, s, u, c[1] - .2, .06); glow(ball(.075, X, Y, Z, '#fff3c0', seg=6), ('#ffe9a0', '#ffb0d0', '#a8f0ff')[q % 3], 2.4)
+            for q in range(4): u = u0 + (u1 - u0) * (q + .5) / 4; X, Y, Z = at(ax, C_, s, u, c[1] - .2, .06); glow(ball(.075, X, Y, Z, '#fff3c0', seg=6), ('#ffe9a0', '#ffb0d0', '#a8f0ff')[q % 3], 2.4)
     grid(box(a[0], c[1] - .03, a[2], c[0], c[1], c[2], c1, 0), 2)
 def thuoc(a, c, v, big):  # thùng thuốc: nắp màu, chữ thập
     col = ('#6fcfc0', '#ff9fb8', '#8fb4f0', '#ffc46b')[v % 4]; grid(box(a[0] + .02, a[1], a[2] + .02, c[0] - .02, c[1], c[2] - .02, '#fffaf2', .05), 5); h = .42 if big else .26; grid(box(a[0], c[1] - h, a[2], c[0], c[1] + .001, c[2], col, .03), 4); box(a[0], a[1], a[2], c[0], a[1] + .12, c[2], col, .02)

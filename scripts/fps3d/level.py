@@ -345,6 +345,8 @@ for k, L in grp.items():
                 for e in w.link_edges:
                     z = e.other_vert(w)
                     if z.index not in seen: seen.add(z.index); st.append(z)
+            if CHOT: vs = np.array([(w.co.x, w.co.z, -w.co.y) for w in I]); m0 = (vs.min(0) + vs.max(0)) / 2
+            if CHOT and any(all(b['a'][n] - .06 < m0[n] < b['b'][n] + .06 for n in range(3)) for b in CHOT): continue  # chốt cao: mặt khuất bị tối là bình thường, đừng chia nhỏ
             if len(I) < 60 and np.median([q[w.index].max() for w in I]) < .16: E += list({e for w in I for e in w.link_edges if e.calc_length() > .3})
         if E: bmesh.ops.subdivide_edges(bm, edges=E, cuts=3, use_grid_fill=True); bm.to_mesh(o.data); o.data.color_attributes.remove(o.data.color_attributes['bk']); c = bake(o, 'COMBINED'); print('CHIA', k, len(E), flush=True)
         bm.free()
