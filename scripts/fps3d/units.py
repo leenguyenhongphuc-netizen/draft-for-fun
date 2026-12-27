@@ -195,12 +195,73 @@ def bone():
     W = '#fff8ea'; b = [['b', '#6d4db0', 0, 0, 0, .16, .19, .07], ['b', '#5a3d98', 0, -.085, 0, .165, .03, .075]]
     for i in range(3): b += [['s', W, q * .042, .055 - i * .045, -.038, .042 - i * .004, .011, .014, [0, 0, q * -14]] for q in (-1, 1)]
     return {'body': b + [['s', W, 0, .01, -.04, .012, .075, .014], ['b', '#6d4db0', .06, .115, 0, .034, .05, .06], ['b', '#6d4db0', -.06, .115, 0, .034, .05, .06], ['s', '#b7f36a', 0, -.085, -.04, .018, .018, .008]]}, {'grip': [0, 0, 0]}
+# ---------- Giáp mặc trên người: dựng quanh thân chuẩn (tâm 0, bán kính .5) và đầu chuẩn (tâm 0, bán kính .6, .55, .55), vào game thì co theo từng bạn ----------
+def star12(z, r, c, s=1): return [['s', c, math.sin(i * math.tau / 12) * r * .5, math.cos(i * math.tau / 12) * r * .5, z, .018, r * .5, .014, [0, 0, -i * 30]] for i in range(12)]
+def drum(z, r, y=0, x=0):  # mặt trống đồng: vành, vòng tròn, ngôi sao giữa
+    f = 1 if z > 0 else -1; mv = lambda L: [[p[0], p[1], p[2] + x, p[3] + y, *p[4:]] for p in L]
+    return mv([['y', '#c98a45', 0, 0, z, r, 0, .1, [90, 0, 0]], ['t', '#8a5a2b', 0, 0, z + f * .05, r * .97, .026, 0, [90, 0, 0]], ['t', '#f0c274', 0, 0, z + f * .055, r * .7, .014, 0, [90, 0, 0]], ['t', '#8a5a2b', 0, 0, z + f * .052, r * .52, .012, 0, [90, 0, 0]], ['s', '#ffe2a0', 0, 0, z + f * .06, r * .16, r * .16, .03]] + star12(z + f * .058, r * .48, '#ffd98a') + [['s', '#f0c274', math.sin(i * math.tau / 16) * r * .84, math.cos(i * math.tau / 16) * r * .84, z + f * .052, .02, .02, .016] for i in range(16)])
+def straps(c, w=.24):  # hai quai qua vai
+    return [['t', c, q * w, .1, 0, .43, .045, 0, [0, 0, 90]] for q in (-1, 1)]
+def tre():
+    N = 15; b = []
+    for i in range(N):
+        a = i * math.tau / N; x, z = math.sin(a) * .53, math.cos(a) * .53; c = ('#a8c95a', '#94b94a', '#b9d56e')[i % 3]
+        b += [['y', c, x, -.06, z, .112, 0, .6], ['t', '#6f8f35', x, -.02 + (i % 2) * .12, z, .108, .014, 0], ['y', '#eef3c4', x, .245, z, .085, 0, .02]]
+    return {'body': b + [['t', '#8a5a34', 0, y, 0, .625, .024, 0] for y in (.13, -.25)] + [['t', '#c98a4d', 0, y, 0, .628, .02, 0] for y in (.09, -.21)] + straps('@2') + [['s', '#c98a4d', 0, .11, .645, .05, .06, .04], ['s', '#c98a4d', -.06, .05, .64, .02, .07, .02, [0, 0, -25]], ['s', '#c98a4d', .06, .05, .64, .02, .07, .02, [0, 0, 25]]]}, {'grip': [0, 0, 0]}
+def dong():
+    b = [['y', '#9c6532', 0, -.06, 0, .55, 0, .34], ['t', '#f0c274', 0, .1, 0, .55, .022, 0], ['t', '#f0c274', 0, -.22, 0, .55, .022, 0]] + [['b', '#c98a45', math.sin(a) * .555, -.06, math.cos(a) * .555, .07, .2, .03, [0, math.degrees(a), 0]] for a in [i * math.tau / 14 for i in range(14)]]
+    for q in (-1, 1): b += [['s', '#c98a45', q * .52, .27, 0, .2, .14, .23, [0, 0, -q * 18]], ['t', '#8a5a2b', q * .55, .22, 0, .19, .024, 0, [0, 0, -q * 18]], ['s', '#ffe2a0', q * .56, .395, 0, .045, .035, .045]]
+    return {'body': b + drum(.55, .33, .02) + drum(-.55, .28, .02) + straps('@2', .2)}, {'grip': [0, 0, 0]}
+def gio():
+    M = '#7fdcb4'; W = '#fffaf0'
+    b = [['s', M, 0, -.02, 0, .57, .5, .57], ['t', '@2', 0, -.28, 0, .5, .045, 0], ['t', W, 0, .06, 0, .565, .022, 0], ['t', '#4fb98d', 0, .13, 0, .55, .014, 0], ['t', '#4fb98d', 0, .37, 0, .36, .07, 0], ['s', M, 0, .34, -.4, .36, .22, .2], ['s', '#4fb98d', 0, .43, -.36, .25, .13, .13]]
+    b += [['b', '#fff1a8', 0, .36 - i * .055, math.sqrt(max(0, 1 - ((.38 - i * .055) / .5) ** 2)) * .57 + .012, .035, .04, .03] for i in range(2, 12)] + [['b', '#4fb98d', q * .27, -.14, .49, .17, .035, .03, [0, q * 28, q * 12]] for q in (-1, 1)] + [['s', '#fff1a8', q * .09, .28 - i * .05, .5 + i * .012, .014, .05, .014] for q in (-1, 1) for i in range(2)]
+    return {'body': b}, {'grip': [0, 0, 0]}
+def toi():
+    b = [['y', '#8d6bc4', 0, -.1, 0, .54, 0, .3], ['t', '@2', 0, .05, 0, .54, .03, 0], ['t', '#6f4fa6', 0, -.25, 0, .54, .03, 0], ['t', '#9fcf6a', 0, .16, .04, .53, .024, 0, [22, 0, 0]]]
+    for i in range(11):
+        a = (i - 5) * .47; k = 1.25 - abs(i - 5) * .07; x, z = math.sin(a) * .57, math.cos(a) * .57 + .04; y = .16 - z * .4 - .05; r = .115 * k
+        b += [['s', '#fffaf0', x, y, z, r, r * .92, r], ['c', '#fffaf0', x, y + r * 1.05, z, r * .5, .012, r * .9], ['s', '#cfe3a0', x, y + r * 1.5, z, .014, .035, .014]] + [['s', '#d9b8ea', x + math.sin(a + d) * r * .82, y + .005, z + math.cos(a + d) * r * .82, .012, r * .6, .012] for d in (-.55, 0, .55)]
+    return {'body': b}, {'grip': [0, 0, 0]}
+def dan():
+    b = [['t', '#8a5a34', 0, 0, 0, .575, .045, 0, [0, 0, 38]], ['t', '#6d4427', 0, -.2, 0, .55, .05, 0]]
+    for i in range(16):
+        a = i * math.tau / 16; x, z = math.sin(a) * .6, math.cos(a) * .6; y = -x * math.tan(math.radians(38)) * .8; x *= .86
+        if abs(y) < .42: b += [['s', '#ffd34d', x, y + .02, z, .05, .115, .05], ['t', '#f2b52e', x, y + .05, z, .043, .01, 0], ['t', '#f2b52e', x, y - .01, z, .045, .01, 0], ['c', '#6fbf4f', x, y - .07, z, .035, .06, .09]]
+    for q in (-1, 1): b += [['b', '#a8703f', q * .3, -.22, .48, .2, .18, .12, [0, q * 32, 0]], ['b', '#8a5a34', q * .31, -.15, .5, .21, .06, .13, [0, q * 32, 0]], ['s', GO, q * .335, -.17, .565, .018, .018, .014]]
+    return {'body': b + [['b', '@2', 0, -.2, .59, .13, .1, .04], ['b', GO, 0, -.2, .61, .07, .05, .03]] + straps('@2', .22)[:1]}, {'grip': [0, 0, 0]}
+def gai():
+    b = [['s', '#9ab83f', 0, -.02, 0, .55, .47, .55], ['t', '@2', 0, .33, 0, .4, .04, 0], ['s', '#7a5a34', 0, .02, .56, .03, .3, .03]]; N = 74
+    for i in range(N):
+        y = 1 - 2 * (i + .5) / N; r = math.sqrt(1 - y * y); a = i * 2.39996; n = (r * math.sin(a), y, r * math.cos(a))
+        if y > .72 or y < -.8 or (n[2] > .86 and abs(n[0]) < .16): continue
+        b.append(['c', ('#6f8f2a', '#83a332')[i % 2], n[0] * .6, n[1] * .52 - .02, n[2] * .6, .075, .006, .17, [math.degrees(math.asin(n[2])), 0, -math.degrees(math.atan2(n[0], n[1]))]])
+    return {'body': b}, {'grip': [0, 0, 0]}
+def non():
+    b = [['c', '#f6e3b0', 0, .5, -.02, .82, .02, .5], ['t', '#d9b872', 0, .252, -.02, .815, .022, 0]] + [['t', '#e3c887', 0, .25 + .5 * k, -.02, .82 * (1 - k) + .012, .009, 0] for k in (.18, .36, .54, .72)] + [['s', '#d9b872', 0, .752, -.02, .03, .03, .03]]
+    b += [['s', '#ffffff' if i % 2 else '#ffc2d4', .5 + math.cos(i * math.tau / 5) * .05, .47 + math.sin(i * math.tau / 5) * .045, .1 + .0, .035, .035, .025] for i in range(5)] + [['s', GO, .53, .475, .115, .025, .025, .025]]
+    return {'body': b + [['t', '@2', 0, .02, -.02, .575, .026, 0, [90, 0, 0]]]}, {'grip': [0, 0, 0]}
+def bao():
+    b = [['s', '#fff4df', 0, .33, -.05, .6, .37, .58], ['s', '#6ccf8e', 0, .335, -.05, .15, .378, .588], ['s', '#fff4df', 0, .338, -.05, .1, .381, .591], ['t', '@2', 0, .235, -.05, .575, .036, 0], ['s', '#ff9a4d', 0, .25, .45, .36, .03, .2]]
+    b += [['y', '#4a3f5c', q * .585, .16, -.02, .09, 0, .05, [0, 0, 90]] for q in (-1, 1)] + [['t', '#4a3f5c', 0, .02, -.02, .575, .024, 0, [90, 0, 0]]]
+    b += [['s', '#ff9a4d', .33 * q, .5, .28, .065, .06, .04, [-35, q * 35, 0]] for q in (-1, 1)] + [['s', '#ff9a4d', q * .33 + d * .06, .575, .235 - abs(d) * .02, .022, .022, .02] for q in (-1, 1) for d in (-1, 0, 1)]
+    return {'body': b}, {'grip': [0, 0, 0]}
+def lac():
+    b = [['t', '#c98a45', 0, .27, -.02, .575, .062, 0], ['t', '#f0c274', 0, .325, -.02, .565, .018, 0], ['t', '#8a5a2b', 0, .21, -.02, .585, .018, 0], ['t', '@2', 0, .02, -.02, .575, .024, 0, [90, 0, 0]]] + drum(.58, .17, .3)
+    for i in range(-4, 5):
+        a = i * .3; s, c = math.sin(a), math.cos(a); L = .5 - abs(i) * .035; col = ('#fff4df', '#f2b866', '#c9743a')[abs(i) % 3]
+        for d, w, k2, cc in ((.62, .1, 1, col), (.62, .018, .98, '#8a5a2b')): b.append(['s', cc, s * (d + L * .3), .2 + c * (d - .32 + L * .5), -.16 - (0 if w > .05 else -.022), w, L * .62 * k2, .026, [0, 0, -math.degrees(a)]])
+        d = .62; b.append(['s', '@2', s * (d + L * .72), .2 + c * (d - .32 + L * .95), -.16, .07, .1, .034, [0, 0, -math.degrees(a)]])
+    return {'body': b}, {'grip': [0, 0, 0]}
+AO = {k: f for k, f in dict(tre=tre, dong=dong, gio=gio, toi=toi, dan=dan, gai=gai, non=non, bao=bao, lac=lac).items()}
+BD = dict(heo=(.7, .6, .63), meo=(.47, .52, .43), tho=(.53, .5, .48), gau=(.71, .63, .64), cao=(.53, .52, .5), soc=(.43, .48, .41), vit=(.54, .5, .48), coc=(.66, .5, .6), nhim=(.6, .54, .57), cut=(.54, .57, .5))  # cỡ thân để giáp ôm vừa
+HATS = dict(heo=(12, 15), meo=(15, 18), tho=(14, 17), gau=(7, 10), cao=(9, 13), soc=(9, 13), vit=(3, 14), coc=(16, 21), nhim=(4, 6), cut=(5, 10))  # mảnh mũ nón có sẵn, đội giáp đầu thì cất đi
 def paw(side):  # tay áo + bàn chân có đệm, cổ tay ở gốc, chìa về +z
     b = [['s', '@', 0, 0, -.02 - i * .04, .042 + i * .0025, .042 + i * .0025, .045] for i in range(4)] + [['c', '@2', 0, 0, -.27, .066, .053, .2, [90, 0, 0]], ['t', '#ffffff', 0, 0, -.17, .054, .011, 0, [90, 0, 0]], ['s', '@', 0, 0, .028, .05, .042, .052]]
     b += [['s', '@', x, .004, .068, .0165, .019, .026] for x in (-.032, -.011, .011, .032)] + [['s', '@', side * .046, .012, .03, .019, .019, .032, [0, side * 30, 0]]]
     return {'body': b}, {}
 MD = open(os.path.join(HERE, '../../public/ui/moba-models.js')).read(); MD = json.loads(MD[MD.index('export default') + 14:].strip().rstrip(';'))
-CH = 'heo meo tho gau cao soc vit coc nhim cut'.split(); units = {'g_ar': ar(), 'g_pt': pt(), 'g_sm': sm(), 'g_sg': sg(), 'g_sn': sn(), 'g_mg': mg(), 'g_rv': rv(), 'g_kn': kn(), 'g_nade': nade(), 'g_ak': ak(), 'g_pd': pd(), 'g_dm': dm(), 'g_as': as_(), 'g_mp': mp(), 'g_hr': hr(), 'g_gt': gt(), 'g_cu': cu(), 'g_bd': bd(), 'g_tl': tl(), 'g_pn': pn(), 'g_sp': sp(), 'g_fl': fl(), 'g_sk': sk(), 'g_ic': ic(), 'g_c4': c4(), 'g_zs': zs(), 'g_zh': zh(), 'g_zc': zc(), 'g_helm': helm(), 'g_boot': boot(), 'g_soup': soup(), 'g_bone': bone(), 'pawL': paw(1), 'pawR': paw(-1)}; FUR = {}
+CH = 'heo meo tho gau cao soc vit coc nhim cut'.split(); units = {'g_ar': ar(), 'g_pt': pt(), 'g_sm': sm(), 'g_sg': sg(), 'g_sn': sn(), 'g_mg': mg(), 'g_rv': rv(), 'g_kn': kn(), 'g_nade': nade(), 'g_ak': ak(), 'g_pd': pd(), 'g_dm': dm(), 'g_as': as_(), 'g_mp': mp(), 'g_hr': hr(), 'g_gt': gt(), 'g_cu': cu(), 'g_bd': bd(), 'g_tl': tl(), 'g_pn': pn(), 'g_sp': sp(), 'g_fl': fl(), 'g_sk': sk(), 'g_ic': ic(), 'g_c4': c4(), 'g_zs': zs(), 'g_zh': zh(), 'g_zc': zc(), 'g_helm': helm(), 'g_boot': boot(), 'g_soup': soup(), 'g_bone': bone(), 'pawL': paw(1), 'pawR': paw(-1)}; units.update({'g_' + k: f() for k, f in AO.items()}); FUR = {}
 def chain(p, q, r0, r1, col, n=7): return [['s', col, *[p[k] + (q[k] - p[k]) * i / (n - 1) for k in range(3)], *[r0 + (r1 - r0) * i / (n - 1)] * 3] for i in range(n)]
 for k in CH:
     PA = {p["n"]: p for p in MD[k]['parts']}; L, R_ = PA['armL'], PA['armR']; f1, f2 = L['p'][0][1], (L['p'][1][1] if k not in ('heo', 'gau', 'soc', 'nhim') else L['p'][0][1]); f2 = f1 if f2[0] == '@' else f2; FUR[k] = f1
@@ -209,7 +270,7 @@ for k in CH:
     gx = .16; e1 = [w + .12, hy - .02, .3]; h1 = [gx + .02, hy - .02, .62]; e2 = [-w - .08, hy, .42]; h2 = [gx - .1, hy + .02, 1.02]
     arms = chain([sR[0] * .92, sR[1] - .04, .05], e1, r, r * .95, f1) + chain(e1, h1, r * .95, r * .88, f1) + [['s', f2, *h1, r * 1.12, r * 1.05, r * 1.12]] + chain([sL[0] * .92, sL[1] - .04, .05], e2, r, r * .95, f1) + chain(e2, h2, r * .95, r * .86, f1) + [['s', f2, *h2, r * 1.1, r, r * 1.1]]
     up = [p for n in ('body', 'tail') if n in PA for p in [[*q[:2], *[q[2 + j] + PA[n].get('at', [0, 0, 0])[j] for j in range(3)], *q[5:]] for q in PA[n]['p']]]
-    units[k] = {'up': up + arms, 'head': PA['head']['p'], 'legL': PA['legL']['p'], 'legR': PA['legR']['p']}, {'at': {'head': PA['head']['at'], 'legL': PA['legL']['at'], 'legR': PA['legR']['at']}, 'gun': [gx, hy + .07, .72]}
+    units[k] = {'up': up + arms, 'head': [p for i, p in enumerate(PA['head']['p']) if not HATS[k][0] <= i < HATS[k][1]], 'hat': PA['head']['p'][HATS[k][0]:HATS[k][1]], 'legL': PA['legL']['p'], 'legR': PA['legR']['p']}, {'bd': [PA['body']['p'][0][3], *BD[k]], 'hd': PA['head']['p'][0][3:8], 'at': {'head': PA['head']['at'], 'hat': PA['head']['at'], 'legL': PA['legL']['at'], 'legR': PA['legR']['at']}, 'gun': [gx, hy + .07, .72]}
 blob_ = bytearray(); head = {'m': {}, 'fur': FUR}
 def raw(a):
     while len(blob_) % 4: blob_.append(0)
@@ -226,7 +287,7 @@ for k, (parts, meta) in units.items():
             c = p[1]; q = list(p); q[2:8] = [v * sc for v in q[2:8]] + [0] * (6 - len(q[2:8])); n0 = set(bpy.data.objects); prims({'parts': [{'at': a0, 'p': [q]}]}); j = join([x for x in bpy.data.objects if x not in n0]); fl = 1 if c == '@' else 2 if c == '@2' else 0; m = len(j.data.vertices)
             if fl and not gun: fl = 2  # nhân vật: mọi chỗ '@' là màu đội
             j.data.attributes.new('tf', 'FLOAT', 'POINT').data.foreach_set('value', np.full(m, fl + (.4 if c == '@2' and not gun else 0), 'f')); j.data.attributes.new('bc', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.tile(np.array(lin(c if not fl else '#ffffff')[:3], 'f'), m)); ob.append(j)
-        o = join(ob); T0 = sum(len(f.vertices) - 2 for f in o.data.polygons); want = {'g_ar': 9000, 'g_pt': 9000, 'g_sm': 6500, 'g_sg': 6500, 'g_sn': 7000, 'g_mg': 7500, 'g_rv': 5000, 'g_kn': 5000, 'g_nade': 3500, 'g_ak': 6500, 'g_pd': 6000, 'g_dm': 6500, 'g_as': 6500, 'g_mp': 4500, 'g_hr': 7500, 'g_gt': 6000, 'g_cu': 6000, 'g_bd': 6000, 'g_tl': 6500, 'g_pn': 2600, 'g_sp': 2400, 'g_fl': 2400, 'g_sk': 2000, 'g_ic': 2400, 'g_c4': 3200, 'g_zs': 2600, 'g_zh': 2600, 'g_zc': 800, 'g_helm': 1200, 'g_boot': 1800, 'g_soup': 1200, 'g_bone': 1500, 'pawL': 3200, 'pawR': 3200}.get(k, {'up': 3600, 'head': 3200, 'legL': 420, 'legR': 420}.get(n)); want = min(want, 4200 if k == 'g_gt' and n == 'bolt' else 2500) if gun and n != 'body' and not (k == 'g_pt' and n == 'bolt') else want; o = slim(o, min(1, want / T0)); o.name = n; objs.append((n, a0, o))
+        o = join(ob); T0 = sum(len(f.vertices) - 2 for f in o.data.polygons); want = {'g_ar': 9000, 'g_pt': 9000, 'g_sm': 6500, 'g_sg': 6500, 'g_sn': 7000, 'g_mg': 7500, 'g_rv': 5000, 'g_kn': 5000, 'g_nade': 3500, 'g_ak': 6500, 'g_pd': 6000, 'g_dm': 6500, 'g_as': 6500, 'g_mp': 4500, 'g_hr': 7500, 'g_gt': 6000, 'g_cu': 6000, 'g_bd': 6000, 'g_tl': 6500, 'g_pn': 2600, 'g_sp': 2400, 'g_fl': 2400, 'g_sk': 2000, 'g_ic': 2400, 'g_c4': 3200, 'g_zs': 2600, 'g_zh': 2600, 'g_zc': 800, 'g_helm': 1200, 'g_boot': 1800, 'g_soup': 1200, 'g_bone': 1500, 'g_tre': 3000, 'g_dong': 3300, 'g_gio': 2300, 'g_toi': 3000, 'g_dan': 2900, 'g_gai': 2000, 'g_non': 1600, 'g_bao': 2100, 'g_lac': 2600, 'pawL': 3200, 'pawR': 3200}.get(k, {'up': 3600, 'head': 2700, 'hat': 800, 'legL': 420, 'legR': 420}.get(n)); want = min(want, 4200 if k == 'g_gt' and n == 'bolt' else 2500) if gun and n != 'body' and not (k == 'g_pt' and n == 'bolt') else want; o = slim(o, min(1, want / T0)); o.name = n; objs.append((n, a0, o))
     for n, a0, o in objs:
         for q in objs: q[2].hide_render = not (q[2] == o or (not gun and q[0] != 'legL' and q[0] != 'legR'))
         ao = bake(o, 'AO')[:, 0]; v, nr, t = tris(o); m = len(v); tf = np.empty(m, 'f'); o.data.attributes['tf'].data.foreach_get('value', tf); bc = np.empty(m * 3, 'f'); o.data.attributes['bc'].data.foreach_get('vector', bc); v = (v - np.array(a0, 'f')) / sc; s = float(np.abs(v).max())

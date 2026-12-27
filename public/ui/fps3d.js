@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
 import { SIDE, isMelee, isNade } from '../game/fps.js';
 
-const IMG = './img/fps/', V = '?v=7';
+const IMG = './img/fps/', V = '?v=8';
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#c23ad6', '#7d1f9c']]; // xanh, đỏ, tím của zombie
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
@@ -138,15 +138,15 @@ async function make(onPart) {
     handSun() { v3.set(...SUN).applyQuaternion(cam.quaternion.clone().invert()); handMat.uniforms.sun.value.copy(v3); },
     at(x, y, z) { v3.set(x, y, z).project(cam); return { x: ((v3.x + 1) / 2) * this.W, y: ((1 - v3.y) / 2) * this.H, z: v3.z }; },
     /** Một nhân vật cầm súng */
-    unit(hero, t, rim) {
+    unit(hero, t, rim, ar) {
       const key = hero + t, L2 = (this.pool[key] ||= []); let u = L2.pop();
       if (!u) {
         const M = meta(hero), mat = unitMat(false), g = new THREE.Group(), top = new THREE.Group(), mk = (n, to) => { const m = new THREE.Mesh(G(hero, n, null, t), mat); m.position.set(...(M.at[n] || [0, 0, 0])); to.add(m); return m; }; g.add(top); g.scale.setScalar(SC);
-        const gm = mat.clone(); gm.uniforms = { ...mat.uniforms, zo: { value: 0 } }; const PY = 0.85, up = mk('up', top), head = mk('head', top); top.position.y = PY; up.position.y -= PY; head.position.y -= PY; const legL = mk('legL', g), legR = mk('legR', g), guns = {};
+        const gm = mat.clone(); gm.uniforms = { ...mat.uniforms, zo: { value: 0 } }; const PY = 0.85, up = mk('up', top), head = mk('head', top), hat = mk('hat', top), AT = {}, wear = (A = []) => { const [b, h, z] = A.map((k) => (k === 'none' ? '' : k)), on = { up: z || b, head: h }; for (const k in AT) AT[k].visible = k === on.up || k === on.head; hat.visible = !h; for (const s of ['up', 'head']) { const k = on[s]; if (!k || AT[k]) continue; const q = (AT[k] = gunMesh('g_' + k, gm, null, t)); if (s === 'up') { const [y, a, c, d] = M.bd; q.position.y = y + c * 0.08; q.scale.set(a * 2.06, c * 2.02, d * 2.06); up.add(q); } else { const [y, z2, a, c, d] = M.hd, f = hero === 'coc' ? 0.3 : 0; q.position.set(0, y + f, z2 - f * 0.6); q.scale.set((a / 0.6) * 1.02, (c / 0.55) * 1.02, (d / 0.55) * 1.02); head.add(q); } } }; /* mặc giáp [thân, đầu, zombie]; giáp đầu thay cho mũ có sẵn */ top.position.y = PY; up.position.y -= PY; head.position.y -= PY; hat.position.y -= PY; head.attach(hat); const legL = mk('legL', g), legR = mk('legR', g), guns = {};
         const gun = (k) => { if (!guns[k]) { const q = (guns[k] = gunMesh('g_' + k, gm)), big = !SIDE.includes(k) && !isMelee(k) && !isNade(k); q.scale.setScalar(big || k === 'zs' ? 1.5 : 1.75); q.position.set(M.gun[0], M.gun[1] - PY, M.gun[2] - (big ? 0.02 : 0)); if (k === 'sg') q.p.mag.visible = false; top.add(q); } for (const j in guns) guns[j].visible = j === k; return guns[k]; }; gun('ar'); // súng nào cầm tới mới dựng
-        u = { g, top, up, head, legL, legR, gun, mat, hero, t, key, PY, hy: head.position.y, remove() { if (!u.on) return; u.on = false; scene.remove(g); L2.push(u); } };
+        u = { g, top, up, head, legL, legR, gun, wear, mat, hero, t, key, PY, hy: head.position.y, remove() { if (!u.on) return; u.on = false; scene.remove(g); L2.push(u); } };
       }
-      u.on = true; u.g.visible = true; u.mat.uniforms.hot.value = 0; u.mat.uniforms.rim.value.set(...rim); u.mat.uniforms.rk.value = 0.75; u.mat.uniforms.zo.value = 0; u.g.rotation.set(0, 0, 0); u.g.scale.setScalar(SC); scene.add(u.g); return u;
+      u.wear(ar); u.on = true; u.g.visible = true; u.mat.uniforms.hot.value = 0; u.mat.uniforms.rim.value.set(...rim); u.mat.uniforms.rk.value = 0.75; u.mat.uniforms.zo.value = 0; u.g.rotation.set(0, 0, 0); u.g.scale.setScalar(SC); scene.add(u.g); return u;
     },
     /** Vòng tròn và chữ sơn trên đất ở điểm đặt C4; danh sách rỗng thì cất đi */
     sites(L3) {
