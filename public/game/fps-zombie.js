@@ -1,7 +1,7 @@
 // 🧟 Zombie V3 của Biệt Đội Pum, chơi trên sân Nông Trại. Các hàm ở đây được gắn vào lớp Match của fps.js.
 // Mỗi hiệp: chuẩn bị (chạy tìm chỗ thủ) → 1-2 người hoá zombie, một người thành Hero → hết giờ còn người trụ thì phe người thắng, bị lây hết thì zombie thắng.
 // Người thường bị cào một cái là hoá zombie; Hero có máu riêng. Zombie bị hạ thì đứng dậy lại nhưng yếu dần, nên phe nào cũng có đường thắng.
-import { GUNS, PUSH, GEAR, TRAIT, NADES, WKEYS, DT, HP, strike, eye, dir, turn, maxHp } from './fps.js';
+import { GUNS, PUSH, GEAR, TRAIT, NADES, WKEYS, MGS, DT, HP, strike, eye, dir, turn, maxHp } from './fps.js';
 import { walk, path, sees, floorAt, HOLDS, DROPS, ZSPAWN } from './fps-map.js';
 
 export const ROUNDS = [3, 5, 7], ZTIMES = [70, 100, 130], PREP = 14, REST = 5, FEW = 6; // FEW: từ mấy người thì có hai zombie đầu
@@ -49,7 +49,7 @@ export const ZOMBIE = {
   zHurt(p, n, by, head, w, x, z, cnt) {
     if (p.dead || p.safe > 0 || this.Z.ph !== 'play' || !by || by === p || by.team === p.team) return false;
     if (p.zom) {
-      const G = GEAR[p.kit[5]] || {}, melee = w === 'kn' || w === 'pn' || w === 'sp'; if (head) n *= G.head || 1; if (w === 'nade') n *= 5; else if (melee) n *= 3; const real = Math.min(p.hp, n), q = Math.min(13, (PUSH[w] || 1) * (cnt || 1) * (head ? 1.25 : 1) * (G.push || 1) * (p.first ? 0.85 : 1)); p.hp -= n; p.hitT = this.t; by.dmg += real; by.pts += real / 900; this.zShove(p, x, z, q);
+      const G = GEAR[p.kit[5]] || {}, melee = w === 'kn' || w === 'pn' || w === 'sp'; if (head) n *= G.head || 1; if (w === 'nade') n *= 5; else if (melee) n *= 3; else n *= GUNS[w]?.zd || 1; const real = Math.min(p.hp, n), q = Math.min(13, (PUSH[w] || 1) * (cnt || 1) * (head ? 1.25 : 1) * (G.push || 1) * (p.first ? 0.85 : 1)); p.hp -= n; p.hitT = this.t; by.dmg += real; by.pts += real / 900; this.zShove(p, x, z, q);
       this.emit('hurt', { u: p.ix, by: by.ix, x, z, n: Math.round(real), h: head ? 1 : 0, q: Math.round(q * 10) / 10 }); if (p.hp <= 0) this.zDie(p, by, head, w); return true;
     }
     if (p.ward > this.t) { this.emit('ward', { u: p.ix, by: by.ix }); this.zShove(by, p.x, p.z, 8, 1); return false; }
@@ -121,7 +121,7 @@ export const ZOMBIE = {
     const t = B.tgt; if (t) {
       const dx = t.x - p.x, dz = t.z - p.z, l = hyp(dx, dz) || 1, ey = eye(p); B.seen += DT; B.errT -= DT; if (B.errT <= 0) { B.errT = 0.25 + R() * 0.3; const k = S.e * (0.55 + 4 / (l + 3)) * (hyp(t.vx, t.vz) > 3 ? 1.3 : 1); B.err = [(R() * 2 - 1) * k, (R() * 2 - 1) * k * 0.8]; }
       const ty = Math.atan2(dz, dx) + B.err[0], mx = [4, 6, 9][lv] * DT; p.yaw += clamp(turn(p.yaw, ty), -mx, mx); p.pit += clamp(Math.atan2(t.y + 0.75 - ey, l) + B.err[1] - p.pit, -mx, mx) * 0.6;
-      B.rest -= DT; if (B.seen > S.r && B.load <= 0 && B.rest <= 0 && !(t.safe > 0) && l < (G.fall ? G.fall[1] : 45) && Math.abs(turn(p.yaw, ty)) < 0.06 + 0.5 / (l + 2) && this.t - p.fireT >= G.gap * (G.auto ? 1 : 1.25)) { if (!(B.shots > 0)) B.shots = G.auto ? 5 + Math.floor(R() * 7) + lv * 3 : 2; this.gun(p); B.mag--; if (!--B.shots) B.rest = S.n * (0.6 + R() * 0.8) * (G.auto ? 1 : 0.5); if (B.mag <= 0) { B.load = G.load; this.emit('load', { by: p.ix }); } }
+      B.rest -= DT; if (B.seen > S.r + (G.wind || 0) && B.load <= 0 && B.rest <= 0 && !(t.safe > 0) && l < (G.fall ? G.fall[1] : 45) && Math.abs(turn(p.yaw, ty)) < 0.06 + 0.5 / (l + 2) && this.t - p.fireT >= G.gap * (G.auto ? 1 : 1.25)) { if (!(B.shots > 0)) B.shots = G.auto ? (5 + Math.floor(R() * 7) + lv * 3) * (MGS.includes(w) ? 2 : 1) : 2; this.gun(p); B.mag--; if (!--B.shots) B.rest = S.n * (0.6 + R() * 0.8) * (G.auto ? 1 : 0.5); if (B.mag <= 0) { B.load = G.load; this.emit('load', { by: p.ix }); } }
       if (p.bag && l > 6 && l < 18 && R() < 0.004 * (1 + lv)) { const L = NADES.filter((q, i) => p.bag & (1 << i) && q !== 'sk'); if (L.length) this.toss(p, p.x, ey, p.z, dir(p.yaw, 0.25), clamp(l / 18, 0.4, 1), L[Math.floor(R() * L.length)]); }
     } else { if (wx || wz) p.yaw += clamp(turn(p.yaw, Math.atan2(wz, wx)), -5 * DT, 5 * DT); else p.yaw += Math.sin(this.t * 0.7 + p.ix) * 0.02; p.pit *= 0.92; if (B.mag < G.mag * 0.5 && B.load <= 0) { B.load = G.load; this.emit('load', { by: p.ix }); } }
     walk(p, wx, wz, this.pace(p, w) * 0.95, jump, false, DT); p.yaw = turn(0, p.yaw);

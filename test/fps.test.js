@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, NADES, CLAW, GEAR, TRAIT, BAG, maxHp, inSmoke } from '../public/game/fps.js';
+import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, TRAIT, BAG, maxHp, inSmoke } from '../public/game/fps.js';
 import { ACTS } from '../public/game/fps-zombie.js';
 import { BOXES, SPAWN, SCATTER, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM, useMap, HOLDS, DROPS, ZSPAWN } from '../public/game/fps-map.js';
 
@@ -101,4 +101,11 @@ test('fps zombie: bot tự chơi hết các hiệp, không kẹt tường, hình
     for (const [n, lv] of [[8, 1], [4, 0]]) { const M = farm(n, { bot: 1, lv, goal: 3, rt: 70 }); let big = 0, bad = 0; for (let i = 0; i < 30 * 400 && M.over < 0; i++) { M.step(); for (const p of M.men) if (!p.dead && (blocked(p.x, p.y, p.z, 1.1, 0.3) >= 0 || Math.abs(p.x) > XM || Math.abs(p.z) > ZM)) bad++; if (i % 40 === 0) big = Math.max(big, JSON.stringify(M.snap()).length); } assert.ok(M.over >= 0); assert.equal(M.Z.won[0] + M.Z.won[1], 3); assert.equal(bad, 0); assert.ok(big < 3200, 'hình trận ' + big); }
     const r = room(2); assert.equal(r.action(0, { a: 'conf', mode: 'zombie', n: 2, zr: 3, zt: 70 }), null); assert.equal(r.conf().seats, 4); assert.equal(r.start(), null); assert.ok(r.match.Z); assert.equal(r.match.goal, 3); r.destroy();
   } finally { useMap('nga'); }
+});
+
+test('Súng máy: đánh zombie đau hơn, đánh người thì như số ghi; đều phải mua và chạy chậm hơn Cà Rốt', () => {
+  assert.equal(MGS.length, 5); assert.equal(GUNS.gt.wind > 0, true);
+  const hit = (mode, k) => { const M = new Match([{ hero: 'heo', team: 0, kit: kitOf('all', [k]) }, { hero: 'heo', team: 1 }], [false, false], { mode }); const [a, b] = M.men; M.t = 1; a.safe = b.safe = 0; if (M.Z) { M.Z.ph = 'play'; a.zom = a.vip = 0; a.team = 0; b.zom = 1; b.team = 1; b.kit[5] = 'none'; } a.x = 0; a.z = 0; b.x = 3; b.z = 0; b.hp = b.max = 9999; M.shot(a, k, [1, 0], 3, 1, 0); return 9999 - b.hp; };
+  for (const k of MGS) { const G = GUNS[k]; assert.ok(MAIN.includes(k) && PRICE[k] && G.zd > 1 && G.speed < GUNS.ar.speed, k); assert.ok(Math.abs(hit('team', k) - G.dmg) < 0.01, k); assert.ok(Math.abs(hit('zombie', k) - G.dmg * G.zd) < 0.01, k); }
+  assert.equal(hit('zombie', 'ar'), GUNS.ar.dmg);
 });

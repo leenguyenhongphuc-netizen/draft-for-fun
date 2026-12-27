@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
 import { SIDE, isMelee, isNade } from '../game/fps.js';
 
-const IMG = './img/fps/', V = '?v=3';
+const IMG = './img/fps/', V = '?v=4';
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#c23ad6', '#7d1f9c']]; // xanh, đỏ, tím của zombie
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
@@ -128,7 +128,7 @@ async function make(onPart) {
     /** Tủ súng: một khẩu xoay chậm bên phải màn hình; t0: lúc vừa đổi súng */
     show(k, t, t0) {
       this.hold(k); if (paws) paws.L.visible = paws.R.visible = false; const m = HM[k], c = (m.mid ||= (HG.updateWorldMatrix(true, true), new THREE.Box3()).setFromObject(m.p.body).applyMatrix4(HG.matrixWorld.clone().invert()).getCenter(new THREE.Vector3())), big = !SIDE.includes(k), SZ = { sn: 0.8, sm: 1.05, pd: 1.05, dm: 0.92, kn: 1.35, sp: 1.05, pn: 1.25, zs: 0.86, zh: 1.05, zc: 3.4, helm: 2.5, boot: 2.7, soup: 2.7, bone: 2.6 }[k] || (isNade(k) ? 3.4 : big ? 0.95 : 1.6); for (const n in m.p) { m.p[n].position.set(0, 0, 0); m.p[n].visible = !(k === 'sg' && n === 'mag'); }
-      const a = Math.PI * 1.5 + 0.25 + Math.sin(t * 0.7) * 0.4, s = SZ * Math.min(1, 0.7 + (t - t0) * 2), W2 = Math.tan((23 * Math.PI) / 180) * 1.5, x = 0.44 * W2 * hcam.aspect, y = 0.3 * W2; HG.rotation.order = 'YXZ'; HG.rotation.set(0.12, a, 0); HG.scale.setScalar(s); v3.copy(c).multiplyScalar(s).applyEuler(HG.rotation); HG.position.set(x - v3.x, y - v3.y + Math.sin(t * 1.6) * 0.008, -1.5 - v3.z); handMat.uniforms.lit.value = 1; handMat.uniforms.hot.value = 0; handMat.uniforms.sun.value.set(-0.45, 0.75, 0.5);
+      if (k === 'gt') m.p.bolt.rotation.z = t * 5; const a = Math.PI * 1.5 + 0.25 + Math.sin(t * 0.7) * 0.4, s = SZ * Math.min(1, 0.7 + (t - t0) * 2), W2 = Math.tan((23 * Math.PI) / 180) * 1.5, x = 0.44 * W2 * hcam.aspect, y = 0.3 * W2; HG.rotation.order = 'YXZ'; HG.rotation.set(0.12, a, 0); HG.scale.setScalar(s); v3.copy(c).multiplyScalar(s).applyEuler(HG.rotation); HG.position.set(x - v3.x, y - v3.y + Math.sin(t * 1.6) * 0.008, -1.5 - v3.z); handMat.uniforms.lit.value = 1; handMat.uniforms.hot.value = 0; handMat.uniforms.sun.value.set(-0.45, 0.75, 0.5);
     },
     /** Nắng chiếu trong khung súng trên tay, đổi theo hướng nhìn */
     handSun() { v3.set(...SUN).applyQuaternion(cam.quaternion.clone().invert()); handMat.uniforms.sun.value.copy(v3); },

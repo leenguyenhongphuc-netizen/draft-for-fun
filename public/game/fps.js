@@ -20,7 +20,7 @@ export const GUNS = {
   sm: { name: 'Súng Ớt', dmg: 20, head: 40, mag: 32, spare: 128, gap: 0.07, load: 1.7, auto: 1, spread: 0.011, run: 0.013, bloom: 0.0022, max: 0.026, kick: [0.0075, 0.005], speed: 5.7, draw: 0.35, fall: [11, 28, 0.5] },
   sg: { name: 'Súng Bí Ngô', dmg: 14, head: 18, mag: 6, spare: 30, gap: 0.8, load: 2.3, auto: 0, spread: 0.05, run: 0.012, bloom: 0, max: 0, kick: [0.045, 0.006], speed: 5.5, draw: 0.4, fall: [9, 23, 0.3], n: 9, cyc: 1 },
   sn: { name: 'Súng Mía', dmg: 85, head: 200, mag: 5, spare: 25, gap: 1.3, load: 2.7, auto: 0, spread: 0.055, run: 0.05, bloom: 0, max: 0, kick: [0.05, 0.004], speed: 4.8, draw: 0.6, zoom: 17, cyc: 1 },
-  mg: { name: 'Súng Cà Tím', dmg: 22, head: 50, mag: 80, spare: 160, gap: 0.095, load: 3.8, auto: 1, spread: 0.017, run: 0.05, bloom: 0.0006, max: 0.012, kick: [0.0085, 0.006], speed: 4.4, draw: 0.8, fall: [24, 46, 0.7] },
+  mg: { name: 'Súng Cà Tím', dmg: 22, head: 50, mag: 80, spare: 160, gap: 0.095, load: 3.8, auto: 1, spread: 0.017, run: 0.05, bloom: 0.0006, max: 0.012, kick: [0.0085, 0.006], speed: 4.4, draw: 0.8, fall: [24, 46, 0.7], zd: 1.15 },
   rv: { name: 'Súng Hành Tím', dmg: 48, head: 120, mag: 6, spare: 30, gap: 0.42, load: 2.1, auto: 0, spread: 0.003, run: 0.03, bloom: 0.02, max: 0.045, kick: [0.04, 0.007], speed: 5.4, draw: 0.35, fall: [20, 42, 0.7] },
   kn: { name: 'Dao Xương Cá', dmg: 55, back: 100, gap: 0.55, reach: 2.3, speed: 6.1, draw: 0.25 },
   nade: { name: 'Lựu Đạn Dưa', dmg: 115, R: 5.2, fuse: 1.9, speed: 5.6, draw: 0.3 },
@@ -34,6 +34,11 @@ export const GUNS = {
   fl: { name: 'Lựu Đạn Tỏi', R: 11, fuse: 1.3, speed: 5.6, draw: 0.3 }, // choáng: loá mắt
   sk: { name: 'Lựu Đạn Khoai', R: 3.4, fuse: 1.1, life: 10, speed: 5.6, draw: 0.3 }, // khói che mắt
   ic: { name: 'Lựu Đạn Kem', R: 5, fuse: 1.3, speed: 5.6, draw: 0.3 }, // lạnh: chạy chậm
+  // súng máy: bắn mãi không ngừng, chạy chậm, thay đạn lâu. zd: nhân sát thương lên zombie; wind: giây quay nòng trước khi ra đạn
+  gt: { name: 'Súng Quế', dmg: 19, head: 35, mag: 150, spare: 150, gap: 0.055, load: 4.8, auto: 1, spread: 0.026, run: 0.045, bloom: 0, max: 0, kick: [0.0042, 0.0045], speed: 4, draw: 0.9, fall: [18, 40, 0.55], zd: 1.1, wind: 0.6 },
+  cu: { name: 'Súng Dưa Leo', dmg: 21, head: 46, mag: 60, spare: 180, gap: 0.09, load: 2.9, auto: 1, spread: 0.012, run: 0.032, bloom: 0.0014, max: 0.018, kick: [0.0095, 0.005], speed: 4.9, draw: 0.6, fall: [22, 44, 0.65], zd: 1.15 },
+  bd: { name: 'Súng Bí Đao', dmg: 36, head: 76, mag: 45, spare: 135, gap: 0.19, load: 4.2, auto: 1, spread: 0.012, run: 0.06, bloom: 0.004, max: 0.022, kick: [0.022, 0.007], speed: 4.2, draw: 0.85, fall: [30, 55, 0.75], zd: 1.35 },
+  tl: { name: 'Súng Thanh Long', dmg: 19, head: 40, mag: 200, spare: 100, gap: 0.1, load: 6, auto: 1, spread: 0.018, run: 0.05, bloom: 0.0004, max: 0.01, kick: [0.0075, 0.006], speed: 4.15, draw: 0.85, fall: [24, 46, 0.65], zd: 1.25 },
   // chỉ có ở zombie: súng của Hero và vuốt, đồ của zombie (dmg: sát thương lên Hero, người thường trúng là lây)
   hr: { name: 'Pháo Sầu Riêng', dmg: 58, head: 108, mag: 40, spare: 240, gap: 0.12, load: 2.2, auto: 1, spread: 0.006, run: 0.012, bloom: 0.002, max: 0.02, kick: [0.012, 0.005], speed: 5.7, draw: 0.5 },
   zc: { name: 'Vuốt Zombie', dmg: 45, back: 45, gap: 0.8, reach: 1.9, speed: 5.65, draw: 0.2 },
@@ -41,9 +46,9 @@ export const GUNS = {
   zh: { name: 'Chày Giã Tỏi', dmg: 95, back: 95, gap: 1.15, reach: 2.1, speed: 5.55, draw: 0.35 },
 };
 /** Sức đẩy lùi zombie của mỗi phát trúng (mét/giây) */
-export const PUSH = { ar: 1.7, sm: 1.1, sg: 1.3, sn: 11, mg: 1.6, ak: 2.3, pd: 0.9, dm: 4, as: 1.05, pt: 2, rv: 5, mp: 0.9, hr: 4.6, kn: 7, pn: 12, sp: 8, nade: 9 };
-export const WKEYS = ['ar', 'pt', 'kn', 'nade', 'sm', 'sg', 'sn', 'mg', 'rv', 'ak', 'pd', 'dm', 'as', 'mp', 'pn', 'sp', 'fl', 'sk', 'ic', 'hr', 'zc', 'zs', 'zh']; // thứ tự này đi qua mạng, chỉ được thêm vào cuối
-export const MAIN = ['ar', 'ak', 'dm', 'sm', 'pd', 'sg', 'as', 'mg', 'sn'], SIDE = ['pt', 'mp', 'rv'], KNIFE = ['kn', 'sp', 'pn'], NADES = ['nade', 'fl', 'sk', 'ic'], CLAW = ['zc', 'zs', 'zh'], BAG = 3; // BAG: balo mang được mấy loại lựu đạn mỗi mạng
+export const PUSH = { ar: 1.7, sm: 1.1, sg: 1.3, sn: 11, mg: 1.6, ak: 2.3, pd: 0.9, dm: 4, as: 1.05, pt: 2, rv: 5, mp: 0.9, gt: 1, cu: 1.6, bd: 4.3, tl: 1.7, hr: 4.6, kn: 7, pn: 12, sp: 8, nade: 9 };
+export const WKEYS = ['ar', 'pt', 'kn', 'nade', 'sm', 'sg', 'sn', 'mg', 'rv', 'ak', 'pd', 'dm', 'as', 'mp', 'pn', 'sp', 'fl', 'sk', 'ic', 'hr', 'zc', 'zs', 'zh', 'gt', 'cu', 'bd', 'tl']; // thứ tự này đi qua mạng, chỉ được thêm vào cuối
+export const MGS = ['mg', 'cu', 'tl', 'bd', 'gt'], MAIN = ['ar', 'ak', 'dm', 'sm', 'pd', 'sg', 'as', 'sn', ...MGS], SIDE = ['pt', 'mp', 'rv'], KNIFE = ['kn', 'sp', 'pn'], NADES = ['nade', 'fl', 'sk', 'ic'], CLAW = ['zc', 'zs', 'zh'], BAG = 3; // BAG: balo mang được mấy loại lựu đạn mỗi mạng
 /** Đồ zombie mặc thêm, chỉ chọn một: được cái này thì mất cái kia */
 export const GEAR = {
   none: { name: 'Không mặc gì' }, helm: { name: 'Nồi Cơm', head: 0.55, sp: 0.97 }, boot: { name: 'Giày Lò Xo', jmp: 1.22, hp: 0.9 }, soup: { name: 'Bình Nước Dùng', heal: 2.2, hp: 0.93 }, bone: { name: 'Giáp Xương', push: 0.72, hp: 0.95 },
@@ -64,7 +69,7 @@ export const TRAIT = {
 };
 export const maxHp = (h) => HP + (TRAIT[h]?.hp || 0);
 /** Giá trong tủ súng; không có tên ở đây là miễn phí. Mua rồi ghi mã 'gun:…' chung chỗ với đồ của cửa hàng */
-export const PRICE = { rv: 5000, mp: 6000, sm: 8000, pd: 10000, ak: 12000, sg: 12000, as: 14000, mg: 15000, dm: 16000, sn: 20000, sp: 4000, pn: 6000, sk: 3000, fl: 4000, ic: 5000, zh: 14000, zs: 18000, boot: 8000, helm: 9000, soup: 10000, bone: 12000 };
+export const PRICE = { rv: 5000, mp: 6000, sm: 8000, pd: 10000, ak: 12000, sg: 12000, as: 14000, mg: 15000, cu: 13000, tl: 18000, bd: 20000, gt: 28000, dm: 16000, sn: 20000, sp: 4000, pn: 6000, sk: 3000, fl: 4000, ic: 5000, zh: 14000, zs: 18000, boot: 8000, helm: 9000, soup: 10000, bone: 12000 };
 export const RULES = { all: 'Mọi loại súng', pt: 'Chỉ súng lục', sn: 'Chỉ bắn tỉa', kn: 'Chỉ dao' };
 export const GOALS = [0, 15, 30, 50], TIMES = [180, 300, 480];
 /** Túi đồ [súng chính, súng lục, cận chiến, [lựu đạn trong balo], vuốt zombie, đồ zombie] sau khi áp luật trận; null: ô đó trống */
@@ -97,7 +102,7 @@ const SKILL = [ // bot: dễ, vừa, khó — react: giây mới kịp phản �
   { react: 0.75, err: 0.085, turn: 3.2, rest: 0.75, burst: [2, 4] }, { react: 0.45, err: 0.05, turn: 5, rest: 0.45, burst: [3, 6] }, { react: 0.25, err: 0.026, turn: 8, rest: 0.25, burst: [4, 9] }];
 
 /** Bot cầm từng súng: near/far: thích đứng cách bao xa, max: xa hơn thì không bắn */
-const PLAY = { ar: { near: 5, far: 16, max: 55 }, sm: { near: 3, far: 9, max: 30, burst: 1.6 }, sg: { near: 0, far: 4, max: 13, err: 0.6, rush: 1 }, sn: { near: 11, far: 34, max: 60, err: 0.5, wait: 0.2 }, mg: { near: 7, far: 20, max: 55, burst: 2 }, pt: { near: 4, far: 12, max: 38, err: 0.85 }, rv: { near: 6, far: 16, max: 45, err: 0.75 }, kn: { near: 0, far: 0.9, max: 2, rush: 1 }, ak: { near: 6, far: 18, max: 55, burst: 0.75 }, pd: { near: 3, far: 9, max: 28, burst: 1.8 }, dm: { near: 9, far: 28, max: 60, err: 0.65, wait: 0.1 }, as: { near: 0, far: 5, max: 17, err: 0.6, rush: 1 }, mp: { near: 3, far: 9, max: 24 }, hr: { near: 4, far: 14, max: 45, burst: 1.5 } }; PLAY.pn = PLAY.sp = PLAY.kn;
+const PLAY = { ar: { near: 5, far: 16, max: 55 }, sm: { near: 3, far: 9, max: 30, burst: 1.6 }, sg: { near: 0, far: 4, max: 13, err: 0.6, rush: 1 }, sn: { near: 11, far: 34, max: 60, err: 0.5, wait: 0.2 }, mg: { near: 7, far: 20, max: 55, burst: 2 }, pt: { near: 4, far: 12, max: 38, err: 0.85 }, rv: { near: 6, far: 16, max: 45, err: 0.75 }, kn: { near: 0, far: 0.9, max: 2, rush: 1 }, ak: { near: 6, far: 18, max: 55, burst: 0.75 }, pd: { near: 3, far: 9, max: 28, burst: 1.8 }, dm: { near: 9, far: 28, max: 60, err: 0.65, wait: 0.1 }, as: { near: 0, far: 5, max: 17, err: 0.6, rush: 1 }, mp: { near: 3, far: 9, max: 24 }, hr: { near: 4, far: 14, max: 45, burst: 1.5 } }; Object.assign(PLAY, { gt: { near: 5, far: 14, max: 36, burst: 4, wait: 0.6 }, cu: { near: 6, far: 17, max: 50, burst: 1.5 }, bd: { near: 7, far: 20, max: 55, burst: 1.3 }, tl: { near: 7, far: 19, max: 50, burst: 2.6 } }); PLAY.pn = PLAY.sp = PLAY.kn;
 
 export class Match {
   /** who: [{hero, team}], bots: [bool]; mode 'team' | 'solo' */
@@ -236,7 +241,7 @@ export function inSmoke(q, x0, y0, z0, x1, y1, z1) { const dx = x1 - x0, dy = y1
 Object.assign(Match.prototype, ZOMBIE);
 
 // ---------- Phòng ----------
-const BOT_KIT = [['ar', 'pt', 'kn', ['nade', 'fl']], ['sm', 'pt', 'sp', ['nade', 'sk']], ['ak', 'pt', 'kn', ['nade'], 'zs'], ['sg', 'mp', 'pn', ['fl'], 'zc', 'helm'], ['mg', 'pt', 'kn', ['nade', 'ic'], 'zh'], ['ar', 'rv', 'sp', ['nade']], ['dm', 'mp', 'kn', ['nade', 'sk'], 'zc', 'boot'], ['pd', 'rv', 'kn', ['nade', 'fl']]].map((k) => kitOf('all', k));
+const BOT_KIT = [['ar', 'pt', 'kn', ['nade', 'fl']], ['sm', 'pt', 'sp', ['nade', 'sk']], ['ak', 'pt', 'kn', ['nade'], 'zs'], ['sg', 'mp', 'pn', ['fl'], 'zc', 'helm'], ['gt', 'pt', 'kn', ['nade', 'ic'], 'zh'], ['cu', 'rv', 'sp', ['nade']], ['dm', 'mp', 'kn', ['nade', 'sk'], 'zc', 'boot'], ['pd', 'rv', 'kn', ['nade', 'fl']]].map((k) => kitOf('all', k));
 export class FpsRoom extends BaseRoom {
   static GAME = 'fps';
   static MAX = 8;
