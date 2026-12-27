@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, ARMOR, BODYS, HEADS, ZARMS, armorOf, packArmor, openArmor, BAG, inSmoke } from '../public/game/fps.js';
 import { CHOT } from '../public/game/fps-chot.js';
-import { LUNGE, ZFIRST } from '../public/game/fps-zombie.js';
+import { KICK, LUNGE, ZFIRST } from '../public/game/fps-zombie.js';
 import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
 import { MAPS, mapsOf } from '../public/game/fps-san.js';
-import { BOXES, SPAWN, SCATTER, BODY, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM, useMap, HOLDS, DROPS, ZSPAWN, warmNav } from '../public/game/fps-map.js';
+import { BOXES, SPAWN, SCATTER, BODY, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM, useMap, HOLDS, DROPS, ZSPAWN, warmNav, claws } from '../public/game/fps-map.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const go = (M, s) => { for (let i = 0; i < s * 30; i++) M.step(); };
@@ -99,12 +99,12 @@ const farm = (n = 6, o = {}) => { useMap('trai'); const M = new Match(Array.from
 for (const id of mapsOf('zombie')) test(`fps sân zombie ${id}: chỗ thủ, hộp tiếp tế và chỗ zombie xuất hiện đều đi tới được`, () => {
   useMap(id); try { for (const q of [...DROPS, ...ZSPAWN]) assert.equal(blocked(q[0], q[1], q[2], TALL), -1, String(q)); for (const q of [...DROPS, ...ZSPAWN, ...HOLDS.map((h) => h.p || h)]) assert.ok(path(0, 0, 8, q[0], q[1], q[2]).length > 1, 'không tới được ' + q); } finally { useMap('nga'); }
 });
-test('fps zombie: chọn zombie và Hero, cào là lây, Hero có máu, bắn thì lùi, bị hạ thì sống lại yếu hơn', () => {
+test('fps zombie: chọn zombie và Hero, cào là lây, Hero có máu, bắn thì lùi, bị hạ thì sống lại đầy máu như cũ', () => {
   try {
     const M = farm(6); assert.equal(M.snap().z.p, 0); assert.ok(M.men.every((p) => !p.zom)); M.hurt(M.men[1], 50, M.men[0], 0, 'ar', 0, 0); assert.equal(M.men[1].hp, M.men[1].max, 'lúc chuẩn bị không ai đau'); M.Z.left = 0; M.step(); const Z = M.men.filter((p) => p.zom), V = M.men.find((p) => p.vip), H = M.men.filter((p) => !p.zom && !p.vip); assert.equal(Z.length, ZFIRST(6)); assert.ok(V && V.kit[0] === 'hr' && V.max > 200); assert.ok(M.fx.some((e) => e.k === 'pick'));
     const [z] = Z, [a, b] = H, z2 = a; Z.forEach((p) => { p.safe = p.wake = 0; }); place(z, 0, 0, 10); place(a, 1.2, 0, 10); a.safe = 0; M.stab(z, a.ix, false); assert.ok(a.zom, 'một cú là lây'); assert.ok(a.max < z.max, 'người bị lây ít máu hơn zombie đầu'); assert.equal(z.inf, 1); assert.ok(M.snap().m[a.ix][6] & 128);
     place(V, 1.2, 0, 10); V.safe = 0; M.stab(z, V.ix, false); assert.ok(!V.zom && V.hp < V.max, 'Hero chỉ mất máu'); for (let i = 0; i < 12; i++) { V.safe = 0; M.stab(z, V.ix, false); } assert.ok(V.zom, 'Hero hết máu cũng thành zombie');
-    z2.safe = 0; const h0 = z2.hp; M.shot(b, 'ar', [z2.ix, 0], 0, 1, 0); assert.equal(h0 - z2.hp, GUNS.ar.dmg); assert.ok(M.fx.at(-1).q > 0, 'có lực đẩy'); const m0 = z2.max; z2.hp = 1; M.shot(b, 'ar', [z2.ix, 0], 0, 1, 0); assert.ok(z2.dead > 0); assert.equal(b.k, 1); go(M, 6); assert.ok(!z2.dead && z2.zom && z2.max < m0, 'sống lại yếu hơn');
+    z2.safe = 0; const h0 = z2.hp; M.shot(b, 'ar', [z2.ix, 0], 0, 1, 0); assert.equal(h0 - z2.hp, GUNS.ar.dmg); assert.ok(M.fx.at(-1).q > 0, 'có lực đẩy'); const m0 = z2.max; z2.hp = 1; M.shot(b, 'ar', [z2.ix, 0], 0, 1, 0); assert.ok(z2.dead > 0); assert.equal(b.k, 1); go(M, 9); assert.ok(!z2.dead && z2.zom && z2.max >= m0 && z2.hp === z2.max, 'sống lại đầy máu');
     M.Z.drops.fill(0); const d = DROPS[0]; place(b, d[0], d[1], d[2]); b.bag = 0; M.step(); assert.ok(b.bag > 0, 'nhặt hộp thì đầy balo'); assert.ok(M.Z.drops[0] > 0);
     M.Z.left = 0; M.step(); assert.deepEqual(M.Z.won, [1, 0]); assert.equal(b.live, 1); M.Z.left = 0; M.step(); assert.equal(M.Z.n, 2); assert.ok(M.men.every((p) => !p.zom && !p.dead));
   } finally { useMap('nga'); }
@@ -241,5 +241,15 @@ for (const id of mapsOf('zombie')) test(`fps chốt cao ${id}: nhiều chốt nh
     });
     const far = open.filter((v) => v.y < 0.1 && Math.min(...H.map((h) => Math.hypot(h[0] - v.x, h[2] - v.z))) > 13); assert.ok(far.length < open.length * 0.03, `${id}: ${far.length} ô xa mọi chốt, ví dụ ${far[0]?.x},${far[0]?.z}`);
     for (const q of [...DROPS, ...ZSPAWN]) assert.equal(blocked(q[0], q[1], q[2], TALL), -1, String(q));
+  } finally { useMap('nga'); }
+});
+
+test('fps thủ trên cao: đứng dưới hay đứng bậc không cào tới, bắn từ trên xuống thì zombie đang nhảy bị rơi, đạp thì văng ra', () => {
+  useMap('trai'); try {
+    const c = CHOT.trai[0], [x0, z0, x1, z1, h] = c.t, b = c.b[0], X = (x0 + x1) / 2, Z = (z0 + z1) / 2, bx = (b[0] + b[2]) / 2, bz = (b[1] + b[3]) / 2;
+    assert.ok(!claws(x1 + 0.5, 0, Z, X, h, Z), 'đứng dưới đất'); assert.ok(!claws(x1 + 0.5, 1.4, Z, X, h, Z), 'nhảy từ dưới đất'); assert.ok(!claws(bx, b[4], bz, X, h, Z), 'đứng trên bậc'); assert.ok(claws(X, h, Z, X + 0.5, h, Z), 'đã lên mặt chốt'); assert.ok(claws(5, 0, 1.5, 6, 0, 1.5), 'cùng mặt đất'); assert.ok(claws(5, 0, 1.5, 6, 1.2, 1.5), 'người nhảy tại chỗ không né được');
+    const M = farm(6); M.Z.left = 0; M.step(); const z = M.men.find((p) => p.zom), a = M.men.find((p) => !p.zom && !p.vip); Object.assign(z, { bot: true, x: bx, y: 1.6, z: bz, vy: 5, air: true, safe: 0, wake: 0 }); Object.assign(a, { x: X, y: h, z: Z }); M.fx.length = 0;
+    M.shot(a, 'ar', [z.ix, 0], 0, 1, 0); assert.ok(z.vy < 0, 'mất đà'); assert.equal(M.fx.find((e) => e.k === 'hurt').d, 1); const q = Math.hypot(z.kx, z.kz); Object.assign(z, { kx: 0, kz: 0, x: bx, y: 0, z: bz }); Object.assign(a, { x: bx + 1.5, y: 0, z: bz }); M.shot(a, 'ar', [z.ix, 0], 0, 1, 0); assert.ok(q > Math.hypot(z.kx, z.kz) * 2, 'bắn từ trên cao đẩy mạnh hơn');
+    Object.assign(z, { kx: 0, kz: 0 }); assert.ok(M.kick(a)); assert.ok(Math.hypot(z.kx, z.kz) > KICK.q * 0.9); assert.ok(!M.kick(a), 'có hồi chiêu'); assert.ok(!M.kick(z), 'zombie không đạp');
   } finally { useMap('nga'); }
 });

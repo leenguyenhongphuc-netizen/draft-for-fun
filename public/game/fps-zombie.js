@@ -1,18 +1,22 @@
 // 🧟 Zombie V3 của Biệt Đội Pum, chơi trên các sân zombie trong fps-san.js. Các hàm ở đây được gắn vào lớp Match của fps.js.
 // Mỗi hiệp: chuẩn bị (chạy tìm chỗ thủ) → một tới ba người (tuỳ phòng đông hay ít) hoá zombie ngay tại chỗ, một người thành Hero → hết giờ còn người trụ thì phe người thắng, bị lây hết thì zombie thắng.
-// Người thường bị cào một cái là hoá zombie; Hero có máu riêng. Zombie bị hạ thì đứng dậy lại nhưng yếu dần, nên phe nào cũng có đường thắng.
+// Người thường bị cào một cái là hoá zombie; Hero có máu riêng. Zombie bị hạ thì đứng dậy với đầy máu; phe người thắng nhờ bắn đẩy lùi và giữ chỗ cao, không phải nhờ zombie yếu đi.
 import { GUNS, PUSH, GEAR, NADES, WKEYS, MGS, DT, HP, strike, eye, dir, turn } from './fps.js';
 import { MAPS } from './fps-san.js';
-import { walk, path, sees, HOLDS, DROPS, ZSPAWN } from './fps-map.js';
+import { walk, path, sees, claws, floorAt, HOLDS, DROPS, ZSPAWN } from './fps-map.js';
 
 export const ROUNDS = [3, 5, 7], ZTIMES = [70, 100, 130], PREP = 14, REST = 5;
-export const ZT = { grit: 0.03, boost: 1.08, heal: 0.2, wake: 1.6, wake2: 1.3, far: 17, back: [3, 5.2, 6.5], worn: [0.85, 0.79, 0.75] }; // back: giây chờ đứng dậy khi đầu hiệp có 1, 2, 3 zombie (nhiều zombie thì chờ lâu hơn), worn: phần máu còn lại sau mỗi lần bị hạ, cũng theo số đó. wake: giây biến hình của zombie đầu tiên, wake2: của người vừa bị lây, lúc đó chưa cào được. grit: bị bắn dồn thì mỗi phát đẩy lùi ít dần, nên cả nhóm cùng bắn zombie vẫn nhích tới được
-export const ZHP = { first: 1550, inf: 430, n: { 4: 0.6, 5: 0.7, 6: 0.46, 7: 0.47, 8: 0.48, 9: 0.43, 10: 0.44 }, lv: [0.75, 1, 1.2] }, VIPHP = 260, DROP_EVERY = 22;
+export const ZT = { grit: 0.01, boost: 1.08, heal: 0.2, wake: 1.6, wake2: 1.3, far: 17, back: [5, 7, 8], high: 7, hunt: 0.55 }; // back: giây chờ đứng dậy khi đầu hiệp có 1, 2, 3 zombie (nhiều zombie thì chờ lâu hơn), high: đứng cao bắn xuống thì đẩy zombie lùi mạnh hơn. wake: giây biến hình của zombie đầu tiên, wake2: của người vừa bị lây, lúc đó chưa cào được. grit: bị bắn dồn thì mỗi phát đẩy lùi ít dần, nên cả nhóm cùng bắn zombie vẫn nhích tới được (bắn từ trên cao thì không bị giảm)
+export const ZHP = { first: 1800, inf: 750, n: { 4: 1.95, 5: 1.6, 6: 1, 7: 1.1, 8: 1.15, 9: 1, 10: 0.88 }, lv: [0.75, 1, 1.2] }, VIPHP = 260, DROP_EVERY = 22;
 /** Số zombie đầu hiệp theo số người trong trận: tới 5 người 1 con, 6 tới 8 người 2 con, 9 trở lên 3 con */
 export const ZFIRST = (n) => (n <= 5 ? 1 : n <= 8 ? 2 : 3);
+/** Ở chế độ Zombie ai cũng mang nhiều đạn dự trữ gấp chừng này */
+export const AMMO = 2.5;
+/** Cú đạp của người: đang thay đạn hay hết đạn mà zombie áp sát thì đạp văng ra, không gây sát thương */
+export const KICK = { r: 2, cd: 1.4, q: 13 };
 /** Cú lao của zombie, con nào cũng có như nhau. Người thì không ai có kỹ năng bấm nút */
 export const LUNGE = { name: 'Phóng Tới', cd: 9 };
-const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), full = (k) => k[3].reduce((a, q) => a | (1 << NADES.indexOf(q)), 0);
+const cao = (q) => /^c\d/.test(q?.[4] || ''), hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), full = (k) => k[3].reduce((a, q) => a | (1 << NADES.indexOf(q)), 0);
 
 export const ZOMBIE = {
   zInit() { this.Z = { n: 1, ph: 'prep', left: PREP, won: [0, 0], last: -1, drops: DROPS.map(() => 0) }; this.t = -0.6; this.men.forEach((p) => Object.assign(p, { pts: 0, inf: 0, live: 0, was: 0, wasV: 0 })); this.zRound(); },
@@ -20,11 +24,11 @@ export const ZOMBIE = {
   /** Đầu hiệp: ai cũng là người, đứng rải giữa sân */
   zRound() {
     const Z = this.Z; Z.ph = 'prep'; Z.left = PREP; Z.drops.fill(0); this.nades = []; this.smokes = []; const mix = (Q) => Q.map((q) => [q, this.rnd()]).sort((a, b) => a[1] - b[1]).map((q) => q[0]), L = [...mix(DROPS), ...mix(ZSPAWN.filter((q) => DROPS.every((o) => hyp(o[0] - q[0], o[2] - q[2]) > 3)))]; // quá 8 người thì đứng thêm ở các góc sân
-    this.men.forEach((p, i) => { const q = L[i % L.length]; Object.assign(p, { hero: p.next, zom: 0, vip: 0, team: 0, first: 0, worn: 1, boost: 1, grit: 0, cd: 0, dead: 0, safe: 0 }); this.zPut(p, q[0], q[1], q[2], Math.atan2(-q[2], -q[0])); this.arm(p); });
+    this.men.forEach((p, i) => { const q = L[i % L.length]; Object.assign(p, { hero: p.next, zom: 0, vip: 0, team: 0, first: 0, boost: 1, grit: 0, cd: 0, dead: 0, safe: 0 }); this.zPut(p, q[0], q[1], q[2], Math.atan2(-q[2], -q[0])); this.arm(p); if (p.B) { p.B.hunt = this.rnd() < ZT.hunt; p.B.stayT = 0; } });
   },
   zPut(p, x, y, z, yaw) { Object.assign(p, { x, y, z, yaw, pit: 0, vx: 0, vy: 0, vz: 0, kx: 0, kz: 0, air: false, low: false }); p.sp++; if (p.B) { p.B.way = []; p.B.tgt = null; p.B.hold = null; } },
   /** Thành zombie: vuốt và đồ đã chọn */
-  zDress(p) { const G = GEAR[p.kit[5] in GEAR ? p.kit[5] : 'none'], hp = Math.round((p.first ? ZHP.first : ZHP.inf) * (ZHP.n[this.men.length] || 1) * ZHP.lv[this.lv] * (MAPS[this.map].zhp || 1) * (G.hp || 1) * p.worn), k = p.max > 0 && p.zom === 2 ? p.hp / p.max : 1; p.kit = [null, null, p.kit[2], p.kit[3], p.nkit?.[4] || p.kit[4] || 'zc', p.nkit?.[5] || p.kit[5] || 'none']; p.max = hp; p.hp = hp * k; p.zom = 2; p.jmp = 1.08 * (G.jmp || 1); p.w = WKEYS.indexOf(p.kit[4]); p.bag = 0; if (p.B) { p.B.w = p.kit[4]; p.B.load = 0; p.B.way = []; p.B.tgt = null; } },
+  zDress(p) { const G = GEAR[p.kit[5] in GEAR ? p.kit[5] : 'none'], hp = Math.round((p.first ? ZHP.first : ZHP.inf) * (ZHP.n[this.men.length] || 1) * ZHP.lv[this.lv] * (MAPS[this.map].zhp || 1) * (G.hp || 1)), k = p.max > 0 && p.zom === 2 ? p.hp / p.max : 1; p.kit = [null, null, p.kit[2], p.kit[3], p.nkit?.[4] || p.kit[4] || 'zc', p.nkit?.[5] || p.kit[5] || 'none']; p.max = hp; p.hp = hp * k; p.zom = 2; p.jmp = 1.08 * (G.jmp || 1); p.w = WKEYS.indexOf(p.kit[4]); p.bag = 0; if (p.B) { p.B.w = p.kit[4]; p.B.load = 0; p.B.way = []; p.B.tgt = null; } },
   /** Hoá zombie ngay tại chỗ đang đứng. Con nào lây được người thì hồi máu và khoẻ thêm */
   zTurn(p, by) {
     p.zom = 1; p.vip = 0; p.team = 1; p.grit = 0; p.d++; p.streak = 0; p.stun = p.slow = p.blind = 0; p.ward = 0; p.cd = 3; this.zDress(p); p.safe = p.wake = by ? ZT.wake2 : ZT.wake; let m = 0, s = 0; if (by) { const k = (by.boost || 1) < 1.5 ? ZT.boost : 1; by.boost = (by.boost || 1) * k; by.max = Math.round(by.max * k); by.hp = Math.min(by.max, by.hp * k + by.max * ZT.heal); by.inf++; by.pts += 3; [m, s] = this.zChain(by); }
@@ -42,8 +46,8 @@ export const ZOMBIE = {
   zHurt(p, n, by, head, w, x, z, cnt) {
     if (p.dead || p.safe > 0 || this.Z.ph !== 'play' || !by || by === p || by.team === p.team) return false;
     if (p.zom) {
-      const G = GEAR[p.kit[5]] || {}, melee = w === 'kn' || w === 'pn' || w === 'sp'; if (head) n *= G.head || 1; if (w === 'nade') n *= 5; else if (melee) n *= 3; else n *= GUNS[w]?.zd || 1; const real = Math.min(p.hp, n), q = Math.min(13, (PUSH[w] || 1) * (cnt || 1) * (head ? 1.25 : 1) * (G.push || 1) * (p.first ? 0.85 : 1)) / (1 + (p.grit || 0) * ZT.grit); p.grit = (p.grit || 0) + q; p.hp -= n; p.hitT = this.t; by.dmg += real; by.pts += real / 900; this.zShove(p, x, z, q);
-      this.emit('hurt', { u: p.ix, by: by.ix, x, z, n: Math.round(real), h: head ? 1 : 0, q: Math.round(q * 10) / 10 }); if (p.hp <= 0) this.zDie(p, by, head, w); return true;
+      const G = GEAR[p.kit[5]] || {}, melee = w === 'kn' || w === 'pn' || w === 'sp'; if (head) n *= G.head || 1; if (w === 'nade') n *= 5; else if (melee) n *= 3; else n *= GUNS[w]?.zd || 1; /* người bắn đứng cao hơn ít nhất một bậc: đẩy mạnh, đang nhảy leo thì rơi xuống */ const f = floorAt(p.x, p.z, p.y, 0.02), high = floorAt(by.x, by.z, by.y, 0.02) > f + 0.8, real = Math.min(p.hp, n), q = Math.min(13, (PUSH[w] || 1) * (cnt || 1) * (head ? 1.25 : 1) * (G.push || 1) * (p.first ? 0.85 : 1) * (high ? ZT.high : 1)) / (1 + (high ? 0 : p.grit || 0) * ZT.grit); const drop = high && p.y > f + 0.12; if (drop && p.bot) p.vy = Math.min(p.vy, -1.5); p.grit = (p.grit || 0) + q; p.hp -= n; p.hitT = this.t; by.dmg += real; by.pts += real / 900; this.zShove(p, x, z, q);
+      this.emit('hurt', { u: p.ix, by: by.ix, x, z, n: Math.round(real), h: head ? 1 : 0, q: Math.round(q * 10) / 10, ...(drop && { d: 1 }) }); if (p.hp <= 0) this.zDie(p, by, head, w); return true;
     }
     if (p.ward) { p.kit[8] = 'none'; this.fit(p); p.safe = 0.6; this.emit('ward', { u: p.ix, by: by.ix }); // Áo Tỏi đỡ một cào mỗi hiệp, đỡ xong thì rụng nên chạy lại như thường
       this.zShove(by, p.x, p.z, 8, 1); return false; }
@@ -53,7 +57,7 @@ export const ZOMBIE = {
   },
   /** Đẩy lùi: bot thì đẩy ngay, người thật thì máy họ tự lùi khi nhận tin */
   zShove(p, x, z, q, tell) { const dx = p.x - x, dz = p.z - z, l = hyp(dx, dz) || 1; if (p.bot) { p.kx = clamp((p.kx || 0) + (dx / l) * q, -13, 13); p.kz = clamp((p.kz || 0) + (dz / l) * q, -13, 13); } if (tell) this.emit('push', { u: p.ix, x, z, q }); },
-  zDie(p, by, head, w) { const f = ZFIRST(this.men.length) - 1; p.hp = 0; p.dead = ZT.back[f]; p.streak = 0; p.worn = Math.max(0.5, p.worn * ZT.worn[f]); by.k++; by.pts += 2; by.kw[w] = (by.kw[w] || 0) + 1; if (head) by.hs++; const [m, s] = this.zChain(by); this.emit('kill', { u: p.ix, by: by.ix, h: head ? 1 : 0, w, m, s, cut: 0, one: 0, x: p.x, y: p.y, z: p.z, as: [] }); },
+  zDie(p, by, head, w) { const f = ZFIRST(this.men.length) - 1; p.hp = 0; p.dead = ZT.back[f]; p.streak = 0; by.k++; by.pts += 2; by.kw[w] = (by.kw[w] || 0) + 1; if (head) by.hs++; const [m, s] = this.zChain(by); this.emit('kill', { u: p.ix, by: by.ix, h: head ? 1 : 0, w, m, s, cut: 0, one: 0, x: p.x, y: p.y, z: p.z, as: [] }); },
   zEnd(side) { const Z = this.Z; Z.ph = 'end'; Z.left = REST; Z.last = side; Z.won[side]++; for (const p of this.men) { if (!side && !p.zom) { p.pts += 4; p.live++; } if (side && p.first) p.pts += 4; } this.emit('round', { w: side }); },
   zStep() {
     const Z = this.Z, play = Z.ph === 'play'; Z.left -= DT;
@@ -70,6 +74,10 @@ export const ZOMBIE = {
   },
   /** Hộp tiếp tế: người đầy đạn và balo, zombie hồi máu */
   zFill(p) { if (p.zom) p.hp = Math.min(p.max, p.hp + p.max * 0.35); else { p.bag = full(p.kit); if (p.bot) { const B = p.B; B.res = {}; B.need = 0; B.hold = null; B.w = p.kit[0] || p.kit[1]; p.w = WKEYS.indexOf(B.w); B.mag = GUNS[B.w].mag; B.load = 0; } } this.emit('sup', { u: p.ix }); },
+  kick(p) {
+    if (p.zom || p.dead || this.Z.ph !== 'play' || this.t < (p.kickT ?? -9) + KICK.cd - 0.15) return false; let n = 0; for (const o of this.men) if (o.zom && !o.dead && !(o.wake > 0) && hyp(o.x - p.x, o.z - p.z) < KICK.r + (p.bot ? 0 : 0.6) && Math.abs(o.y - p.y) < 1.7) { n++; if (o.bot) o.vy = Math.min(o.vy, 0); this.zShove(o, p.x, p.z, KICK.q, 1); }
+    if (n) { p.kickT = this.t; p.act = 5; this.emit('kick', { by: p.ix, x: p.x, y: p.y, z: p.z }); } return n > 0;
+  },
   /** Zombie lao một đoạn dài về phía trước */
   skill(p) {
     if (!p.zom || p.dead || p.cd > 0 || p.stun > 0 || this.Z.ph !== 'play') return false; p.cd = LUNGE.cd; this.emit('skill', { by: p.ix, h: 'z', o: [p.x, p.y, p.z].map((v) => Math.round(v * 10) / 10) });
@@ -84,33 +92,38 @@ export const ZOMBIE = {
   zGo(p, g) { const B = p.B; B.way = path(p.x, p.y, p.z, g[0], g[1], g[2]).slice(1); B.near = 1e9; B.stuck = 0; },
   zBrain(p) {
     const B = p.B, G = GUNS[p.kit[4]], R = this.rnd; B.think -= DT; if (this.Z.ph !== 'play') return;
-    if (B.think <= 0) { B.think = 0.35 + R() * 0.15; let b = 1e9, t = null; for (const o of this.men) if (!o.zom) { const l = (hyp(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 2 + (o.vip ? 4 : 0)) * (o === B.tgt ? 0.75 : 1); if (l < b) { b = l; t = o; } } if (t !== B.tgt) { B.tgt = t; B.way = []; } if (t) { B.eye = p.blind <= 0 && this.clear(p.x, p.y + 1.4, p.z, t.x, t.y + 1.1, t.z); if (B.eye || !B.seenAt) B.seenAt = [t.x, t.y, t.z]; else if (!this.smokes.length || !sees(p.x, p.y + 1.4, p.z, t.x, t.y + 1.1, t.z)) B.seenAt = [t.x, t.y, t.z]; } }
+    if (B.think <= 0) { B.think = 0.35 + R() * 0.15; let b = 1e9, t = null; for (const o of this.men) if (!o.zom) { const l = (hyp(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 2 + (o.vip ? 4 : 0) + 5 * Math.min(3, this.men.reduce((a, q) => a + (q !== p && q.zom && !q.dead && q.B?.tgt === o ? 1 : 0), 0)) + (B.skip === o && this.t < B.skipT ? 25 : 0)) * (o === B.tgt ? 0.75 : 1); if (l < b) { b = l; t = o; } } if (t !== B.tgt) { B.tgt = t; B.way = []; B.tgtT = this.t; } else if (t && this.t - B.tgtT > 9) { B.skip = t; B.skipT = this.t + 8; B.tgtT = this.t; } if (t) { B.eye = p.blind <= 0 && this.clear(p.x, p.y + 1.4, p.z, t.x, t.y + 1.1, t.z); if (B.eye || !B.seenAt) B.seenAt = [t.x, t.y, t.z]; else if (!this.smokes.length || !sees(p.x, p.y + 1.4, p.z, t.x, t.y + 1.1, t.z)) B.seenAt = [t.x, t.y, t.z]; } }
     const t = B.tgt; let wx = 0, wz = 0, jump = false; if (t && B.seenAt && !(p.blind > 0)) {
       const dx = t.x - p.x, dz = t.z - p.z, l = hyp(dx, dz) || 1, dy = t.y - p.y; B.re = (B.re || 0) - DT;
       if (B.eye && l < 7 && Math.abs(dy) < 0.6 && !(B.block > 0)) { wx = dx / l; wz = dz / l; B.way = []; if (hyp(p.vx, p.vz) < 1 && l > 1.3) { if ((B.jam = (B.jam || 0) + DT) > 0.3) { B.block = 1.5; B.jam = 0; } } else B.jam = 0; } else { B.block = (B.block || 0) - DT; if (!B.way.length || B.re <= 0) { B.re = 1 + R() * 0.5; this.zGo(p, B.seenAt); if (!B.way.length) { wx = dx / l; wz = dz / l; } } if (B.way.length) [wx, wz, jump] = this.zFollow(p); }
       const face = l < 6 && B.eye ? Math.atan2(dz, dx) : Math.atan2(wz, wx); if (wx || wz) p.yaw += clamp(turn(p.yaw, face), -9 * DT, 9 * DT); p.pit = clamp(Math.atan2(dy, l), -0.8, 0.8);
       if (B.eye && l > 3.2 && l < 8 && Math.abs(dy) < 1.2 && p.cd <= 0 && R() < 0.012 * (1 + this.lv) && Math.abs(turn(p.yaw, face)) < 0.3) this.skill(p);
-      if (!(p.wake > 0) && l < G.reach * 0.95 && Math.abs(dy) < 1.5 && B.eye !== false && this.t - p.fireT > G.gap * [1.7, 1.3, 1.08][this.lv]) { p.fireT = this.t; this.stab(p, R() < [0.55, 0.72, 0.85][this.lv] ? t.ix : -1, 0); }
+      if (!jump && !p.air && l < G.reach + 0.3 && dy > 0.4 && dy < 1.6 && floorAt(t.x, t.z, t.y, 0.02) - p.y > 0.4) jump = true; // người đứng cao hơn một bậc thì nhảy lên mới cào tới
+      if (!(p.wake > 0) && l < G.reach * 0.95 && B.eye !== false && claws(p.x, p.y, p.z, t.x, t.y, t.z) && this.t - p.fireT > G.gap * [1.7, 1.3, 1.08][this.lv]) { p.fireT = this.t; this.stab(p, R() < [0.55, 0.72, 0.85][this.lv] ? t.ix : -1, 0); }
     }
     this.stride(p, wx, wz, this.pace(p, p.kit[4]) * [0.86, 0.92, 0.97][this.lv], jump, false); p.yaw = turn(0, p.yaw);
   },
   /** Bot cũng có đạn dự trữ như người: hết băng thì lấy từ túi, hết túi thì đổi súng lục, cạn cả hai thì phải ra hộp tiếp tế */
   zMag(p) {
-    const B = p.B, G = GUNS[B.w], r = (B.res ||= {}), left = r[B.w] ?? Math.round(G.spare * p.ar.spare), n = Math.min(G.mag, left + Math.max(0, B.mag)); r[B.w] = left + Math.max(0, B.mag) - n; B.mag = n;
+    const B = p.B, G = GUNS[B.w], r = (B.res ||= {}), left = r[B.w] ?? Math.round(G.spare * p.ar.spare * AMMO), n = Math.min(G.mag, left + Math.max(0, B.mag)); r[B.w] = left + Math.max(0, B.mag) - n; B.mag = n;
     if (n > 0) return; B.need = 1; const o = p.kit[1]; if (o && B.w !== o && r[o] !== 0) { B.w = o; p.w = WKEYS.indexOf(o); B.mag = GUNS[o].mag; B.load = GUNS[o].draw * p.ar.draw; B.swap = 1; }
   },
   hBrain(p) {
     const B = p.B, R = this.rnd, w = B.w, G = GUNS[w], lv = this.lv, S = [{ r: 0.6, e: 0.075, n: 0.6 }, { r: 0.4, e: 0.048, n: 0.4 }, { r: 0.22, e: 0.028, n: 0.22 }][lv]; B.think -= DT; if (B.load > 0) { B.load -= DT; if (B.load <= 0) { if (B.swap) B.swap = 0; else this.zMag(p); } }
     if (B.think <= 0) { // nhìn quanh tìm zombie, tính chỗ thủ
-      B.think = 0.12; let b = 1e9, t = null, near = 1e9; for (const o of this.men) if (o.zom && !o.dead) { const l = hyp(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y); near = Math.min(near, l); if (p.blind <= 0 && l < 48 && l < b * (o === B.tgt ? 1.4 : 1) && (this.clear(p.x, eye(p), p.z, o.x, o.y + 1.3, o.z) || this.clear(p.x, eye(p), p.z, o.x, o.y + 0.6, o.z))) { b = l; t = o; } } if (t !== B.tgt) { B.seen = B.tgt && t ? Math.min(B.seen, S.r - 0.12) : 0; B.tgt = t; } B.d = b; B.near2 = near;
-      const deep = B.hold?.length > 3, flee = near < 5.5 && this.t > (B.fleeT || 0) && (!deep || hyp(B.hold[0] - p.x, B.hold[2] - p.z) > 3 || (B.mag <= 0 && B.need) || (B.hold[5] && near < 3.2)); // đã vào chỗ kín lưng thì đứng lại bắn
+      B.think = 0.12; let b = 1e9, t = null, near = 1e9, up = 1e9; for (const o of this.men) if (o.zom && !o.dead) { const l = hyp(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y); near = Math.min(near, l); up = Math.min(up, o.y > p.y - 0.5 ? l : 1e9); if (p.blind <= 0 && l < 48 && l < b * (o === B.tgt ? 1.4 : 1) && (this.clear(p.x, eye(p), p.z, o.x, o.y + 1.3, o.z) || this.clear(p.x, eye(p), p.z, o.x, o.y + 0.6, o.z))) { b = l; t = o; } } if (t !== B.tgt) { B.seen = B.tgt && t ? Math.min(B.seen, S.r - 0.12) : 0; B.tgt = t; } B.d = b; B.near2 = near;
+      const deep = B.hold?.length > 3, perch = cao(B.hold) && Math.abs(B.hold[1] - p.y) < 0.4 && hyp(B.hold[0] - p.x, B.hold[2] - p.z) < 2.6, flee = (perch ? up < 2.6 : near < (B.out ? 9 : 6)) && this.t > (B.fleeT || 0) && (!deep || hyp(B.hold[0] - p.x, B.hold[2] - p.z) > 3 || (B.mag <= 0 && B.need) || perch || (B.hold[5] && near < 3.2)); // đã vào chỗ kín lưng thì đứng lại bắn
       if (B.need && near > 6 && !B.sup) { let d0 = 30; DROPS.forEach((q, i) => { const d = hyp(q[0] - p.x, q[2] - p.z) + Math.abs(q[1] - p.y) * 3; if (this.Z.drops[i] <= 0 && d < d0) { d0 = d; B.sup = q; } }); if (B.sup) { B.hold = B.sup; B.supT = this.t + 9; this.zGo(p, B.sup); } } else if (B.sup && (!B.need || this.t > B.supT)) { B.sup = null; B.hold = null; }
-      if (!B.sup && (!B.hold || flee)) { let m = -1e9, g = null; for (const q of HOLDS) { const d = hyp(q[0] - p.x, q[2] - p.z) + Math.abs(q[1] - p.y) * 2, zs = this.men.reduce((a, o) => (o.zom && !o.dead ? Math.min(a, hyp(o.x - q[0], o.z - q[2])) : a), 22), mates = this.men.filter((o) => o !== p && !o.zom && o.B?.hold === q).length; const v = (flee ? zs * 1.6 - d * 0.5 - (d < 5) * 12 : -d * 0.25) + (q.length > 3 ? [6, -7, -16][Math.min(2, mates)] + 4 * Math.min(2, this.men.filter((o) => o !== p && !o.zom && o.B?.hold?.[4] === q[4]).length) : [0, 7, 9, 2, -8][Math.min(4, mates)]) + R() * 9; if (v > m) { m = v; g = q; } } B.hold = g; B.fleeT = this.t + 2.6; const j = g.length > 3 ? 0 : 1.2; this.zGo(p, [g[0] + (R() - 0.5) * j, g[1], g[2] + (R() - 0.5) * j]); }
+      const play = this.Z.ph === 'play'; if (play && !B.sup && !B.hunt && B.hold && near > 10) { B.stayT += 0.12; if (B.stayT > 14 + p.ix * 1.7) { B.left = B.hold[4]; B.hold = null; B.stayT = 0; B.hunt = R() < 0.5; } } // yên quá lâu thì rời chỗ thủ đi tìm zombie
+      const out = play && B.hunt && !B.sup && !flee && this.t > (B.fleeT || 0) && (!B.hold || near > (cao(B.hold) ? 14 : 10)); if (out) { let z = null, m = 1e9; for (const o of this.men) if (o.zom && !o.dead) { const d = hyp(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 2 + 6 * this.men.filter((q) => q !== p && !q.zom && q.B?.prey === o).length; if (d < m) { m = d; z = o; } } B.prey = z; B.hold = null; B.side = this.t % 5 < 2.5 ? 1 : -1; if (z && (!B.tgt || B.d > 15)) { if (!B.way.length || this.t > (B.goT || 0)) { B.goT = this.t + 1.5; this.zGo(p, [z.x, z.y, z.z]); } } else if (z) B.way = []; else if (!B.way.length) this.zGo(p, DROPS[Math.floor(R() * DROPS.length)]); } B.out = out; // đang săn: tới gần thì giữ khoảng cách mà bắn
+      if (!B.sup && !out && (!B.hold || flee)) { let m = -1e9, g = null; for (const q of HOLDS) { const d = hyp(q[0] - p.x, q[2] - p.z) + Math.abs(q[1] - p.y) * 2, zs = this.men.reduce((a, o) => (o.zom && !o.dead ? Math.min(a, hyp(o.x - q[0], o.z - q[2])) : a), 22), mates = this.men.filter((o) => o !== p && !o.zom && o.B?.hold === q).length; const v = (flee ? (cao(q) && !perch && d < zs + 1.5 ? 34 - d * 1.6 : zs * 1.6 - d * 0.5 - (d < 5) * 12) : -d * 0.25) + (q.length > 3 ? [6, -7, -16][Math.min(2, mates)] + [0, 1, -9, -16][Math.min(3, this.men.filter((o) => o !== p && !o.zom && o.B?.hold?.[4] === q[4]).length)] - (q[4] === B.left ? 14 : 0) + (cao(q) ? 6 : 0) : [2, 3, -4, -9, -14][Math.min(4, mates)]) + R() * 9; if (v > m) { m = v; g = q; } } B.hold = g; B.fleeT = this.t + 2.6; const j = g.length > 3 ? 0 : 1.2; this.zGo(p, [g[0] + (R() - 0.5) * j, g[1], g[2] + (R() - 0.5) * j]); }
     }
     let wx = 0, wz = 0, jump = false; const g = B.hold; if (B.way.length) [wx, wz, jump] = this.zFollow(p); else if (g && (hyp(g[0] - p.x, g[2] - p.z) > 2 || Math.abs(g[1] - p.y) > 1.2)) this.zGo(p, g);
-    const t = B.tgt; if (t) {
+    const t = B.tgt; if (t && B.out && !B.way.length) { const l = hyp(t.x - p.x, t.z - p.z) || 1, ux = (t.x - p.x) / l, uz = (t.z - p.z) / l, f = l > 12 ? 0.7 : l < 9 ? -0.8 : 0; wx = ux * f - uz * B.side * 0.6; wz = uz * f + ux * B.side * 0.6; }
+    if (t) {
       const dx = t.x - p.x, dz = t.z - p.z, l = hyp(dx, dz) || 1, ey = eye(p); B.seen += DT; B.errT -= DT; if (B.errT <= 0) { B.errT = 0.25 + R() * 0.3; const k = S.e * (0.55 + 4 / (l + 3)) * (hyp(t.vx, t.vz) > 3 ? 1.3 : 1); B.err = [(R() * 2 - 1) * k, (R() * 2 - 1) * k * 0.8]; }
       const ty = Math.atan2(dz, dx) + B.err[0], mx = [4, 6, 9][lv] * DT; p.yaw += clamp(turn(p.yaw, ty), -mx, mx); p.pit += clamp(Math.atan2(t.y + 0.75 - ey, l) + B.err[1] - p.pit, -mx, mx) * 0.6;
+      if ((B.load > 0 || B.mag <= 0) && l < KICK.r * 0.95 && R() < 0.12 * (1 + this.lv)) this.kick(p);
       B.rest -= DT; if (B.mag > 0 && B.seen > S.r + (G.wind || 0) && B.load <= 0 && B.rest <= 0 && !(t.safe > 0) && l < (G.fall ? G.fall[1] : 45) && Math.abs(turn(p.yaw, ty)) < 0.06 + 0.5 / (l + 2) && this.t - p.fireT >= G.gap * (G.auto ? 1 : 1.25)) { if (!(B.shots > 0)) B.shots = G.auto ? (5 + Math.floor(R() * 7) + lv * 3) * (MGS.includes(w) ? 2 : 1) : 2; this.gun(p); B.mag--; if (!--B.shots) B.rest = S.n * (0.6 + R() * 0.8) * (G.auto ? 1 : 0.5); if (B.mag <= 0) { B.load = G.load * p.ar.load; this.emit('load', { by: p.ix }); } }
       if (p.bag && l > 6 && l < 18 && R() < 0.004 * (1 + lv)) { const L = NADES.filter((q, i) => p.bag & (1 << i) && q !== 'sk'); if (L.length) this.toss(p, p.x, ey, p.z, dir(p.yaw, 0.25), clamp(l / 18, 0.4, 1), L[Math.floor(R() * L.length)]); }
     } else { if (wx || wz) p.yaw += clamp(turn(p.yaw, Math.atan2(wz, wx)), -5 * DT, 5 * DT); else p.yaw += g?.length > 3 ? clamp(turn(p.yaw, g[3] + Math.sin(this.t * 0.7 + p.ix) * 0.3), -5 * DT, 5 * DT) : Math.sin(this.t * 0.7 + p.ix) * 0.02; p.pit *= 0.92; if (B.mag < G.mag * 0.5 && B.load <= 0 && (B.res?.[w] ?? 1) > 0) { B.load = G.load * p.ar.load; this.emit('load', { by: p.ix }); } }
