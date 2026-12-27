@@ -27,9 +27,9 @@ def walls():
     edges(2.7, 'stone', '#cfdaf5')
 def houses(): pass
 def cap(a, c, t=.05): blobcap = box(a[0] - .05, c[1] - .03, a[2] - .05, c[0] + .05, c[1] + t, c[2] + .05, '#ffffff', .05); return blobcap
-def pine_(x, z, h, s=0):
+def pine_(x, z, h, s=0, w=.36):  # w: tán dưới cùng rộng mấy phần chiều cao; cây trong sân thon để khớp khối chặn người
     cone(.26 * h / 4, .2 * h / 4, h * .3, (x, -z, h * .15), mat('#8a5a3c', .9), v=8)
-    for q in range(4): r = h * (.36 - .075 * q); y = h * (.34 + .18 * q); cone(r, r * .16, h * .3, (x, -z, y), mat(('#2f8f7a', '#38a288', '#46b496', '#58c4a4')[q], .9), v=12); cone(r * .74, r * .1, h * .2, (x, -z, y + h * .075), mat('#ffffff', .9), v=12)
+    for q in range(4): r = h * (w - w * .208 * q); y = h * (.34 + .18 * q); cone(r, r * .16, h * .3, (x, -z, y), mat(('#2f8f7a', '#38a288', '#46b496', '#58c4a4')[q], .9), v=12); cone(r * .74, r * .1, h * .2, (x, -z, y + h * .075), mat('#ffffff', .9), v=12)
 def dish(x, y, z, r, yaw, tilt, col='#ffffff'):
     me = bpy.data.meshes.new('ch'); V, F = [], []; n, k = 28, 6
     for j in range(k + 1):
@@ -75,7 +75,7 @@ def props():
         elif k == 'bags': bags(a, c, i); [blob(.3, (a[0] + .4 + q * .72, -(a[2] + c[2]) / 2, c[1] + .0), '#ffffff', .1, 8, (1.1, .9, .4), seed=q) for q in range(int((c[0] - a[0]) / .72))]
         elif k == 'planter': box(a[0], 0, a[2], c[0], .55, c[2], '#fff1e2', .05); box(a[0] - .02, .5, a[2] - .02, c[0] + .02, .6, c[2] + .02, TE, .02); n = 5; [blob(.4, (a[0] + (q + .5) * (c[0] - a[0]) / n, -(a[2] + c[2]) / 2, .72), ('#46b496', '#58c4a4')[q % 2], .14, 10, seed=q) for q in range(n)]; [blob(.32, (a[0] + (q + .5) * (c[0] - a[0]) / n, -(a[2] + c[2]) / 2, .92), '#ffffff', .1, 8, (1, 1, .4), seed=q) for q in range(n)]
         elif k == 'board': board(a, c, m, ['XANH' if a[0] < 0 else 'DO', 'CHAO', 'DAI']) if 0 else (box(a[0] + .1, 0, a[2], c[0] - .1, c[1], c[2], '#fff1e2', .05), [box(a[0], 0, z, c[0], c[1] + .02, z + .16, NAVY, .03) for z in (a[2] + .08, c[2] - .24)], [sign(('XANH' if a[0] < 0 else 'DO', 'DAI', 'XANH' if a[0] < 0 else 'DO')[q], 'x', s, (a[0] + .02 if s < 0 else c[0] - .02) - s * .02, a[2] + (q + .5) * (c[2] - a[2]) / 3, 1.42, 2.6, 1.3) for s in (-1, 1) for q in range(3)], cap(a, c, .1))
-        elif k == 'tree': x, z = (a[0] + c[0]) / 2, (a[2] + c[2]) / 2; pine_(x, z, 6)
+        elif k == 'tree': x, z = (a[0] + c[0]) / 2, (a[2] + c[2]) / 2; pine_(x, z, 6, w=.2)
         elif k == 'snow': [blob(.62, (a[0] + .45 + q * .5, -(a[2] + c[2]) / 2, .28), '#ffffff', .12, 12, (1, .85, .8), seed=q) for q in range(4)]; snowman((a[0] + c[0]) / 2, (a[2] + c[2]) / 2, .85, .28, ('#5b9bf0', '#ff7d8c')[m])
         elif k == 'cbox': corners(a, c, '#ffffff'); cap(a, c)
         elif k == 'sofa': box(a[0], 0, a[2], c[0], .45, c[2], CO, .1); w = a[0] if a[0] > 0 else c[0]; box(*((c[0] - .28, .1, a[2], c[0], .95, c[2]) if a[0] > 0 else (a[0], .1, a[2], a[0] + .28, .95, c[2])), CO, .1); [box(a[0], .1, z, c[0], .68, z + .22, '#ff9a8a', .08) for z in (a[2], c[2] - .22)]; [ball(.2, (a[0] + c[0]) / 2, .58, z, col, (.6, 1, 1), 10) for z, col in ((a[2] + .5, '#ffd34d'), (c[2] - .5, '#8fd0ff'))]
@@ -115,8 +115,8 @@ def props():
         snowman(-30.8 * s, 12.6 * s, .8, 0, '#8c6fd1')
     # tường rào phủ tuyết, thông, núi xa
     for x0, z0, x1, z1 in ((-32.6, -22.6, 32.6, -21.9), (-32.6, 21.9, 32.6, 22.6), (-32.62, -22.62, -31.88, 22.62), (31.88, -22.62, 32.62, 22.62)): box(x0, 2.6, z0, x1, 2.95 + (.02 if x1 - x0 < 1 else 0), z1, '#ffffff', .12)
-    for i in range(26): x = -34 + i * 2.7; [pine_(x + R.uniform(-.8, .8), s * (25 + R.random() * 4), 5 + R.random() * 3.5) for s in (-1, 1)]
-    for i in range(16): z = -22 + i * 2.8; [pine_(s * (35 + R.random() * 4), z + R.uniform(-.8, .8), 5 + R.random() * 3.5) for s in (-1, 1)]
+    for i in range(26): x = -34 + i * 2.7; [pine_(x + R.uniform(-.8, .8), s * (26.5 + R.random() * 4), 5 + R.random() * 3.5) for s in (-1, 1)]
+    for i in range(16): z = -22 + i * 2.8; [pine_(s * (36.5 + R.random() * 4), z + R.uniform(-.8, .8), 5 + R.random() * 3.5) for s in (-1, 1)]
     for i in range(20): t = i * math.tau / 20; ball(1, math.cos(t) * 62, -5, math.sin(t) * 54, ('#eaf1ff', '#f6f9ff')[i % 2], (17, 11 + 2 * (i % 3), 15), 16)
     for i in range(13): t = i * math.tau / 13 + .2; r = 96; h = 22 + 8 * ((i * 5) % 4); x, z = math.cos(t) * r, math.sin(t) * r; cone(30, 2.5, h, (x, -z, h / 2 - 4), mat(('#a9bdf0', '#9ab0ea', '#b9c9f5')[i % 3], .9), v=9, rot=(0, 0, i)); cone(30 * .42 + 1.6, 2.2, h * .42, (x, -z, h * .79 - 3.7), mat('#ffffff', .9), v=9, rot=(0, 0, i))
 LAMPS = [(s * x, y, s * z, e * 1.45, '#ffe6c4') for s in (1, -1) for x, y, z, e in ((-5.8, 2.5, 0, 55), (-5.8, 2.5, 4.8, 50), (5.8, 2.5, 4.8, 50), (0, 2.5, 4.8, 45), (1.3, 2.5, 1.4, 38), (-15.6, 2.3, -12, 60), (-20, 2.3, -12, 60), (-15.6, 2.3, -16, 60), (-20, 2.3, -16, 60))]

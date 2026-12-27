@@ -18,7 +18,7 @@ def inside(p, skip=-1):
     x, y, z = p
     if abs(x) > XM + .001 or abs(z) > ZM + .001 or y < 0: return True
     return any(i != skip and b['a'][0] <= x <= b['b'][0] and b['a'][1] <= y <= b['b'][1] and b['a'][2] <= z <= b['b'][2] and SOLID.get(b['k'], 1) for i, b in enumerate(BX))
-SOLID = {'car': 0, 'truck': 0, 'bags': 0, 'tree': 0, 'statue': 0, 'fount': 0, 'planter': 0, 'bin': 0, 'board': 0, 'crate': 0, 'bar': 0}
+SOLID = {'car': 0, 'truck': 0, 'bags': 0, 'tree': 0, 'statue': 0, 'fount': 0, 'planter': 0, 'bin': 0, 'board': 0, 'crate': 0, 'bar': 0, 'dc': 0, 'leaf': 0}
 def quad(p, uv, tile, tint='#ffffff', k=1): Q.append((p, uv, tile, tint, k))
 def rect(ax, s, c, u0, u1, v0, v1, tile, tint='#ffffff', k=1, uvs=None):
     """mặt vuông góc trục ax, nhìn về phía s; u, v: hai trục còn lại (v là chiều đứng nếu có)"""

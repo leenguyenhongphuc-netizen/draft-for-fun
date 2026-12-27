@@ -3,7 +3,7 @@
 // Các sân cùng cỡ, hai sân đầu ở đây, các sân sau ở fps-san.js: 'nga' (Ngã Tư, đối xứng quay nửa vòng cho hai đội công bằng) và 'trai' (Nông Trại, cho zombie: nhiều chỗ thủ, sáu chỗ kín lưng chỉ một lối vào, còn lại thoáng nhiều lối).
 // useMap(tên) đổi sân đang chơi; mỗi máy chỉ chơi một sân một lúc.
 import { MAPS } from './fps-san.js';
-export const XM = 32, ZM = 22, RAD = 0.36, TALL = 1.75, LOW = 1.2, EYE = 1.55, EYE_LOW = 1.02, STEP = 0.46, GRAV = 17, JUMP = 6.6;
+export const XM = 32, ZM = 22, RAD = 0.36, TALL = 1.75, LOW = 1.2, BODY = 0.88, EYE = 1.55, EYE_LOW = 1.02, STEP = 0.46, GRAV = 17, JUMP = 6.6;
 let B = [], ONE = 0; // { a: [x0,y0,z0], b: [x1,y1,z1], k: loại }
 const put = (x0, y0, z0, x1, y1, z1, k, one) => { B.push({ a: [x0, y0, z0], b: [x1, y1, z1], k }); if (!one && !ONE) B.push({ a: [-x1, y0, -z1], b: [-x0, y1, -z0], k, m: 1 }); };
 /** Tường dọc một trục, có chừa cửa: holes [từ, đến, đáy, đỉnh] */
@@ -67,6 +67,8 @@ put(-6, 0, 12, -1, 3.3, 18, 'hay'); put(-1, 0, 13.6, 0.6, 2.2, 16.4, 'hay'); put
 put(22, 0, -4.6, 29, 2.15, -4.45, 'cont'); put(22, 0, -2.15, 29, 2.15, -2, 'cont'); put(28.85, 0, -4.45, 29, 2.15, -2.15, 'cont'); put(22, 2.15, -4.6, 29, 2.35, -2, 'cont'); put(22.4, 0, -5.8, 23.6, 1.15, -4.6, 'crate'); put(29, 0, -4.2, 30.2, 1.15, -3, 'crate'); put(12.4, 0, -1.6, 14.3, 1.3, 2.2, 'car');
 put(-30, 0, -2.1, -20, 0.95, -1.95, 'fence'); put(-17.6, 0, -2.1, -11.4, 0.95, -1.95, 'fence'); put(4, 0, 3.9, 11, 0.95, 4.05, 'fence'); put(16.4, 0, 3.9, 27, 0.95, 4.05, 'fence'); put(-10.7, 0, 6.6, -10.55, 0.95, 15.6, 'fence'); put(-9.6, 0, -13.8, -9.45, 0.95, -6.4, 'fence');
 put(-4.6, 0, -9.7, -1.4, 1.05, -9, 'bags'); put(-5.6, 0, -19, -4.4, 1.15, -17.8, 'crate'); put(-4.4, 0, -19, -3.2, 1.15, -17.8, 'crate'); put(2, 0, -20.6, 4.6, 1.4, -19.2, 'bin'); put(-30.2, 0, -12.4, -29.4, 4, -11.6, 'tree'); put(28.6, 0, 9.6, 29.4, 4, 10.4, 'tree'); put(5, 0, 15.6, 5.8, 4, 16.4, 'tree'); put(-13, 0, 18.4, -12.2, 4, 19.2, 'tree'); put(19, 0, -9.4, 19.8, 4, -8.6, 'tree');
+// Đồ trang trí cũng phải chặn người: hướng dương dọc rào, bù nhìn, cột nhà kính
+put(-29.95, 0, 21, -17.75, 1.8, 22, 'dc'); put(8.65, 0, -22, 22.35, 1.8, -21.1, 'dc'); put(-13.5, 0, 8.7, -12.9, 2.3, 9.3, 'dc'); put(-13.3, 1.2, 8.3, -13.1, 1.6, 9.7, 'dc'); for (const x of [-23, -19]) put(x - 0.1, 0, 15.8, x + 0.1, 2.95, 16.05, 'dc');
 }
 /** Chỗ thủ ở Nông Trại (bot tìm tới): x, y, z, [hướng nhìn ra lối vào, tên chỗ, 1 = nhảy xuống thoát được]: chỉ có ở chỗ kín lưng, mỗi chỗ vài góc đứng để không chen nhau */
 const HOLDS0 = [[-24.5, 3, -7.5, -1.2, 'gac', 1], [-20.5, 3, -8.5, -1.57, 'gac', 1], [-23.5, 3, -11.5, -0.9, 'gac', 1], [27.5, 0, -15.5, 2.1, 'ga'], [23.5, 0, -16.5, 0.9, 'ga'], [22.5, 0, 15.5, -2.8, 'hoa'], [22.5, 0, 12.5, 2.8, 'hoa'],
@@ -99,8 +101,10 @@ export function floorAt(x, z, y, up = STEP, r = RAD) { let g = 0; for (let o = 0
 /** Khối nào chặn người đứng ở (x, y, z) cao h */
 export function blocked(x, y, z, h, r = RAD) { for (let o = 0; o < N * 6; o += 6) if (F[o + 1] < y + h - 0.01 && F[o + 4] > y + 0.01 && over(o, x, z, r)) return o / 6; return -1; }
 
-/** Một bước đi. p: {x,y,z,vx,vy,vz,air,low}; wx, wz: hướng muốn đi (dài tối đa 1); dùng chung cho người và bot */
-export function walk(p, wx, wz, speed, jump, low, dt) {
+/** Hai người chồng chiều cao lên nhau thì mới cản nhau; BODY là khoảng cách gần nhất giữa hai người */
+const touch = (p, o) => p.y < o.y + 1.6 && o.y < p.y + 1.6;
+/** Một bước đi. p: {x,y,z,vx,vy,vz,air,low}; wx, wz: hướng muốn đi (dài tối đa 1); men: những người khác trên sân, ai còn sống thì cản đường; dùng chung cho người và bot */
+export function walk(p, wx, wz, speed, jump, low, dt, men = null) {
   const tall = () => (p.low ? LOW : TALL);
   if (low) p.low = true; else if (p.low && blocked(p.x, p.y, p.z, TALL) < 0) p.low = false;
   const k = 1 - Math.exp(-dt * (p.air ? 3.2 : 15)), s = speed * (p.low && !p.air ? 0.5 : 1); p.vx += (wx * s - p.vx) * k; p.vz += (wz * s - p.vz) * k;
@@ -109,7 +113,14 @@ export function walk(p, wx, wz, speed, jump, low, dt) {
   const go = (ax, d) => { // từng trục một nên chạm tường thì trượt theo tường
     const nx = ax ? p.x : p.x + d, nz = ax ? p.z + d : p.z; if (blocked(nx, p.y, nz, tall()) < 0) { p.x = nx; p.z = nz; return; }
     const g = floorAt(nx, nz, p.y, p.air ? 0.2 : STEP); if (g > p.y && blocked(nx, g, nz, tall()) < 0) { p.x = nx; p.z = nz; p.y = g; if (p.air) p.vy = Math.max(0, p.vy); return; } if (ax) p.vz = 0; else p.vx = 0; };
-  const dx = (p.vx + (p.kx || 0)) * dt, dz = (p.vz + (p.kz || 0)) * dt, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.3)); for (let i = 0; i < n; i++) { if (dx) go(0, dx / n); if (dz) go(1, dz / n); }
+  const dx = (p.vx + (p.kx || 0)) * dt, dz = (p.vz + (p.kz || 0)) * dt, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.3)), near = men ? men.filter((o) => o !== p && !(o.dead > 0) && Math.abs(o.x - p.x) < 2.2 && Math.abs(o.z - p.z) < 2.2) : [];
+  for (let i = 0; i < n; i++) {
+    let ux = dx / n, uz = dz / n; for (let q = 0; q < 2; q++) for (const o of near) { // chạm người thì bỏ phần đang húc vào, còn lại trượt vòng qua
+      if (!touch(p, o)) continue; const ax = p.x - o.x, az = p.z - o.z, l = Math.hypot(ax, az); if (l < 0.01 || Math.hypot(ax + ux, az + uz) >= BODY) continue; const nx = ax / l, nz = az / l, cut = -(ux * nx + uz * nz) - Math.max(0, l - BODY); if (cut <= 0) continue; ux += nx * cut; uz += nz * cut; const v = -(p.vx * nx + p.vz * nz); if (v > 0) { p.vx += nx * v; p.vz += nz * v; }
+    }
+    if (ux) go(0, ux); if (uz) go(1, uz);
+  }
+  for (const o of near) { const ax = p.x - o.x, az = p.z - o.z, l = Math.hypot(ax, az); if (l >= BODY - (wx || wz ? 0.04 : 0.3) || !touch(p, o)) continue; const a = l < 0.01 ? (p.ix ?? 3) * 2.4 : Math.atan2(az, ax), s = Math.min(BODY - l, 3 * dt), { vx, vz } = p; go(0, Math.cos(a) * s); go(1, Math.sin(a) * s); p.vx = vx; p.vz = vz; } // lỡ chồng lên nhau (mạng trễ, rơi trúng đầu) thì tách ra từ từ; đang đứng yên thì không bị xô
   p.land = 0; const g = floorAt(p.x, p.z, p.y, 0.02);
   if (p.air || p.y > g + 0.001) {
     if (!p.air && p.y - g <= STEP + 0.05) { p.y = g; p.vy = 0; } else { // bậc thấp thì bước xuống luôn, cao hơn mới rơi

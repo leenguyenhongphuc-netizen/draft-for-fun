@@ -5,7 +5,7 @@ import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, 
 import { LUNGE } from '../public/game/fps-zombie.js';
 import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
 import { MAPS, mapsOf } from '../public/game/fps-san.js';
-import { BOXES, SPAWN, SCATTER, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM, useMap, HOLDS, DROPS, ZSPAWN, warmNav } from '../public/game/fps-map.js';
+import { BOXES, SPAWN, SCATTER, BODY, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM, useMap, HOLDS, DROPS, ZSPAWN, warmNav } from '../public/game/fps-map.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const go = (M, s) => { for (let i = 0; i < s * 30; i++) M.step(); };
@@ -197,4 +197,22 @@ test('C4: đổi phe trước hiệp thứ (số hiệp cần thắng), đủ hi
 test('C4: bot tự đặt, tự gỡ và chơi hết trận; hai phe không lệch quá', () => {
   const why = {}, w = [0, 0]; for (let g = 0; g < 14; g++) { const M = new Match(Array.from({ length: 6 }, (_, i) => ({ hero: CHARS[(i + g) % 10], team: i % 2 })), Array(6).fill(true), { mode: 'c4', goal: 4, time: 100, rnd }); let ph = '', i = 0; while (M.over < 0 && i++ < 45000) { M.step(); if (M.C.ph !== ph) { ph = M.C.ph; if (ph === 'end') { why[M.C.why] = (why[M.C.why] || 0) + 1; w[M.C.last === M.C.atk ? 0 : 1]++; } } } assert.ok(M.over >= 0, 'trận phải kết thúc'); }
   assert.ok(why.fix > 0 && why.kill > 0, JSON.stringify(why)); const r = w[0] / (w[0] + w[1]); assert.ok(r > 0.3 && r < 0.7, `phe đặt thắng ${r}`);
+});
+
+test('fps va chạm: người là vật cản, chạy thẳng thì khựng, lệch thì trượt vòng, đứng yên không bị xô, chồng nhau thì tách ra', () => {
+  const at = (x, z) => ({ x, y: 0, z, vx: 0, vy: 0, vz: 0, air: false, low: false }), gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); useMap('nga');
+  const a = at(-29, 3), b = at(-26, 3); let m = 9; for (let i = 0; i < 90; i++) { walk(a, 1, 0, 5.2, false, false, DT, [a, b]); m = Math.min(m, gap(a, b)); } assert.ok(m > BODY - 0.02 && a.x < b.x, 'không xuyên qua'); assert.equal(b.x, -26);
+  const c = at(-29, 3.3); m = 9; for (let i = 0; i < 60; i++) { walk(c, 1, 0, 5.2, false, false, DT, [c, b]); m = Math.min(m, gap(c, b)); } assert.ok(c.x > -24 && m > BODY - 0.02, 'lệch vai thì lách qua được');
+  const d = at(-29, 3); for (let i = 0; i < 90; i++) walk(d, 1, 0, 5.2, false, false, DT, [{ ...b, dead: 2 }]); assert.ok(d.x > -24, 'người đã bị hạ thì không cản');
+  const e = at(-26, 3.2); for (let i = 0; i < 30; i++) walk(e, 0, 0, 5.2, false, false, DT, [b]); assert.ok(gap(e, b) >= BODY - 0.31);
+  const f = at(-27, 3); f.kx = 17; for (let i = 0; i < 20; i++) { walk(f, 0, 0, 5, false, false, DT, [b]); assert.ok(gap(f, b) > BODY - 0.05, 'lao nhanh cũng không xuyên'); }
+});
+test('fps va chạm: bot không xuyên nhau, không kẹt cửa ở mọi sân; cây thông và cột đèn cũng chặn', () => {
+  for (const [mode, map] of [['team', 'dai'], ['c4', 'dai'], ['zombie', 'vien'], ['zombie', 'hoc']]) {
+    const M = new Match(Array.from({ length: 8 }, (_, i) => ({ hero: CHARS[i], team: i % 2 })), Array(8).fill(true), { mode, map, goal: 3, time: 60, rnd: ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(5) }); let deep = 0, n = 0, far = 0; const was = M.men.map((p) => [p.x, p.z]);
+    for (let i = 0; i < 30 * 60 && M.over < 0; i++) { M.step(); for (const p of M.men) { far += Math.min(1, Math.hypot(p.x - was[p.ix][0], p.z - was[p.ix][1])); was[p.ix] = [p.x, p.z]; for (const o of M.men) if (o.ix > p.ix && !p.dead && !o.dead && Math.abs(p.y - o.y) < 1.5) { n++; if (Math.hypot(p.x - o.x, p.z - o.z) < BODY - 0.2) deep++; } } }
+    assert.ok(deep / n < 0.004, `${map}: chồng nhau ${deep}/${n}`); assert.ok(far > 250, `${map}: bot vẫn chạy ${far | 0} m`);
+  }
+  const hit = (map, x, z) => { useMap(map); const p = { x: x - 3, y: 0, z, vx: 0, vy: 0, vz: 0, air: false, low: false }; for (let i = 0; i < 60; i++) walk(p, 1, 0, 5, false, false, DT); return x - p.x; };
+  try { assert.ok(hit('dai', -28, 14.4) > 1.3, 'thông'); assert.ok(hit('vien', -10.2, 5.2) > 0.4, 'cột đèn'); assert.ok(hit('hoc', 6.8, -0.6) > 0.4, 'cột cờ'); } finally { useMap('nga'); }
 });

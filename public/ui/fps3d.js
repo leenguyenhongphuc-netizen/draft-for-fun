@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
 import { SIDE, isMelee, isNade } from '../game/fps.js';
 
-const IMG = './img/fps/', V = '?v=8';
+const IMG = './img/fps/', V = '?v=8', ver = (f) => (f.includes('_dai.') ? '?v=9' : V);
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#c23ad6', '#7d1f9c']]; // xanh, đỏ, tím của zombie
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
@@ -36,7 +36,7 @@ const skyMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite
 
 // ---------- Tải ----------
 async function bin(f) {
-  const r = await fetch(IMG + f + V); if (!r.ok) throw new Error(f); let b = await r.arrayBuffer(); if (new Uint8Array(b, 0, 1)[0] === 31) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const r = await fetch(IMG + f + ver(f)); if (!r.ok) throw new Error(f); let b = await r.arrayBuffer(); if (new Uint8Array(b, 0, 1)[0] === 31) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const n = new DataView(b).getUint32(0, true); return { h: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), b, o: 4 + n };
 }
 const u8n = (a, n) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), n, 0, true);
@@ -118,7 +118,7 @@ async function make(onPart) {
   S = { renderer, scene, cam, fx, hx, HG, HM, hcam, map: 'nga',
     /** Đổi sân: sân nào chơi tới mới tải. Trả về lời hứa, xong thì sân đã hiện */
     async area(id) {
-      this.want = id; if (!areas[id]) { const pic = (f) => new Promise((ok, no) => L.load(IMG + f + V, ok, undefined, no)), nw = id !== 'trai', [B, m] = await Promise.all([bin(`level_${id}.bin.gz`), pic(`lm_${id}.webp`), nw && !signs2 ? pic('signs2.webp').then((t) => { signs2 = t; }) : 0]); if (this.want !== id) { m.dispose(); return; } areas[id] ||= build(B, m, signs2); } if (this.want !== id) return;
+      this.want = id; if (!areas[id]) { const pic = (f) => new Promise((ok, no) => L.load(IMG + f + ver(f), ok, undefined, no)), nw = id !== 'trai', [B, m] = await Promise.all([bin(`level_${id}.bin.gz`), pic(`lm_${id}.webp`), nw && !signs2 ? pic('signs2.webp').then((t) => { signs2 = t; }) : 0]); if (this.want !== id) { m.dispose(); return; } areas[id] ||= build(B, m, signs2); } if (this.want !== id) return;
       for (const k in areas) if (k !== id && k !== 'nga') { areas[k].off(); delete areas[k]; } // điện thoại chỉ giữ Ngã Tư và sân đang chơi cho nhẹ bộ nhớ
       this.map = id; for (const k in areas) areas[k].visible = k === id; const Y = SKY[id], q = sky.material.uniforms; SUN.splice(0, 3, ...Y.sun); sunU.value.set(...Y.sun); fogU.value.set(...Y.fog); for (const k of ['lo', 'hi', 'glow', 'cl']) q[k].value.set(...Y[k]); q.star.value = Y.star || 0;
     },

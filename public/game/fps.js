@@ -204,7 +204,7 @@ export class Match {
       if (!B.tgt) for (const q of this.noises) if (q.by.ix >= 0 && this.foe(p, q.by) && hyp(q.x - p.x, q.z - p.z) < 26 && R() < 0.12) { B.last = { x: q.x, y: q.y, z: q.z }; B.way = []; B.goal = B.last; }
     }
     if (B.load > 0) { B.load -= DT; p.act = Math.max(p.act, 0); if (B.load <= 0) B.mag = G.mag; }
-    if (p.blind > 0) { walk(p, Math.cos(p.yaw + 2.4), Math.sin(p.yaw + 2.4), this.pace(p, w) * 0.5, false, false, DT); return; }
+    if (p.blind > 0) { this.stride(p, Math.cos(p.yaw + 2.4), Math.sin(p.yaw + 2.4), this.pace(p, w) * 0.5, false, false); return; }
     if (this.C && this.cBusy(p)) { walk(p, 0, 0, 1, false, true, DT); return; }
     let wx = 0, wz = 0, low = false, jump = false; const t = B.tgt;
     if (t && (B.vis || B.lost < 0.7)) {
@@ -230,7 +230,15 @@ export class Match {
         if (l > 0.01) { wx = dx / l; wz = dz / l; } const a = B.way[Math.min(3, B.way.length - 1)] || q, look = Math.atan2(a.z - p.z, a.x - p.x); if (hyp(a.x - p.x, a.z - p.z) > 0.6) p.yaw += clamp(turn(p.yaw, look), -S.turn * DT, S.turn * DT) * 0.5; p.pit *= 0.9;
       }
     }
-    walk(p, wx, wz, this.pace(p, w) * 0.92, jump, low, DT); p.yaw = turn(0, p.yaw);
+    this.stride(p, wx, wz, this.pace(p, w) * 0.92, jump, low); p.yaw = turn(0, p.yaw);
+  }
+  /** Một bước của bot: vướng người cùng phe thì cả hai lách sang phải, đang đứng không mà đồng đội sát bên thì nhường chỗ (khỏi kẹt cửa) */
+  stride(p, wx, wz, speed, jump, low) {
+    const go = hyp(wx, wz); if (this.mode !== 'solo') for (const o of this.men) {
+      if (o === p || o.dead || this.foe(p, o) || Math.abs(o.y - p.y) > 1.6) continue; const dx = o.x - p.x, dz = o.z - p.z, l = hyp(dx, dz) || 0.01; if (l > 1.3) continue;
+      if (go > 0.1) { if ((wx * dx + wz * dz) / l / go > 0.35) { wx -= (dz / l) * go * 0.9; wz += (dx / l) * go * 0.9; } } else if (l < 0.98) { wx -= (dx / l) * 0.5; wz -= (dz / l) * 0.5; }
+    }
+    const m = hyp(wx, wz); if (m > 1) { wx /= m; wz /= m; } walk(p, wx, wz, speed, jump, low, DT, this.men);
   }
   gun(p) { // bot bắn: tính như người, đạn có tản
     const w = p.B.w, G = GUNS[w], e = eye(p), aim = G.zoom ? 0.004 : G.spread + G.run * 0.35, one = () => { const d = jitter(p.yaw, p.pit, aim, this.rnd), wall = ray(p.x, e, p.z, d.x, d.y, d.z, 80); let hit = null, l = wall; for (const o of this.men) { if (o === p || o.dead || !this.foe(p, o)) continue; const h = strike(p.x, e, p.z, d, o); if (h && h[0] < l) { l = h[0]; hit = [o.ix, h[1]]; } } return [hit, p.x + d.x * l, e + d.y * l, p.z + d.z * l]; };

@@ -90,7 +90,7 @@ export const ZOMBIE = {
       if (B.eye && l > 3.2 && l < 8 && Math.abs(dy) < 1.2 && p.cd <= 0 && R() < 0.012 * (1 + this.lv) && Math.abs(turn(p.yaw, face)) < 0.3) this.skill(p);
       if (!(p.wake > 0) && l < G.reach * 0.95 && Math.abs(dy) < 1.5 && B.eye !== false && this.t - p.fireT > G.gap * [1.7, 1.3, 1.08][this.lv]) { p.fireT = this.t; this.stab(p, R() < [0.55, 0.72, 0.85][this.lv] ? t.ix : -1, 0); }
     }
-    walk(p, wx, wz, this.pace(p, p.kit[4]) * [0.86, 0.92, 0.97][this.lv], jump, false, DT); p.yaw = turn(0, p.yaw);
+    this.stride(p, wx, wz, this.pace(p, p.kit[4]) * [0.86, 0.92, 0.97][this.lv], jump, false); p.yaw = turn(0, p.yaw);
   },
   /** Bot cũng có đạn dự trữ như người: hết băng thì lấy từ túi, hết túi thì đổi súng lục, cạn cả hai thì phải ra hộp tiếp tế */
   zMag(p) {
@@ -112,6 +112,6 @@ export const ZOMBIE = {
       B.rest -= DT; if (B.mag > 0 && B.seen > S.r + (G.wind || 0) && B.load <= 0 && B.rest <= 0 && !(t.safe > 0) && l < (G.fall ? G.fall[1] : 45) && Math.abs(turn(p.yaw, ty)) < 0.06 + 0.5 / (l + 2) && this.t - p.fireT >= G.gap * (G.auto ? 1 : 1.25)) { if (!(B.shots > 0)) B.shots = G.auto ? (5 + Math.floor(R() * 7) + lv * 3) * (MGS.includes(w) ? 2 : 1) : 2; this.gun(p); B.mag--; if (!--B.shots) B.rest = S.n * (0.6 + R() * 0.8) * (G.auto ? 1 : 0.5); if (B.mag <= 0) { B.load = G.load * p.ar.load; this.emit('load', { by: p.ix }); } }
       if (p.bag && l > 6 && l < 18 && R() < 0.004 * (1 + lv)) { const L = NADES.filter((q, i) => p.bag & (1 << i) && q !== 'sk'); if (L.length) this.toss(p, p.x, ey, p.z, dir(p.yaw, 0.25), clamp(l / 18, 0.4, 1), L[Math.floor(R() * L.length)]); }
     } else { if (wx || wz) p.yaw += clamp(turn(p.yaw, Math.atan2(wz, wx)), -5 * DT, 5 * DT); else p.yaw += g?.length > 3 ? clamp(turn(p.yaw, g[3] + Math.sin(this.t * 0.7 + p.ix) * 0.3), -5 * DT, 5 * DT) : Math.sin(this.t * 0.7 + p.ix) * 0.02; p.pit *= 0.92; if (B.mag < G.mag * 0.5 && B.load <= 0 && (B.res?.[w] ?? 1) > 0) { B.load = G.load * p.ar.load; this.emit('load', { by: p.ix }); } }
-    walk(p, wx, wz, this.pace(p, w) * 0.95, jump, false, DT); p.yaw = turn(0, p.yaw);
+    this.stride(p, wx, wz, this.pace(p, w) * 0.95, jump, false); p.yaw = turn(0, p.yaw);
   },
 };
