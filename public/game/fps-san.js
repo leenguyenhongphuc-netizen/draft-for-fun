@@ -1,6 +1,6 @@
 // Các sân mới của Biệt Đội Pum. Mỗi sân: build(put, wall) xếp khối, one = 1 là không tự lấy đối xứng, zhp là máu zombie của riêng sân đó (dò bằng bot cho hai phe ngang nhau), còn lại là các chỗ bot cần biết.
 // Sân đấu (kind 'duel') đối xứng quay nửa vòng nên hai đội như nhau: site là điểm A, B khi đội Đỏ giữ, wait là chỗ đội đặt tụ lại trước khi ập vào.
-// Sân zombie (kind 'zom'): holds chỗ thủ [x, y, z, hướng nhìn ra lối vào, tên chỗ, 1 = nhảy xuống thoát được], door là lối vào duy nhất của từng chỗ kín lưng, drops hộp tiếp tế, zspawn chỗ zombie dậy lại.
+// Sân zombie (kind 'zom'): cao: tầng cao nhất bot đi tới (mặc định 5), holds chỗ thủ [x, y, z, hướng nhìn ra lối vào, tên chỗ, 1 = nhảy xuống thoát được], door là lối vào duy nhất của từng chỗ kín lưng, drops hộp tiếp tế, zspawn chỗ zombie dậy lại.
 import { NEW } from './fps-san2.js';
 /** Khối 'dc' chặn người ở đúng chỗ đồ trang trí đã dựng hình (cột đèn, người tuyết, ngựa gỗ...), 'leaf' là tán lá thấp: bản thân khối không vẽ gì. [x, z, nửa bề ngang, cao, nửa bề dọc] */
 const deco = (put, L) => { for (const [x, z, r, h, q = r] of L) put(x - r, 0, z - q, x + r, h, z + q, 'dc'); };
@@ -35,13 +35,13 @@ export const MAPS = {
       deco(put, [[-30.8, 12.6, 0.42, 1.4], [2.25, -1.95, 0.24, 1.5], [-23.8, 6.6, 0.12, 3.8], [-10.4, -8.2, 0.12, 3.8], [-10, 20.6, 0.12, 3.8]]);
     },
   },
-  trai: { name: 'Nông Trại', say: 'Kho thóc, chuồng gà, cối xay gió', kind: 'zom', zhp: 1.15 },
+  trai: { name: 'Nông Trại', say: 'Kho thóc, chuồng gà, cối xay gió', kind: 'zom', zhp: 1.35 },
   hoc: {
-    name: 'Trường Học', say: 'Lớp học, hành lang dài, xe buýt, nhà cây', kind: 'zom', one: 1,
+    name: 'Trường Học', say: 'Lớp học, hành lang dài, xe buýt, nhà cây', kind: 'zom', one: 1, cao: 6.3,
     holds: [[-20.5, 0, -18.5, 0.75, 'lop'], [-17.5, 0, -18.5, 1.05, 'lop'], [-20.5, 0, -12.8, 0.05, 'lop'], [12.5, 0, -18.5, 2.1, 'tn'], [9.5, 0, -18.5, 1.7, 'tn'], [12.5, 0, -13.5, 2.75, 'tn'], [27, 0, 14.6, 3.05, 'kho'], [26.5, 0, 17.5, 3.4, 'kho'], [-26.5, 0, 14.5, -0.1, 'bep'], [-24.5, 0, 13.5, 0.2, 'bep'],
       [24.5, 0, -3.5, 3.14, 'bus'], [22.5, 0, -3.5, 3.14, 'bus'], [-0.5, 3, 7.5, 3, 'cay', 1], [-0.5, 3, 10.5, 3.6, 'cay', 1], [-2.5, 3, 10.5, 4, 'cay', 1], [-8.5, 3.5, -13.5], [6.5, 3.5, -14.5], [-20.5, 3.25, 9.5], [25.5, 1, 8.5], [-6.5, 0, -15.5]],
     door: { lop: [-14.1, 0, -11.9], tn: [8.7, 0, -11.9], kho: [23.1, 0, 16.1], bep: [-22.1, 0, 14.3], bus: [18, 0, -3.8], cay: [-4.6, 2.6, 8.8] },
-    zhp: 0.94, drops: [[-24, 0, -4.5], [-10, 0, 3], [3.5, 0, -5.5], [12, 0, 1.5], [19, 0, 12], [-9.5, 0, 17], [-18, 0, 8.5], [2.5, 0, -16]],
+    zhp: 1.4, drops: [[-24, 0, -4.5], [-10, 0, 3], [3.5, 0, -5.5], [12, 0, 1.5], [19, 0, 12], [-9.5, 0, 17], [-18, 0, 8.5], [2.5, 0, -16]],
     zspawn: [[-30, 0, -20, 0.7], [30, 0, -20, 2.4], [-30, 0, 20, -0.7], [30, 0, 20, -2.4], [0, 0, -21, 1.57], [4, 0, 20.6, -1.57], [30, 0, 0, 3.14], [-30, 0, 0, 0]],
     build(put, wall) {
       put(-33, 0, -23, -32, 6, 23, 'edge'); put(32, 0, -23, 33, 6, 23, 'edge'); put(-32, 0, -23, 32, 6, -22, 'edge'); put(-32, 0, 22, 32, 6, 23, 'edge');
@@ -79,7 +79,7 @@ export const MAPS = {
     holds: [[-26.5, 0, -16.5, 0.6, 'xiec'], [-26.5, 0, -8.5, -0.6, 'xiec'], [-24.5, 0, -16.5, 0.9, 'xiec'], [25.5, 3, -16.5, 2.4, 'dai', 1], [22.5, 3, -17.5, 2, 'dai', 1], [26.5, 3, -13.5, 2.6, 'dai', 1], [24.5, 0, 16.5, -2.4, 'guong'], [24.5, 0, 14.5, 3.1, 'guong'], [-19.5, 0, 1.5, 0, 've'], [-20.5, 0, 0.5, 0, 've'],
       [-2.5, 2.4, 15.5, 0, 'tau', 1], [-3.5, 2.4, 13.5, 0.2, 'tau', 1], [-1.5, 2.4, 17.5, -0.4, 'tau', 1], [12.5, 0, -19.5, 3.14, 'toa'], [10.5, 0, -19.5, 3.14, 'toa'], [-20.5, 3.3, 10.5], [16.5, 3.5, 9.5], [-16, 0.42, -12.5], [-21.5, 0, 13.5], [18.5, 0, -10.5]],
     door: { xiec: [-22.4, 0, -12.5], dai: [19.4, 2.6, -14.2], guong: [21.5, 0, 14.4], ve: [-17.4, 0, 1.5], tau: [3.2, 2, 15.5], toa: [6, 0, -19.5] },
-    zhp: 0.69, drops: [[-13, 0, 2], [7.5, 0, 1], [0, 0, -9], [-9.5, 0, 8], [15, 0, -3.5], [-18.5, 0, -8.5], [10, 0, 12.5], [28.5, 0, 3]],
+    zhp: 1.25, drops: [[-13, 0, 2], [7.5, 0, 1], [0, 0, -9], [-9.5, 0, 8], [15, 0, -3.5], [-18.5, 0, -8.5], [10, 0, 12.5], [28.5, 0, 3]],
     zspawn: [[-30, 0, -20, 0.7], [30, 0, -20, 2.4], [-30, 0, 20, -0.7], [30, 0, 20, -2.4], [0, 0, -20.6, 1.57], [0, 0, 20.8, -1.57], [30, 0, -1, 3.14], [-30, 0, -1, 0]],
     build(put, wall) {
       put(-33, 0, -23, -32, 6, 23, 'edge'); put(32, 0, -23, 33, 6, 23, 'edge'); put(-32, 0, -23, 32, 6, -22, 'edge'); put(-32, 0, 22, 32, 6, 23, 'edge'); const jump = [0.95, 2.4], slit = [1.25, 1.75];

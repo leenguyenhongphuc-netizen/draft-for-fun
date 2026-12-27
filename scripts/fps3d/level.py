@@ -267,8 +267,11 @@ def props():
 LAMPS = None; CAMS = (((-20, 1.6, 3), (0, 1.8, -1)), ((2.5, 1.6, 12), (-1, 2, 0)), ((-30, 1.6, -9), (-10, 2, 0)), ((0, 26, 30), (0, 0, 2)))
 SAN = {'trai': 'farm', 'dai': 'station', 'hoc': 'school', 'vien': 'park', 'pho': 'pho', 'ga': 'ga', 'gau': 'gau'}.get(os.environ.get('SAN'))
 if SAN: exec(open(os.path.join(HERE, SAN + '.py')).read())  # các sân khác, xem public/game/fps-san.js
-ground(); walls(); houses(); props(); print('KHOI', len(bpy.data.objects), 'MAT', len(Q), flush=True)
+CHOT = [b for b in BX if b['k'] in ('ct', 'cb', 'cl')]
+if CHOT: exec(open(os.path.join(HERE, 'chot.py')).read())  # chốt cao nhỏ trên các sân zombie, xem public/game/fps-chot.js
+ground(); walls(); houses(); props(); CHOT and chot(); print('KHOI', len(bpy.data.objects), 'MAT', len(Q), flush=True)
 
+if os.environ.get('CAMV'): CAMS = eval(os.environ['CAMV'])  # góc xem thử tự chọn: ((mắt), (nhìn tới)), ...
 # ---------- Gộp, xếp bản đồ sáng ----------
 LM = 2048; PAD = 3
 def dims(p): a, b, c, d = (Vector(q) for q in p); return max((b - a).length, (c - d).length), max((d - a).length, (c - b).length)

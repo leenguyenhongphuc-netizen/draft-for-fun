@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, ARMOR, BODYS, HEADS, ZARMS, armorOf, packArmor, openArmor, BAG, inSmoke } from '../public/game/fps.js';
+import { CHOT } from '../public/game/fps-chot.js';
 import { LUNGE, ZFIRST } from '../public/game/fps-zombie.js';
 import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
 import { MAPS, mapsOf } from '../public/game/fps-san.js';
@@ -137,8 +138,8 @@ test('fps zombie: hoá zombie ngay tại chỗ, bị bắn dồn vẫn nhích t�
 
 for (const id of mapsOf('zombie')) test(`fps sân zombie ${id}: ít nhất sáu chỗ thủ kín lưng, bịt lối vào là không ai vào được`, () => {
   useMap(id); try {
-    const { V, near } = nav(), rev = V.map(() => []); V.forEach((v) => v.to.forEach(([j]) => rev[j].push(v.i))); const door = MAPS[id].door, names = new Set(HOLDS.map((h) => h[4]).filter(Boolean)); assert.ok(names.size >= 6);
-    for (const h of HOLDS.filter((q) => q[4])) { const d = door[h[4]], cut = new Set(V.filter((v) => Math.abs(v.x - d[0]) < 1.4 && Math.abs(v.z - d[2]) < 2.1 && Math.abs(v.y - d[1]) < 1.4).map((v) => v.i)), s = near(...h), seen = new Set([s.i]), Q = [s.i]; while (Q.length) for (const j of rev[Q.pop()]) if (!seen.has(j) && !cut.has(j)) { seen.add(j); Q.push(j); } assert.ok(seen.size < 120, `${h[4]} còn lối khác, ${seen.size} ô`); }
+    const { V, near } = nav(), rev = V.map(() => []); V.forEach((v) => v.to.forEach(([j]) => rev[j].push(v.i))); const door = MAPS[id].door, names = new Set(HOLDS.map((h) => h[4]).filter((k) => door[k])); assert.ok(names.size >= 6);
+    for (const h of HOLDS.filter((q) => door[q[4]])) { const d = door[h[4]], cut = new Set(V.filter((v) => Math.abs(v.x - d[0]) < 1.4 && Math.abs(v.z - d[2]) < 2.1 && Math.abs(v.y - d[1]) < 1.4).map((v) => v.i)), s = near(...h), seen = new Set([s.i]), Q = [s.i]; while (Q.length) for (const j of rev[Q.pop()]) if (!seen.has(j) && !cut.has(j)) { seen.add(j); Q.push(j); } assert.ok(seen.size < 120, `${h[4]} còn lối khác, ${seen.size} ô`); }
   } finally { useMap('nga'); }
 });
 test('fps zombie: bot cũng hết đạn như người, hộp tiếp tế cho đầy lại', () => {
@@ -229,4 +230,16 @@ test('fps 10 người: 5v5 và Zombie đủ chỗ đứng riêng, chọn đượ
 test('fps zombie: số zombie đầu hiệp theo số người chơi', () => {
   assert.deepEqual([4, 5, 6, 7, 8, 9, 10].map(ZFIRST), [1, 1, 2, 2, 2, 3, 3]);
   for (const n of [4, 8, 10]) { const M = new Match(Array.from({ length: n }, (_, i) => ({ hero: CHARS[i % CHARS.length], team: 0 })), Array(n).fill(true), { mode: 'zombie', map: 'trai', lv: 1 }); for (let i = 0; i < 60; i++) M.step(); M.Z.left = 0; M.step(); assert.equal(M.men.filter((p) => p.zom).length, ZFIRST(n)); assert.equal(M.men.filter((p) => p.vip).length, 1); assert.equal(M.fx.find((e) => e.k === 'pick')?.z.length ?? ZFIRST(n), ZFIRST(n)); }
+});
+
+for (const id of mapsOf('zombie')) test(`fps chốt cao ${id}: nhiều chốt nhỏ rải khắp sân, nhảy lên được, đứng dưới đất không với tới`, () => {
+  useMap(id); try {
+    const { V, near, open } = nav(), rev = V.map(() => []), L = CHOT[id], H = HOLDS.filter((h) => /^c\d/.test(h[4] || '')); V.forEach((v) => v.off || v.to.forEach(([j]) => rev[j].push(v))); assert.ok(L.length >= 9);
+    L.forEach((c, i) => {
+      const P = H.filter((h) => h[4] === 'c' + i), base = c.y || 0; assert.ok(P.length >= 1 && P.length <= 4, `${id} chốt ${i}: ${P.length} chỗ`); if (c.t) assert.ok((c.t[2] - c.t[0]) * (c.t[3] - c.t[1]) < 6.5, 'bệ nhỏ');
+      for (const h of P) { const v = near(...h); assert.ok(Math.hypot(v.x - h[0], v.y - h[1], v.z - h[2]) < 0.75 && !v.off, `${id} chốt ${i} không lên được`); assert.ok(h[1] - base > 1.7, 'cao hơn tầm vuốt'); assert.ok(!rev[v.i].some((q) => q.y < base + 0.6), 'phải qua bậc'); }
+    });
+    const far = open.filter((v) => v.y < 0.1 && Math.min(...H.map((h) => Math.hypot(h[0] - v.x, h[2] - v.z))) > 13); assert.ok(far.length < open.length * 0.03, `${id}: ${far.length} ô xa mọi chốt, ví dụ ${far[0]?.x},${far[0]?.z}`);
+    for (const q of [...DROPS, ...ZSPAWN]) assert.equal(blocked(q[0], q[1], q[2], TALL), -1, String(q));
+  } finally { useMap('nga'); }
 });

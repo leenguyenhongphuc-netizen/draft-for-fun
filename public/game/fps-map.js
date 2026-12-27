@@ -3,6 +3,7 @@
 // Các sân cùng cỡ, hai sân đầu ở đây, các sân sau ở fps-san.js: 'nga' (Ngã Tư, đối xứng quay nửa vòng cho hai đội công bằng) và 'trai' (Nông Trại, cho zombie: nhiều chỗ thủ, sáu chỗ kín lưng chỉ một lối vào, còn lại thoáng nhiều lối).
 // useMap(tên) đổi sân đang chơi; mỗi máy chỉ chơi một sân một lúc.
 import { MAPS } from './fps-san.js';
+import { chotBoxes, chotHolds } from './fps-chot.js';
 export const XM = 32, ZM = 22, RAD = 0.36, TALL = 1.75, LOW = 1.2, BODY = 0.88, EYE = 1.55, EYE_LOW = 1.02, STEP = 0.46, GRAV = 17, JUMP = 6.6;
 let B = [], ONE = 0; // { a: [x0,y0,z0], b: [x1,y1,z1], k: loại }
 const put = (x0, y0, z0, x1, y1, z1, k, one) => { B.push({ a: [x0, y0, z0], b: [x1, y1, z1], k }); if (!one && !ONE) B.push({ a: [-x1, y0, -z1], b: [-x0, y1, -z0], k, m: 1 }); };
@@ -78,7 +79,7 @@ const ZSPAWN0 = [[-30, 0, -20, 0.7], [30, 0, -20, 2.4], [-30, 0, 20, -0.7], [30,
 const SAN = {};
 export let BOXES = [], MAP = '', HOLDS = [], DROPS = [], ZSPAWN = [], SCATTER = [], SITE = [], WAIT = []; let N = 0, F = null, NAV = null;
 /** Đổi sân đang chơi: tên trong MAPS */
-export function useMap(id) { if (MAP === id) return; SAN[MAP] && (SAN[MAP].nav = NAV); const S = (SAN[id] ||= (() => { B = []; ONE = MAPS[id].one; MAPS[id].build(put, wall); const L = B, f = new Float32Array(L.length * 6); L.forEach((b, i) => f.set([...b.a, ...b.b], i * 6)); return { L, f, nav: null }; })()); MAP = id; BOXES = S.L; N = S.L.length; F = S.f; NAV = S.nav; const I = MAPS[id]; HOLDS = I.holds || []; DROPS = I.drops || []; ZSPAWN = I.zspawn || []; SCATTER = I.scatter || []; SITE = I.site || []; WAIT = I.wait || []; }
+export function useMap(id) { if (MAP === id) return; SAN[MAP] && (SAN[MAP].nav = NAV); const S = (SAN[id] ||= (() => { B = []; ONE = MAPS[id].one; MAPS[id].build(put, wall); if (MAPS[id].cao) for (const [x0, z0, x1, z1] of [[-XM - 1, -ZM - 1, -XM, ZM + 1], [XM, -ZM - 1, XM + 1, ZM + 1], [-XM, -ZM - 1, XM, -ZM], [-XM, ZM, XM, ZM + 1]]) B.push({ a: [x0, 6, z0], b: [x1, 12, z1], k: 'dc' }); const L = B.concat(chotBoxes(id)), f = new Float32Array(L.length * 6); L.forEach((b, i) => f.set([...b.a, ...b.b], i * 6)); return { L, f, nav: null, H: chotHolds(id) }; })()); MAP = id; BOXES = S.L; N = S.L.length; F = S.f; NAV = S.nav; const I = MAPS[id]; HOLDS = [...(I.holds || []), ...S.H]; DROPS = I.drops || []; ZSPAWN = I.zspawn || []; SCATTER = I.scatter || []; SITE = I.site || []; WAIT = I.wait || []; }
 
 /** Tia từ (x,y,z) theo hướng đơn vị d, dài tối đa m. Trả về khoảng cách tới khối đầu tiên (m nếu không vướng); đích ghi vào HIT */
 export const HIT = { i: -1, ax: 1, s: 1 };
@@ -138,7 +139,7 @@ export function warmNav(ms = 5) { const e = performance.now() + ms; while (!NAV 
 function* navGen() {
   const cells = new Map(), V = [], key = (i, j) => i * 100 + j;
   for (let i = -XM; i < XM; i++) for (let j = -ZM; j < ZM; j++) {
-    const x = i + 0.5, z = j + 0.5, hs = new Set([0]); for (let o = 0; o < N * 6; o += 6) if (over(o, x, z, RAD) && F[o + 4] < 5) hs.add(F[o + 4]);
+    const x = i + 0.5, z = j + 0.5, hs = new Set([0]); for (let o = 0; o < N * 6; o += 6) if (over(o, x, z, RAD) && F[o + 4] < (MAPS[MAP].cao || 5)) hs.add(F[o + 4]);
     for (const h of hs) { if (blocked(x, h, z, TALL) >= 0 || Math.abs(floorAt(x, z, h, 0.02) - h) > 0.02) continue; const v = { i: V.length, x, y: h, z, to: [] }; V.push(v); (cells.get(key(i, j)) || cells.set(key(i, j), []).get(key(i, j))).push(v); }
   }
   const clear = (a, b, hop = false) => { // đi thử bằng đúng luật đi thật
