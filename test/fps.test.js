@@ -111,7 +111,7 @@ test('Súng máy: đánh zombie đau hơn, đánh người thì như số ghi; �
 });
 
 test('fps zombie: hoá zombie ngay tại chỗ, bị bắn dồn vẫn nhích tới được, lây được người thì khoẻ thêm', () => {
-  const M = new Match(Array.from({ length: 6 }, (_, i) => ({ hero: CHARS[i], team: 0 })), Array(6).fill(false), { mode: 'zombie', rnd }); M.t = 0; M.men.forEach((p, i) => { p.x = i * 2 - 5; p.z = 8; p.y = 0; }); const at = M.men.map((p) => [p.x, p.y, p.z, p.sp]); M.zPick();
+  const M = new Match(Array.from({ length: 6 }, (_, i) => ({ hero: CHARS[i], team: 0 })), Array(6).fill(false), { mode: 'zombie', rnd }); M.t = 0; M.men.forEach((p, i) => { p.x = i * 0.5 - 1; p.z = 8; p.y = 0; }); const at = M.men.map((p) => [p.x, p.y, p.z, p.sp]); M.zPick();
   M.men.forEach((p, i) => assert.deepEqual([p.x, p.y, p.z, p.sp], at[i], 'ai cũng đứng nguyên chỗ cũ')); const z = M.men.find((p) => p.zom), a = M.men.find((p) => !p.zom && !p.vip); assert.equal(M.men.filter((p) => p.zom).length, 1);
   M.stab(z, a.ix, false); assert.ok(!a.zom, 'đang biến hình thì chưa cào được'); z.wake = 0; a.safe = 0; const m = z.max, b = [a.x, a.z]; M.stab(z, a.ix, false); assert.ok(a.zom && z.max > m); assert.deepEqual([a.x, a.z], b, 'người bị lây cũng ở nguyên chỗ');
   const c = M.men.find((p) => !p.zom), q = []; z.safe = 0; z.grit = 0; for (let i = 0; i < 40; i++) { z.hp = 9999; M.shot(c, 'mg', [z.ix, 0], 0, 1, 0); q.push(M.fx.filter((e) => e.k === 'hurt').at(-1).q); } assert.ok(q.at(-1) < q[0] * 0.65, 'đẩy lùi giảm dần khi bị bắn dồn');
