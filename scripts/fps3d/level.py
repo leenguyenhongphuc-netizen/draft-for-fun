@@ -298,7 +298,7 @@ me.polygons.foreach_set('material_index', mi); A = bpy.data.objects.new('A', me)
 # ánh sáng: nắng chiều ấm, trời xanh hắt, đèn trong quán
 if LAMPS:
     sky()
-    for x, y, z, e in LAMPS: l = bpy.data.lights.new('d', 'POINT'); l.energy = e; l.color = lin('#ffd9a0')[:3]; l.shadow_soft_size = .25; o = bpy.data.objects.new('d', l); C.objects.link(o); o.location = (x, -z, y)
+    for x, y, z, e in LAMPS: l = bpy.data.lights.new('d', 'POINT'); l.energy = e; l.color = lin('#ffd9a0')[:3]; l.shadow_soft_size = .45; o = bpy.data.objects.new('d', l); C.objects.link(o); o.location = (x, -z, y)
 else: world('#bcd3ff', .95); sun((math.radians(44), math.radians(10), math.radians(38)), 4.2, '#ffe2b0', .06); sun((math.radians(-50), 0, math.radians(38)), .55, '#a9c0ff', .6)
 for s in (() if LAMPS else (1, -1)):
     for x, z in ((-15, -10.5), (-9, -9), (-15.5, -14), (-7.5, -13.5)): l = bpy.data.lights.new('d', 'POINT'); l.energy = 62; l.color = lin('#ffd9a0')[:3]; l.shadow_soft_size = .25; o = bpy.data.objects.new('d', l); C.objects.link(o); o.location = (x * s, -z * s, 2.35)

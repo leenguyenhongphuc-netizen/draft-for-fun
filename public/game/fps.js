@@ -1,6 +1,6 @@
 // 🔫 Biệt Đội Pum: luật trận bắn súng góc nhìn thứ nhất. Sinh tử đội và sinh tử đơn trên sân Ngã Tư, có tủ súng.
 // Máy nào tự lo bước đi và phát bắn của người đó (bấm là ra ngay, không đợi mạng); máy chủ phòng giữ máu, mạng hạ, bot, lựu đạn, đồng hồ.
-// Zombie V3 (sân Nông Trại): mỗi hiệp có giờ chuẩn bị, rồi 1-2 người hoá zombie và một người thành Hero cầm súng đẩy lùi mạnh. Bị cào là hoá zombie;
+// Zombie V3 (sân Nông Trại): mỗi hiệp có giờ chuẩn bị, rồi một người hoá zombie ngay tại chỗ và một người thành Hero cầm súng đẩy lùi mạnh. Bị cào là hoá zombie;
 // còn người trụ hết giờ thì phe người thắng hiệp. Luật riêng nằm ở fps-zombie.js.
 // Nhân vật: nét riêng nhỏ (TRAIT) có được có mất, dùng ở mọi chế độ; kỹ năng bấm nút chỉ có ở zombie.
 // Bước sau đã thống nhất với chủ nhà:
@@ -155,7 +155,7 @@ export class Match {
   }
   /** Vũ khí cận chiến đang mang: người cầm dao, zombie dùng vuốt */
   blade(p) { return p.zom ? p.kit[4] : p.kit[2]; }
-  stab(p, ix, back) { if (p.dead || this.t < 0) return; const w = this.blade(p), G = GUNS[w]; p.act = 5; p.safe = 0; this.emit('stab', { by: p.ix, w, hit: ix >= 0 ? 1 : 0 }); const u = this.men[ix]; if (u && hyp(u.x - p.x, u.z - p.z) < G.reach + 2.2) this.hurt(u, back ? G.back : G.dmg, p, 0, w, p.x, p.z); }
+  stab(p, ix, back) { if (p.dead || p.wake > 0 || this.t < 0) return; const w = this.blade(p), G = GUNS[w]; p.act = 5; p.safe = 0; this.emit('stab', { by: p.ix, w, hit: ix >= 0 ? 1 : 0 }); const u = this.men[ix]; if (u && hyp(u.x - p.x, u.z - p.z) < G.reach + 2.2) this.hurt(u, back ? G.back : G.dmg, p, 0, w, p.x, p.z); }
   toss(p, x, y, z, d, pow = 1, k = 'nade') { const bit = 1 << NADES.indexOf(k); if (p.dead || p.zom || !isNade(k) || !(p.bag & bit) || this.t < 0) return; p.bag &= ~bit; p.safe = 0; const v = 15 * clamp(pow, 0.35, 1); this.nades.push({ id: this.fxId++, k, by: p.ix, x, y, z, vx: d.x * v, vy: d.y * v + 2.6, vz: d.z * v, t: GUNS[k].fuse }); this.emit('toss', { by: p.ix }); }
   noise(p) { this.noises.push({ x: p.x, y: p.y, z: p.z, by: p, t: this.t }); }
   stepNades() {
@@ -278,7 +278,7 @@ export class FpsRoom extends BaseRoom {
   /** Máy khách gửi: p [x,y,z,yaw,pitch,cờ,vũ khí], sp: lần hồi sinh đang ở, c: các việc đã làm (gửi lặp tới khi được xác nhận) */
   onFast(seat, d) {
     const M = this.match, p = M && this.g?.order && M.men[this.g.order.indexOf(seat)]; if (!p || p.bot || !d || this.g.phase !== 'fight') return; const N = (v) => (Number.isFinite(v) ? v : 0);
-    if (Array.isArray(d.p) && d.sp === p.sp && !p.dead && !(d.q < p.q)) { p.q = d.q; const [x, y, z, a, b, f, w] = d.p.map(N); const ox = p.x, oz = p.z; p.x = clamp(x, -XM, XM); p.y = clamp(y, 0, 9); p.z = clamp(z, -ZM, ZM); p.vx = (p.x - ox) / DT; p.vz = (p.z - oz) / DT; p.yaw = a; p.pit = b; p.air = !!(f & 1); p.low = !!(f & 2); p.load = !!(f & 16); p.w = clamp(w | 0, 0, WKEYS.length - 1); }
+    if (Array.isArray(d.p) && d.sp === p.sp && !p.dead && !(d.q < p.q)) { p.q = d.q; const [x, y, z, a, b, f, w] = d.p.map(N); const ox = p.x, oz = p.z; p.x = clamp(x, -XM, XM); p.y = clamp(y, 0, 9); p.z = clamp(z, -ZM, ZM); p.vx = (p.x - ox) / DT; p.vz = (p.z - oz) / DT; p.yaw = a; p.pit = b; p.air = !!(f & 1); p.low = !!(f & 2); p.load = !!(f & 16); p.w = p.zom ? WKEYS.indexOf(p.kit[4]) : clamp(w | 0, 0, WKEYS.length - 1); }
     for (const c of Array.isArray(d.c) ? d.c.slice(0, 24) : []) {
       if (!(c[0] === p.ack + 1)) continue; p.ack = c[0]; const [, k, a, b, x, y, z] = c; // làm đúng thứ tự, không làm hai lần
       if (k === 1) this.shoot(p, a, b, N(x), N(y), N(z)); else if (k === 2) M.stab(p, Number.isInteger(a) ? a : -1, b); else if (k === 3 && Array.isArray(a)) { const [px, py, pz, yw, pt, pw] = a.map(N); M.toss(p, px, py, pz, dir(yw, pt), pw, NADES[b | 0]); } else if (k === 4 && CHARS.includes(a)) { p.next = a; if (M.t < 0) p.hero = a; } else if (k === 8) { if (M.Z) M.skill(p); } else if (k === 5) M.emit('load', { by: p.ix }); else if (k === 6 && this.may(p, a) && Array.isArray(b)) M.blast(p, WKEYS[a], b.filter((q) => Array.isArray(q) && Number.isInteger(q[0])).slice(0, 8), N(x), N(y), N(z)); else if (k === 7) { p.nkit = kitOf('all', a); const me = this.seats[seat]; if (me) ((this.meta.p ||= {})[me.id] ||= {}).kit = p.nkit; if (M.t < 0 || (M.Z && M.Z.ph === 'prep')) { p.kit = kitOf(M.rule, p.nkit); p.bag = bagOf(p.kit); } else if (M.Z && p.zom) M.zDress(p); }
