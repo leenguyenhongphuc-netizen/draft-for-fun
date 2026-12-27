@@ -82,7 +82,7 @@ async function invite() {
   try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(u.href); C.toast('Đã chép đường mời, dán gửi bạn bè nha'); } } catch (e) { if (e?.name !== 'AbortError') C.toast(`Mã phòng: ${U?.s.code}`); }
 }
 /** Sân đang chọn (để máy bốc thì phòng chờ đứng ở sân đầu); sân nào chơi tới mới tải */
-const mapOf = (g) => (mapsOf(g.mode).includes(g.map) ? g.map : mapsOf(g.mode)[0]), MIMG = (id) => `${IMG}map_${id}.webp?v=1`;
+const mapOf = (g) => (mapsOf(g.mode).includes(g.map) ? g.map : mapsOf(g.mode)[0]), MIMG = (id) => `${IMG}map_${id}.webp?v=2`;
 function ground(g) { const id = mapOf(g); useMap(id); if (U.st && (U.st.want || U.st.map) !== id && !(U.areaT > performance.now())) { const me = U; U.areaT = 0; U.st.area(id).catch((e) => { console.error(e); if (U === me) { U.st.want = '-'; U.areaT = performance.now() + 3000; /* 3 giây sau tự thử lại */ C.toast('Chưa tải được sân, kiểm tra mạng rồi thử lại nha'); } }); } return U.st?.map === id; }
 function drawPick() {
   ground(U.g); if (cfg.trial && cfg.tried[cfg.trial]) { cfg.trial = ''; saveCfg(); } const { s, g } = U, host = C.isHost(), me = g.picks[U.seat]; if (me && me.kit.join() !== myKit().join()) sendKit(); const key = JSON.stringify([g.picks, g.mode, g.n, g.lv, s.code, host, s.seats.map((p) => p && [p.name, p.connected]), U.seat, cfg, g.rule, g.goal, g.time, g.zr, g.zt, g.cw, g.ct, g.map, !!g.sum]); if (key === U.key) return; U.key = key;
