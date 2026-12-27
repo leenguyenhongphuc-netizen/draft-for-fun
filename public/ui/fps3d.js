@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
 import { SIDE, isMelee, isNade } from '../game/fps.js';
 
-const IMG = './img/fps/', V = '?v=5';
+const IMG = './img/fps/', V = '?v=6';
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#c23ad6', '#7d1f9c']]; // xanh, đỏ, tím của zombie
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
@@ -108,7 +108,7 @@ async function make(onPart) {
   const at = atlas(), fx = new Sprites(1400, at, 5), hx = new Sprites(60, at, 5); scene.add(fx.mesh); hand.add(hx.mesh);
   const geos = {}, G = (k, n, fur, t) => (geos[[k, n, fur, t]] ||= partGeo(UN, UN.h.m[k].parts.find((e) => e.name === n), fur, COL[t || 0][0], COL[t || 0][1])), names2 = (k) => UN.h.m[k].parts.map((e) => e.name), meta = (k) => UN.h.m[k].meta;
   const gunMesh = (k, mat, fur, t) => { const g = new THREE.Group(), p = {}; for (const n of names2(k)) { p[n] = new THREE.Mesh(G(k, n, fur, t), mat); p[n].frustumCulled = false; g.add(p[n]); } g.p = p; return g; };
-  const nadeM = unitMat(true), nades = {}; const handMat = unitMat(true); handMat.uniforms.rk.value = 0.16;
+  const nadeM = unitMat(true), nades = {}, marks = []; const handMat = unitMat(true); handMat.uniforms.rk.value = 0.16;
   const HG = new THREE.Group(), HM = new Proxy({}, { get(o, k) { if (typeof k !== 'string') return undefined; if (!o[k]) { o[k] = gunMesh('g_' + k, handMat); o[k].visible = false; HG.add(o[k]); } return o[k]; } }); hand.add(HG);
   let paws = null, pawKey = ''; // súng nào cầm tới mới dựng
   const v3 = new THREE.Vector3();
@@ -144,9 +144,18 @@ async function make(onPart) {
       }
       u.on = true; u.g.visible = true; u.mat.uniforms.hot.value = 0; u.mat.uniforms.rim.value.set(...rim); u.mat.uniforms.rk.value = 0.75; u.mat.uniforms.zo.value = 0; u.g.rotation.set(0, 0, 0); u.g.scale.setScalar(SC); scene.add(u.g); return u;
     },
+    /** Vòng tròn và chữ sơn trên đất ở điểm đặt C4; danh sách rỗng thì cất đi */
+    sites(L3) {
+      L3.forEach(([x, , z, turn = 0], i) => {
+        let m = marks[i]; if (!m) {
+          const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.translate(128, 128); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.stroke(); g.lineWidth = 15; g.setLineDash([42, 24.4]); g.beginPath(); g.arc(0, 0, 97, 0, 7); g.stroke(); g.font = '900 128px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AB'[i], 0, 8);
+          const t = new THREE.CanvasTexture(c); t.anisotropy = 8; m = marks[i] = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color().setRGB(1, 0.84, 0.32), transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.renderOrder = 1; scene.add(m);
+        } m.position.set(x, 0.02, z); m.rotation.y = turn; m.visible = true;
+      }); for (let i = L3.length; i < marks.length; i++) marks[i].visible = false;
+    },
     /** Đang ở ngoài nắng hay trong bóng */
     lit(x, y, z) { return ray(x, y, z, SUN[0], SUN[1], SUN[2], 40) >= 40 ? 1 : 0; },
-    nades(L3) { const n = {}; for (const q of L3) { const k = q.k || 'nade', P = (nades[k] ||= []), i = (n[k] = (n[k] || 0) + 1) - 1; if (!P[i]) { P[i] = gunMesh('g_' + k, nadeM); P[i].scale.setScalar(1.5); scene.add(P[i]); } P[i].position.set(q.x, q.y, q.z); P[i].rotation.set(q.r, q.r * 0.7, 0); P[i].visible = true; } for (const k in nades) for (let i = n[k] || 0; i < nades[k].length; i++) nades[k][i].visible = false; },
+    nades(L3) { const n = {}; for (const q of L3) { const k = q.k || 'nade', P = (nades[k] ||= []), i = (n[k] = (n[k] || 0) + 1) - 1; if (!P[i]) { P[i] = gunMesh('g_' + k, nadeM); P[i].scale.setScalar(1.5); scene.add(P[i]); } P[i].position.set(q.x, q.y, q.z); P[i].rotation.order = q.ry == null ? 'XYZ' : 'YXZ'; P[i].rotation.set(q.r, q.ry ?? q.r * 0.7, 0); P[i].scale.setScalar(q.sc || 1.5); P[i].visible = true; } for (const k in nades) for (let i = n[k] || 0; i < nades[k].length; i++) nades[k][i].visible = false; },
     draw(t, showHand) { sky.material.uniforms.t.value = t; fx.end(); hx.end(); renderer.clear(); renderer.render(scene, cam); if (showHand) { renderer.clearDepth(); renderer.render(hand, hcam); } },
     floorAt,
   };

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, TRAIT, BAG, maxHp, inSmoke } from '../public/game/fps.js';
 import { ACTS } from '../public/game/fps-zombie.js';
+import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
 import { BOXES, SPAWN, SCATTER, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM, useMap, HOLDS, DROPS, ZSPAWN } from '../public/game/fps-map.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -129,4 +130,40 @@ test('fps sân: màn hình đổi sang sân khác giữa trận thì trận vẫ
   try {
     for (const [mode, map] of [['zombie', 'trai'], ['team', 'nga']]) { const M = new Match(Array.from({ length: 2 }, (_, i) => ({ hero: CHARS[i], team: i })), [false, false], { mode, rnd }), box = BOXES; useMap(map === 'trai' ? 'nga' : 'trai'); assert.notEqual(BOXES, box); M.step(); assert.equal(M.map, map); assert.equal(BOXES, box); }
   } finally { useMap('nga'); }
+});
+
+// ---------- 💣 C4 ----------
+const bomb = (n = 4, o = {}) => { const M = new Match(Array.from({ length: n }, (_, i) => ({ hero: CHARS[i], team: i % 2 })), Array(n).fill(false), { mode: 'c4', goal: 3, time: 100, rnd, ...o }); go(M, 6); return M; };
+const plant = (M, i = 0) => { const p = M.men[M.C.b.by], s = sitesOf(M.C.atk)[i]; place(p, ...s); M.cUse(p, 1); go(M, C4.plant + 0.1); return p; };
+
+test('C4: hai điểm đặt đi tới được, rộng chỗ, đối xứng cho hai đội', () => {
+  useMap('nga'); for (const a of [0, 1]) for (const [i, s] of sitesOf(a).entries()) { const home = SPAWN[1 - a][3], from = SPAWN[a][3]; for (const h of [home, from]) assert.ok(path(...h.slice(0, 3), ...s).length > 5); assert.ok(blocked(s[0], 0, s[2], TALL) < 0); assert.equal(siteAt(a, s[0] + 1, 0, s[2]), i); assert.equal(siteAt(1 - a, ...s), -1); assert.ok(Math.hypot(home[0] - s[0], home[2] - s[2]) + 10 < Math.hypot(from[0] - s[0], from[2] - s[2]), 'đội giữ ở gần hơn'); }
+});
+
+test('C4: chỉ người mang, đứng đúng vòng mới đặt được; nhúc nhích là phải làm lại; đặt xong 30 giây thì nổ', () => {
+  const M = bomb(), p = M.men[M.C.b.by], mate = M.men.find((q) => q.team === p.team && q !== p); assert.equal(M.C.ph, 'play'); assert.equal(p.team, M.C.atk);
+  M.cUse(p, 1); assert.equal(p.use, 0, 'chưa tới điểm'); place(mate, ...sitesOf(M.C.atk)[0]); M.cUse(mate, 1); assert.equal(mate.use, 0, 'không mang C4'); place(mate, -30, 0, 5);
+  place(p, ...sitesOf(M.C.atk)[1]); M.cUse(p, 1); go(M, 2); p.x += 1; go(M, 0.1); assert.equal(p.use, 0); assert.equal(M.C.b.s, 0);
+  plant(M, 1); assert.equal(M.C.b.s, 2); assert.equal(M.C.b.i, 1); assert.equal(M.C.ph, 'set'); assert.equal(p.set, 1); place(p, -30, 0, 0); go(M, C4.fuse - 1); assert.equal(M.C.ph, 'set'); go(M, 1.2); assert.equal(M.C.why, 'boom'); assert.deepEqual(M.C.won, [1, 0]); assert.ok(!p.dead);
+});
+
+test('C4: gỡ mất 6 giây, phải lại sát; hạ hết đội đặt rồi vẫn phải gỡ', () => {
+  const M = bomb(), p = plant(M), d = M.men.find((q) => q.team !== M.C.atk), b = M.C.b; place(d, b.x + 3, 0, b.z); M.cUse(d, 1); assert.equal(d.use, 0);
+  M.men.filter((q) => q.team === M.C.atk).forEach((q) => M.die(q, d, 0, 'ar')); go(M, 0.2); assert.equal(M.C.ph, 'set', 'hết người đặt mà C4 còn đó'); assert.ok(p.dead > 0);
+  place(d, b.x + 0.8, 0, b.z); M.cUse(d, 1); go(M, C4.fix - 0.3); assert.equal(M.C.ph, 'set'); go(M, 0.5); assert.equal(M.C.why, 'fix'); assert.equal(M.C.last, d.team); assert.equal(d.fix, 1);
+});
+
+test('C4: người mang bị hạ thì rơi C4, đồng đội nhặt được, đội kia thì không; một mạng mỗi hiệp', () => {
+  const M = bomb(), p = M.men[M.C.b.by], mate = M.men.find((q) => q.team === p.team && q !== p), foe = M.men.find((q) => q.team !== p.team); place(p, 0, 0, -8); go(M, 0.1); M.hurt(p, 999, foe, 0, 'ar', 0, 0); assert.equal(M.C.b.s, 1); place(foe, 0, 0, -8); go(M, 5); assert.equal(M.C.b.s, 1); assert.ok(p.dead > 0, 'không hồi sinh giữa hiệp');
+  place(mate, 0, 0, -8); go(M, 0.1); assert.equal(M.C.b.by, mate.ix); assert.equal(M.snap().m[mate.ix][6] & 2048, 2048); go(M, 95.5); assert.equal(M.C.why, 'time'); go(M, C4.end); assert.equal(M.C.n, 2); assert.ok(M.men.every((q) => !q.dead && q.hp === q.max));
+});
+
+test('C4: đổi phe trước hiệp thứ (số hiệp cần thắng), đủ hiệp thì hết trận; giờ chuẩn bị không ai đau', () => {
+  const M = bomb(2, { goal: 3 }), atk = []; assert.equal(M.C.atk, 0); for (let k = 0; k < 5 && M.over < 0; k++) { atk.push(M.C.atk); const l = M.men[k % 2 ? 0 : 1], w = M.men[k % 2 ? 1 : 0]; assert.equal(M.C.ph, 'play'); M.die(l, w, 0, 'ar'); go(M, C4.end + 0.3); if (M.over < 0) { assert.equal(M.C.ph, 'prep'); assert.equal(M.hurt(M.men[0], 50, M.men[1], 0, 'ar', 0, 0), false); go(M, C4.prep); } }
+  assert.deepEqual(atk, [0, 0, 1, 1, 1]); assert.deepEqual(M.C.won, [3, 2]); assert.equal(M.over, 0); assert.deepEqual(M.summary().won, [3, 2]);
+});
+
+test('C4: bot tự đặt, tự gỡ và chơi hết trận; hai phe không lệch quá', () => {
+  const why = {}, w = [0, 0]; for (let g = 0; g < 14; g++) { const M = new Match(Array.from({ length: 6 }, (_, i) => ({ hero: CHARS[(i + g) % 10], team: i % 2 })), Array(6).fill(true), { mode: 'c4', goal: 4, time: 100, rnd }); let ph = '', i = 0; while (M.over < 0 && i++ < 45000) { M.step(); if (M.C.ph !== ph) { ph = M.C.ph; if (ph === 'end') { why[M.C.why] = (why[M.C.why] || 0) + 1; w[M.C.last === M.C.atk ? 0 : 1]++; } } } assert.ok(M.over >= 0, 'trận phải kết thúc'); }
+  assert.ok(why.fix > 0 && why.kill > 0, JSON.stringify(why)); const r = w[0] / (w[0] + w[1]); assert.ok(r > 0.3 && r < 0.7, `phe đặt thắng ${r}`);
 });

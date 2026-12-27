@@ -8,6 +8,7 @@
 import { BaseRoom } from './base.js';
 import { ray, sees, walk, path, nav, floorAt, SPAWN, SCATTER, EYE, EYE_LOW, HIT, XM, ZM, useMap } from './fps-map.js';
 import { ZOMBIE, ROUNDS, ZTIMES } from './fps-zombie.js';
+import { BOMB, CWINS, CTIMES } from './fps-c4.js';
 
 export const DT = 1 / 30, HP = 100, GOAL = { team: [20, 30, 40, 50], solo: 20 }, TIME = 300, BACK = 3, SAFE = 1.6;
 export const CHARS = ['heo', 'meo', 'tho', 'gau', 'cao', 'soc', 'vit', 'coc', 'nhim', 'cut'];
@@ -110,7 +111,7 @@ export class Match {
     useMap((this.map = mode === 'zombie' ? 'trai' : 'nga'));
     Object.assign(this, { mode, lv, goal, time, rule, rnd, t: -5, over: -1, fx: [], fxId: 1, nades: [], smokes: [], rt, kills: [0, 0], n: 0, noises: [] });
     this.men = who.map((w, ix) => ({ ix, hero: w.hero, next: w.hero, kit: kitOf(rule, w.kit), nkit: w.kit, kw: {}, team: mode === 'solo' ? ix : w.team, bot: !!bots[ix], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, air: false, low: false, yaw: 0, pit: 0, hp: HP, dead: 0, safe: 0, w: 0, act: 0, k: 0, d: 0, hs: 0, dmg: 0, streak: 0, best: 0, multi: 0, multiT: 0, top: 0, by: new Map(), ack: 0, sp: 0, bag: 0, slow: 0, stun: 0, blind: 0, hitT: -9, max: HP, zom: 0, vip: 0, fireT: -9, B: null, ping: 0 }));
-    if (mode === 'zombie') this.zInit(); else this.men.forEach((p) => this.spawn(p, 1));
+    if (mode === 'zombie') this.zInit(); else if (mode === 'c4') this.cInit(); else this.men.forEach((p) => this.spawn(p, 1));
   }
   emit(k, o) { this.fx.push({ id: this.fxId++, at: this.n, k, ...o }); }
   foe(a, b) { return a.team !== b.team; }
@@ -128,6 +129,7 @@ export class Match {
   }
   hurt(p, n, by, head, w, x, z, cnt) {
     if (this.Z) return this.zHurt(p, n, by, head, w, x, z, cnt);
+    if (this.C && this.C.ph !== 'play' && this.C.ph !== 'set') return false;
     if (p.dead || p.safe > 0 || this.over >= 0 || this.t < 0 || (by && by !== p && !this.foe(by, p))) return false;
     if (w === 'nade' && TRAIT[p.hero]?.boom && !p.zom) n *= TRAIT[p.hero].boom; p.hitT = this.t;
     if (by && by !== p && isMelee(w) && !p.zom && TRAIT[p.hero]?.thorn && !by.dead) { const q = TRAIT[p.hero].thorn ; if (by.hp > q) by.hp -= q; }
@@ -137,11 +139,11 @@ export class Match {
     if (p.hp <= 0) this.die(p, by, head, w); return true;
   }
   die(p, by, head, w) {
-    p.hp = 0; p.dead = BACK; p.d++; const cut = p.streak; p.streak = 0; p.multi = 0; let m = 0, s = 0; const self = !by || by === p;
+    p.hp = 0; p.dead = this.C ? 99 : BACK; p.d++; if (this.C) this.cDrop(p); const cut = p.streak; p.streak = 0; p.multi = 0; let m = 0, s = 0; const self = !by || by === p;
     if (!self) { by.k++; by.kw[w] = (by.kw[w] || 0) + 1; if (head) by.hs++; by.streak++; by.best = Math.max(by.best, by.streak); by.multi = this.t < by.multiT ? by.multi + 1 : 1; by.multiT = this.t + multiGap(by.multi); by.top = Math.max(by.top, by.multi); m = by.multi; s = by.streak; if (this.mode === 'team') this.kills[by.team]++; }
     const one = !self && this.men.reduce((a, q) => a + q.k, 0) === 1 ? 1 : 0; const help = [...p.by].filter(([i, n]) => n >= 35 && (self || i !== by.ix)).map(([i]) => i); help.forEach((i) => { this.men[i].as = (this.men[i].as || 0) + 1; });
     this.emit('kill', { u: p.ix, by: self ? -1 : by.ix, h: head ? 1 : 0, w, m, s, cut, one, x: p.x, y: p.y, z: p.z, as: help });
-    const full = this.mode === 'team' ? this.kills.findIndex((k) => k >= this.goal) : this.men.findIndex((q) => q.k >= this.goal); if (full >= 0) this.over = full;
+    if (this.C) return; const full = this.mode === 'team' ? this.kills.findIndex((k) => k >= this.goal) : this.men.findIndex((q) => q.k >= this.goal); if (full >= 0) this.over = full;
   }
   /** Phát bắn: hits [[ai, trúng đầu]], (x,y,z): chỗ đạn tới */
   shot(p, w, hit, x, y, z) {
@@ -182,7 +184,7 @@ export class Match {
     useMap(this.map); // màn hình có thể đang ở phòng chờ với sân khác, trận vẫn phải tính theo sân của mình
     this.n++; this.t += DT; this.fx = this.fx.filter((e) => this.n - e.at < 24); this.noises = this.noises.filter((q) => this.t - q.t < 0.4);
     if (this.over >= 0) return; if (this.t < 0) { return; }
-    this.smokes = this.smokes.filter((q) => (q.t -= DT) > 0); if (this.mode === 'zombie') { this.zStep(); return; }
+    this.smokes = this.smokes.filter((q) => (q.t -= DT) > 0); if (this.mode === 'zombie') { this.zStep(); return; } if (this.C) { this.cStep(); return; }
     for (const p of this.men) { this.wear(p); if (p.act) p.act--; if (p.dead) { p.dead -= DT; if (p.dead <= 0) this.spawn(p); continue; } if (p.safe > 0) p.safe -= DT; if (p.bot) this.brain(p); }
     this.stepNades();
     if (this.t >= this.time) { if (this.mode === 'team') { if (this.kills[0] !== this.kills[1]) this.over = this.kills[0] > this.kills[1] ? 0 : 1; } else { const L = [...this.men].sort((a, b) => b.k - a.k); if (L.length < 2 || L[0].k > L[1].k) this.over = L[0].ix; } } // hoà thì chơi tiếp, ai hạ trước là thắng
@@ -202,6 +204,7 @@ export class Match {
     }
     if (B.load > 0) { B.load -= DT; p.act = Math.max(p.act, 0); if (B.load <= 0) B.mag = G.mag; }
     if (p.blind > 0) { walk(p, Math.cos(p.yaw + 2.4), Math.sin(p.yaw + 2.4), this.pace(p, w) * 0.5, false, false, DT); return; }
+    if (this.C && this.cBusy(p)) { walk(p, 0, 0, 1, false, true, DT); return; }
     let wx = 0, wz = 0, low = false, jump = false; const t = B.tgt;
     if (t && (B.vis || B.lost < 0.7)) {
       const dx = t.x - p.x, dz = t.z - p.z, l = hyp(dx, dz) || 1; B.seen += DT; B.errT -= DT; if (B.errT <= 0) { B.errT = 0.25 + R() * 0.3; const k = S.err * (K.err || 1) * (0.55 + 4 / (l + 3)) * (hyp(t.vx, t.vz) > 3 ? 1.35 : 1) * (B.seen < 1 ? 1.4 : 1); B.err = [(R() * 2 - 1) * k, (R() * 2 - 1) * k * 0.8]; }
@@ -217,6 +220,8 @@ export class Match {
         if (!B.shots) B.shots = G.auto ? Math.round((S.burst[0] + Math.floor(R() * (S.burst[1] - S.burst[0] + 1))) * (K.burst || 1)) : 2; this.gun(p); B.mag--; B.shots--; if (!B.shots) B.rest = S.rest * (0.6 + R() * 0.8) * (G.auto ? 1 : 0.5); if (B.mag <= 0) { B.load = G.load; this.emit('load', { by: p.ix }); }
       }
       if (p.bag && l > 7 && l < 20 && R() < (B.vis ? 0.003 : 0.02) * this.lv) { const L = NADES.filter((q, i) => p.bag & (1 << i) && (q !== 'nade' || !B.vis)); if (L.length) this.toss(p, p.x, ey, p.z, dir(p.yaw, 0.25), clamp(l / 18, 0.4, 1), L[Math.floor(R() * L.length)]); }
+    } else if (this.C) {
+      const m = this.cMove(p); wx = m[0]; wz = m[1]; jump = m[2]; low = m[3]; if (B.mag < (G.mag || 0) * 0.4 && B.load <= 0) { B.load = G.load; this.emit('load', { by: p.ix }); }
     } else {
       if (!B.way.length) { const N = nav().open; let g = B.last; B.last = null; if (!g || hyp(g.x - p.x, g.z - p.z) < 3) { const E = this.men.filter((o) => this.foe(p, o) && !o.dead), o = E.length && R() < 0.65 ? E[Math.floor(R() * E.length)] : null; g = o ? { x: clamp(o.x + (R() - 0.5) * 16, -XM + 1, XM - 1), y: 0, z: clamp(o.z + (R() - 0.5) * 16, -ZM + 1, ZM - 1) } : N[Math.floor(R() * N.length)]; } B.way = path(p.x, p.y, p.z, g.x, g.y, g.z).slice(1); B.stuck = 0; B.near = 1e9; if (B.mag < G.mag * 0.4 && B.load <= 0) { B.load = G.load; this.emit('load', { by: p.ix }); } }
       const q = B.way[0]; if (q) {
@@ -230,16 +235,16 @@ export class Match {
     const w = p.B.w, G = GUNS[w], e = eye(p), aim = G.zoom ? 0.004 : G.spread + G.run * 0.35 * (TRAIT[p.hero]?.run || 1), one = () => { const d = jitter(p.yaw, p.pit, aim, this.rnd), wall = ray(p.x, e, p.z, d.x, d.y, d.z, 80); let hit = null, l = wall; for (const o of this.men) { if (o === p || o.dead || !this.foe(p, o)) continue; const h = strike(p.x, e, p.z, d, o); if (h && h[0] < l) { l = h[0]; hit = [o.ix, h[1]]; } } return [hit, p.x + d.x * l, e + d.y * l, p.z + d.z * l]; };
     if (!G.n) { this.shot(p, w, ...one()); return; } const M = new Map(); let q; for (let i = 0; i < G.n; i++) { const [h, ...at] = one(); if (!q || h) q = at; if (h) { const m = M.get(h[0]) || M.set(h[0], [h[0], 0, 0]).get(h[0]); m[1 + h[1]]++; } } this.blast(p, w, [...M.values()], ...q);
   }
-  rank() { return this.men.map((p) => p.ix).sort((a, b) => { const x = this.men[a], y = this.men[b]; return y.k - x.k || x.d - y.d || y.dmg - x.dmg; }); }
+  rank() { if (this.C) return this.men.map((p) => p.ix).sort((a, b) => { const x = this.men[a], y = this.men[b]; return this.cScore(y) - this.cScore(x) || x.d - y.d || y.dmg - x.dmg; }); return this.men.map((p) => p.ix).sort((a, b) => { const x = this.men[a], y = this.men[b]; return y.k - x.k || x.d - y.d || y.dmg - x.dmg; }); }
   snap() {
     const r = (v) => Math.round(v * 100) / 100;
-    return { t: r(this.t), over: this.over, k: this.kills, m: this.men.map((p) => [r(p.x), r(p.y), r(p.z), r(p.yaw), r(p.pit), Math.max(0, Math.ceil(p.hp)), (p.air ? 1 : 0) | (p.low ? 2 : 0) | (p.safe > 0 ? 4 : 0) | (p.act ? 8 : 0) | ((p.bot ? p.B.load > 0 : p.load) ? 16 : 0) | (p.slow > 0 ? 32 : 0) | (p.stun > 0 ? 64 : 0) | (p.zom ? 128 : 0) | (p.vip ? 256 : 0) | (p.ward > this.t ? 512 : 0) | (p.fast > this.t ? 1024 : 0), p.w, p.pts ?? p.k, p.d, p.sp, p.dead > 0 ? r(p.dead) : 0, p.ack, CHARS.indexOf(p.hero), p.bag, WKEYS.indexOf(p.kit[0]), WKEYS.indexOf(p.kit[1]), p.max, ...(this.Z ? [Math.ceil(Math.max(0, p.cd))] : [])]), g: this.nades.map((q) => [q.id, r(q.x), r(q.y), r(q.z), NADES.indexOf(q.k)]), ...(this.smokes.length ? { s: this.smokes.map((q) => [q.id, r(q.x), r(q.y), r(q.z), r(q.t)]) } : {}), ...(this.Z ? { z: this.zSnap() } : {}), e: this.fx.filter((e) => this.n - e.at < (e.k === 'shot' || e.k === 'hurt' ? 9 : 20)).map(({ at, ...e }) => e) }; // tia đạn chỉ để ngắm: gửi lặp ít lần cho gói tin nhẹ
+    return { t: r(this.t), over: this.over, k: this.kills, m: this.men.map((p) => [r(p.x), r(p.y), r(p.z), r(p.yaw), r(p.pit), Math.max(0, Math.ceil(p.hp)), (p.air ? 1 : 0) | (p.low ? 2 : 0) | (p.safe > 0 ? 4 : 0) | (p.act ? 8 : 0) | ((p.bot ? p.B.load > 0 : p.load) ? 16 : 0) | (p.slow > 0 ? 32 : 0) | (p.stun > 0 ? 64 : 0) | (p.zom ? 128 : 0) | (p.vip ? 256 : 0) | (p.ward > this.t ? 512 : 0) | (p.fast > this.t ? 1024 : 0) | (this.C && this.C.b.s === 0 && this.C.b.by === p.ix ? 2048 : 0) | (p.use ? 4096 : 0), p.w, p.pts ?? p.k, p.d, p.sp, p.dead > 0 ? r(p.dead) : 0, p.ack, CHARS.indexOf(p.hero), p.bag, WKEYS.indexOf(p.kit[0]), WKEYS.indexOf(p.kit[1]), p.max, ...(this.Z ? [Math.ceil(Math.max(0, p.cd))] : [])]), g: this.nades.map((q) => [q.id, r(q.x), r(q.y), r(q.z), NADES.indexOf(q.k)]), ...(this.smokes.length ? { s: this.smokes.map((q) => [q.id, r(q.x), r(q.y), r(q.z), r(q.t)]) } : {}), ...(this.Z ? { z: this.zSnap() } : {}), ...(this.C ? { b: this.cSnap() } : {}), e: this.fx.filter((e) => this.n - e.at < (e.k === 'shot' || e.k === 'hurt' ? 9 : 20)).map(({ at, ...e }) => e) }; // tia đạn chỉ để ngắm: gửi lặp ít lần cho gói tin nhẹ
   }
-  summary(who = []) { const L = this.rank(); return { mode: this.mode, t: Math.round(Math.max(0, this.t)), win: this.over, kills: this.kills.slice(), rows: L.map((ix, i) => { const p = this.men[ix]; return { ...(who[ix] || {}), ix, hero: p.hero, team: p.team, rank: i + 1, k: p.k, d: p.d, pts: p.pts ?? 0, inf: p.inf || 0, live: p.live || 0, as: p.as || 0, hs: p.hs, best: p.best, multi: p.top, dmg: Math.round(p.dmg), gun: Object.entries(p.kw).sort((a, b) => b[1] - a[1])[0]?.[0] || top1(p.kit) }; }), ...(this.Z ? { won: this.Z.won } : {}) }; }
+  summary(who = []) { const L = this.rank(); return { mode: this.mode, t: Math.round(Math.max(0, this.t)), win: this.over, kills: this.kills.slice(), rows: L.map((ix, i) => { const p = this.men[ix]; return { ...(who[ix] || {}), ix, hero: p.hero, team: p.team, rank: i + 1, k: p.k, d: p.d, pts: p.pts ?? 0, inf: p.inf || 0, live: p.live || 0, set: p.set || 0, fix: p.fix || 0, as: p.as || 0, hs: p.hs, best: p.best, multi: p.top, dmg: Math.round(p.dmg), gun: Object.entries(p.kw).sort((a, b) => b[1] - a[1])[0]?.[0] || top1(p.kit) }; }), ...(this.Z ? { won: this.Z.won } : this.C ? { won: this.C.won.slice() } : {}) }; }
 }
 /** Đoạn thẳng có đi qua đám khói không */
 export function inSmoke(q, x0, y0, z0, x1, y1, z1) { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = dx * dx + dy * dy + dz * dz || 1, k = clamp(((q.x - x0) * dx + (q.y - y0) * dy + (q.z - z0) * dz) / L, 0, 1), R = GUNS.sk.R * 0.86 * Math.min(1, (GUNS.sk.life - q.t) * 2, q.t); return hyp(x0 + dx * k - q.x, (y0 + dy * k - q.y) * 1.2, z0 + dz * k - q.z) < R; }
-Object.assign(Match.prototype, ZOMBIE);
+Object.assign(Match.prototype, ZOMBIE, BOMB);
 
 // ---------- Phòng ----------
 const BOT_KIT = [['ar', 'pt', 'kn', ['nade', 'fl']], ['sm', 'pt', 'sp', ['nade', 'sk']], ['ak', 'pt', 'kn', ['nade'], 'zs'], ['sg', 'mp', 'pn', ['fl'], 'zc', 'helm'], ['gt', 'pt', 'kn', ['nade', 'ic'], 'zh'], ['cu', 'rv', 'sp', ['nade']], ['dm', 'mp', 'kn', ['nade', 'sk'], 'zc', 'boot'], ['pd', 'rv', 'kn', ['nade', 'fl']]].map((k) => kitOf('all', k));
@@ -248,8 +253,8 @@ export class FpsRoom extends BaseRoom {
   static MAX = 8;
   minPlayers() { return 1; }
   /** Luật ván: mode, n (số người mỗi đội, hoặc cả sân khi đấu đơn), lv (bot 0..2) */
-  conf() { const c = this.meta.c || {}, mode = ['solo', 'zombie'].includes(c.mode) ? c.mode : 'team', h = this.humans().length; let n = [1, 2, 3, 4].includes(c.n) ? c.n : 3; n = Math.max(n, Math.ceil(h / 2)); return { mode, n, seats: mode !== 'team' ? Math.max(4, n * 2) : n * 2, zr: ROUNDS.includes(c.zr) ? c.zr : 5, zt: ZTIMES.includes(c.zt) ? c.zt : 100, lv: [0, 1, 2].includes(c.lv) ? c.lv : 1, rule: RULES[c.rule] ? c.rule : 'all', goal: GOALS.includes(c.goal) ? c.goal : 0, time: TIMES.includes(c.time) ? c.time : TIME }; }
-  goalOf(c) { return c.mode === 'zombie' ? c.zr : c.goal || (c.mode === 'solo' ? GOAL.solo : GOAL.team[c.n - 1]); }
+  conf() { const c = this.meta.c || {}, mode = ['solo', 'zombie', 'c4'].includes(c.mode) ? c.mode : 'team', h = this.humans().length; let n = [1, 2, 3, 4].includes(c.n) ? c.n : 3; n = Math.max(n, Math.ceil(h / 2)); return { mode, n, cw: CWINS.includes(c.cw) ? c.cw : 4, ct: CTIMES.includes(c.ct) ? c.ct : 100, seats: mode === 'solo' || mode === 'zombie' ? Math.max(4, n * 2) : n * 2, zr: ROUNDS.includes(c.zr) ? c.zr : 5, zt: ZTIMES.includes(c.zt) ? c.zt : 100, lv: [0, 1, 2].includes(c.lv) ? c.lv : 1, rule: RULES[c.rule] ? c.rule : 'all', goal: GOALS.includes(c.goal) ? c.goal : 0, time: TIMES.includes(c.time) ? c.time : TIME }; }
+  goalOf(c) { return c.mode === 'zombie' ? c.zr : c.mode === 'c4' ? c.cw : c.goal || (c.mode === 'solo' ? GOAL.solo : GOAL.team[c.n - 1]); }
   fill() {
     const S = this.seats, st = this.state; S.forEach((p, i) => { if (p && p.leftMidGame) S[i] = null; }); const n = this.conf().seats; for (let i = S.length - 1; i >= 0 && this.playerCount() > n; i--) if (S[i] && S[i].isBot) S[i] = null;
     this.state = 'waiting'; while (this.playerCount() < n && !this.addBot()); this.state = st;
@@ -263,8 +268,8 @@ export class FpsRoom extends BaseRoom {
     const used = new Set(L.map((x) => x.hero)); L.forEach((x) => { if (!x.hero) { x.hero = CHARS.find((k) => !used.has(k)) || CHARS[x.i % 10]; used.add(x.hero); } }); return out;
   }
   begin() {
-    const c = this.conf(), P = this.picks(), order = P.map((x, i) => (x ? i : -1)).filter((i) => i >= 0); this.g = { phase: 'fight', id: Date.now(), order, picks: P, mode: c.mode, lv: c.lv, rule: c.mode === 'zombie' ? 'all' : c.rule, time: c.time, goal: this.goalOf(c), zt: c.zt };
-    this.match = new Match(order.map((i) => P[i]), order.map((i) => this.botSeat(this.seats[i])), { mode: c.mode, lv: c.lv, rule: this.g.rule, time: c.time, goal: this.g.goal, rt: c.zt }); nav(); this.last = performance.now(); this.acc = 0; this.nf = 0; this.hooks.emitState(this); clearInterval(this.iv); this.iv = setInterval(() => this.loop(), 1000 / 30);
+    const c = this.conf(), P = this.picks(), order = P.map((x, i) => (x ? i : -1)).filter((i) => i >= 0); this.g = { phase: 'fight', id: Date.now(), order, picks: P, mode: c.mode, lv: c.lv, rule: c.mode === 'zombie' ? 'all' : c.rule, time: c.mode === 'c4' ? c.ct : c.time, goal: this.goalOf(c), zt: c.zt };
+    this.match = new Match(order.map((i) => P[i]), order.map((i) => this.botSeat(this.seats[i])), { mode: c.mode, lv: c.lv, rule: this.g.rule, time: this.g.time, goal: this.g.goal, rt: c.zt }); nav(); this.last = performance.now(); this.acc = 0; this.nf = 0; this.hooks.emitState(this); clearInterval(this.iv); this.iv = setInterval(() => this.loop(), 1000 / 30);
   }
   resume() { this.state = 'waiting'; this.g = null; } // chủ phòng tải lại trang: trận đang bắn không giữ được
   destroy() { super.destroy(); clearInterval(this.iv); this.iv = null; }
@@ -282,19 +287,19 @@ export class FpsRoom extends BaseRoom {
     if (Array.isArray(d.p) && d.sp === p.sp && !p.dead && !(d.q < p.q)) { p.q = d.q; const [x, y, z, a, b, f, w] = d.p.map(N); const ox = p.x, oz = p.z; p.x = clamp(x, -XM, XM); p.y = clamp(y, 0, 9); p.z = clamp(z, -ZM, ZM); p.vx = (p.x - ox) / DT; p.vz = (p.z - oz) / DT; p.yaw = a; p.pit = b; p.air = !!(f & 1); p.low = !!(f & 2); p.load = !!(f & 16); p.w = p.zom ? WKEYS.indexOf(p.kit[4]) : clamp(w | 0, 0, WKEYS.length - 1); }
     for (const c of Array.isArray(d.c) ? d.c.slice(0, 24) : []) {
       if (!(c[0] === p.ack + 1)) continue; p.ack = c[0]; const [, k, a, b, x, y, z] = c; // làm đúng thứ tự, không làm hai lần
-      if (k === 1) this.shoot(p, a, b, N(x), N(y), N(z)); else if (k === 2) M.stab(p, Number.isInteger(a) ? a : -1, b); else if (k === 3 && Array.isArray(a)) { const [px, py, pz, yw, pt, pw] = a.map(N); M.toss(p, px, py, pz, dir(yw, pt), pw, NADES[b | 0]); } else if (k === 4 && CHARS.includes(a)) { p.next = a; if (M.t < 0) p.hero = a; } else if (k === 8) { if (M.Z) M.skill(p); } else if (k === 5) M.emit('load', { by: p.ix }); else if (k === 6 && this.may(p, a) && Array.isArray(b)) M.blast(p, WKEYS[a], b.filter((q) => Array.isArray(q) && Number.isInteger(q[0])).slice(0, 8), N(x), N(y), N(z)); else if (k === 7) { p.nkit = kitOf('all', a); const me = this.seats[seat]; if (me) ((this.meta.p ||= {})[me.id] ||= {}).kit = p.nkit; if (M.t < 0 || (M.Z && M.Z.ph === 'prep')) { p.kit = kitOf(M.rule, p.nkit); p.bag = bagOf(p.kit); } else if (M.Z && p.zom) M.zDress(p); }
+      if (k === 1) this.shoot(p, a, b, N(x), N(y), N(z)); else if (k === 2) M.stab(p, Number.isInteger(a) ? a : -1, b); else if (k === 3 && Array.isArray(a)) { const [px, py, pz, yw, pt, pw] = a.map(N); M.toss(p, px, py, pz, dir(yw, pt), pw, NADES[b | 0]); } else if (k === 4 && CHARS.includes(a)) { p.next = a; if (M.t < 0) p.hero = a; } else if (k === 8) { if (M.Z) M.skill(p); } else if (k === 9) { if (M.C) M.cUse(p, a ? 1 : 0); } else if (k === 5) M.emit('load', { by: p.ix }); else if (k === 6 && this.may(p, a) && Array.isArray(b)) M.blast(p, WKEYS[a], b.filter((q) => Array.isArray(q) && Number.isInteger(q[0])).slice(0, 8), N(x), N(y), N(z)); else if (k === 7) { p.nkit = kitOf('all', a); const me = this.seats[seat]; if (me) ((this.meta.p ||= {})[me.id] ||= {}).kit = p.nkit; if (M.t < 0 || (M.Z || M.C)?.ph === 'prep') { p.kit = kitOf(M.rule, p.nkit); p.bag = bagOf(p.kit); } else if (M.Z && p.zom) M.zDress(p); }
     }
   }
   may(p, w) { return p.kit.indexOf(WKEYS[w]) >= 0 && p.kit.indexOf(WKEYS[w]) < 2; }
   shoot(p, w, hit, x, y, z) { if (this.may(p, w)) this.match.shot(p, WKEYS[w], Array.isArray(hit) ? hit : null, x, y, z); }
   done() {
     clearInterval(this.iv); this.iv = null; const M = this.match, g = this.g, w = M.over; g.phase = 'done'; g.win = w; const sum = (this.meta.sum = M.summary(g.order.map((i) => ({ seat: i, name: this.seats[i] ? this.seats[i].name : 'Người chơi', bot: this.botSeat(this.seats[i]) })))); this.hooks.emitState(this);
-    const n = M.men.length, half = (r) => (r.rank <= Math.floor(n / 2) ? 1 : r.rank > Math.ceil(n / 2) ? -1 : 0); this.setTimer('end', 4200, () => { const L = sum.rows.map((r) => ({ seat: r.seat, parts: g.mode === 'zombie' ? half(r) : g.mode === 'team' ? (r.team === w ? 1 : -1) : r.rank === 1 ? n - 1 : -1, rank: g.mode === 'team' ? (r.team === w ? 1 : 2) : r.rank, badge: r.rank === 1 ? '⭐' : '', note: g.mode === 'zombie' ? `${r.pts} điểm, hạ ${r.k}, lây ${r.inf}` : `Hạ ${r.k}, bị hạ ${r.d}, trúng đầu ${r.hs}` })); this.finish(L.filter((x) => this.seats[x.seat])); });
+    const n = M.men.length, duo = g.mode === 'team' || g.mode === 'c4', half = (r) => (r.rank <= Math.floor(n / 2) ? 1 : r.rank > Math.ceil(n / 2) ? -1 : 0); this.setTimer('end', 4200, () => { const L = sum.rows.map((r) => ({ seat: r.seat, parts: g.mode === 'zombie' ? half(r) : duo ? (r.team === w ? 1 : -1) : r.rank === 1 ? n - 1 : -1, rank: duo ? (r.team === w ? 1 : 2) : r.rank, badge: r.rank === 1 ? '⭐' : '', note: g.mode === 'zombie' ? `${r.pts} điểm, hạ ${r.k}, lây ${r.inf}` : g.mode === 'c4' ? `Hạ ${r.k}, đặt ${r.set}, gỡ ${r.fix}` : `Hạ ${r.k}, bị hạ ${r.d}, trúng đầu ${r.hs}` })); this.finish(L.filter((x) => this.seats[x.seat])); });
   }
   action(seat, p = {}) {
     const S = this.seats[seat]; if (!S) return null; const P = (this.meta.p ||= {}), me = (P[S.id] ||= {});
     if (this.state === 'playing') return null;
-    if (p.a === 'conf') { if (S.id !== this.hostId) return 'Chỉ chủ phòng mới đổi được nha'; const c = { ...(this.meta.c || {}) }; if (['team', 'solo', 'zombie'].includes(p.mode)) c.mode = p.mode; if (ROUNDS.includes(p.zr)) c.zr = p.zr; if (ZTIMES.includes(p.zt)) c.zt = p.zt; if ([1, 2, 3, 4].includes(p.n)) { if (this.humans().length > p.n * 2) return `Phòng đang có ${this.humans().length} người, không xếp vừa`; c.n = p.n; } if ([0, 1, 2].includes(p.lv)) c.lv = p.lv; if (RULES[p.rule]) c.rule = p.rule; if (GOALS.includes(p.goal)) c.goal = p.goal; if (TIMES.includes(p.time)) c.time = p.time; this.meta.c = c; } else if (p.a === 'hero' && CHARS.includes(p.h)) me.hero = p.h; else if (p.a === 'kit') me.kit = kitOf('all', p.k); else if (p.a === 'team') { const now = this.picks()[seat].team, to = 1 - now, n = this.conf().n; if (this.picks().filter((x) => x && !x.bot && x.team === to).length >= n) return 'Đội bên kia đủ người thật rồi'; me.team = to; } else return null;
+    if (p.a === 'conf') { if (S.id !== this.hostId) return 'Chỉ chủ phòng mới đổi được nha'; const c = { ...(this.meta.c || {}) }; if (['team', 'solo', 'zombie', 'c4'].includes(p.mode)) c.mode = p.mode; if (ROUNDS.includes(p.zr)) c.zr = p.zr; if (ZTIMES.includes(p.zt)) c.zt = p.zt; if (CWINS.includes(p.cw)) c.cw = p.cw; if (CTIMES.includes(p.ct)) c.ct = p.ct; if ([1, 2, 3, 4].includes(p.n)) { if (this.humans().length > p.n * 2) return `Phòng đang có ${this.humans().length} người, không xếp vừa`; c.n = p.n; } if ([0, 1, 2].includes(p.lv)) c.lv = p.lv; if (RULES[p.rule]) c.rule = p.rule; if (GOALS.includes(p.goal)) c.goal = p.goal; if (TIMES.includes(p.time)) c.time = p.time; this.meta.c = c; } else if (p.a === 'hero' && CHARS.includes(p.h)) me.hero = p.h; else if (p.a === 'kit') me.kit = kitOf('all', p.k); else if (p.a === 'team') { const now = this.picks()[seat].team, to = 1 - now, n = this.conf().n; if (this.picks().filter((x) => x && !x.bot && x.team === to).length >= n) return 'Đội bên kia đủ người thật rồi'; me.team = to; } else return null;
     this.hooks.emitState(this); return null;
   }
   viewFor(id) {
