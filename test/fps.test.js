@@ -124,3 +124,9 @@ test('fps nông trại: sáu chỗ thủ kín lưng, bịt lối vào là không
   } finally { useMap('nga'); }
   const M = new Match(Array.from({ length: 4 }, (_, i) => ({ hero: CHARS[i], team: 0 })), Array(4).fill(true), { mode: 'zombie', rnd }), p = M.men[0]; let n = 0; p.B.mag = 0; while (p.B.w !== p.kit[1] && n++ < 50) { M.zMag(p); if (p.B.w !== p.kit[1]) p.B.mag = 0; } assert.ok(n > 1 && n < 12 && p.B.need, 'cạn đạn súng chính thì đổi súng lục'); M.zFill(p); assert.ok(!p.B.need && p.B.mag > 0 && p.B.w === p.kit[0]);
 });
+
+test('fps sân: màn hình đổi sang sân khác giữa trận thì trận vẫn tính theo sân của mình', () => {
+  try {
+    for (const [mode, map] of [['zombie', 'trai'], ['team', 'nga']]) { const M = new Match(Array.from({ length: 2 }, (_, i) => ({ hero: CHARS[i], team: i })), [false, false], { mode, rnd }), box = BOXES; useMap(map === 'trai' ? 'nga' : 'trai'); assert.notEqual(BOXES, box); M.step(); assert.equal(M.map, map); assert.equal(BOXES, box); }
+  } finally { useMap('nga'); }
+});

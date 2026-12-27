@@ -107,7 +107,7 @@ const PLAY = { ar: { near: 5, far: 16, max: 55 }, sm: { near: 3, far: 9, max: 30
 export class Match {
   /** who: [{hero, team}], bots: [bool]; mode 'team' | 'solo' */
   constructor(who, bots, { mode = 'team', lv = 1, goal = 30, time = TIME, rule = 'all', rnd = Math.random, rt = 100 } = {}) {
-    useMap(mode === 'zombie' ? 'trai' : 'nga');
+    useMap((this.map = mode === 'zombie' ? 'trai' : 'nga'));
     Object.assign(this, { mode, lv, goal, time, rule, rnd, t: -5, over: -1, fx: [], fxId: 1, nades: [], smokes: [], rt, kills: [0, 0], n: 0, noises: [] });
     this.men = who.map((w, ix) => ({ ix, hero: w.hero, next: w.hero, kit: kitOf(rule, w.kit), nkit: w.kit, kw: {}, team: mode === 'solo' ? ix : w.team, bot: !!bots[ix], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, air: false, low: false, yaw: 0, pit: 0, hp: HP, dead: 0, safe: 0, w: 0, act: 0, k: 0, d: 0, hs: 0, dmg: 0, streak: 0, best: 0, multi: 0, multiT: 0, top: 0, by: new Map(), ack: 0, sp: 0, bag: 0, slow: 0, stun: 0, blind: 0, hitT: -9, max: HP, zom: 0, vip: 0, fireT: -9, B: null, ping: 0 }));
     if (mode === 'zombie') this.zInit(); else this.men.forEach((p) => this.spawn(p, 1));
@@ -179,6 +179,7 @@ export class Match {
     if (k !== 'nade') this.emit('boom', { w: k, x: q.x, y: q.y, z: q.z, b: hit });
   }
   step() {
+    useMap(this.map); // màn hình có thể đang ở phòng chờ với sân khác, trận vẫn phải tính theo sân của mình
     this.n++; this.t += DT; this.fx = this.fx.filter((e) => this.n - e.at < 24); this.noises = this.noises.filter((q) => this.t - q.t < 0.4);
     if (this.over >= 0) return; if (this.t < 0) { return; }
     this.smokes = this.smokes.filter((q) => (q.t -= DT) > 0); if (this.mode === 'zombie') { this.zStep(); return; }
@@ -277,7 +278,7 @@ export class FpsRoom extends BaseRoom {
   }
   /** Máy khách gửi: p [x,y,z,yaw,pitch,cờ,vũ khí], sp: lần hồi sinh đang ở, c: các việc đã làm (gửi lặp tới khi được xác nhận) */
   onFast(seat, d) {
-    const M = this.match, p = M && this.g?.order && M.men[this.g.order.indexOf(seat)]; if (!p || p.bot || !d || this.g.phase !== 'fight') return; const N = (v) => (Number.isFinite(v) ? v : 0);
+    const M = this.match, p = M && this.g?.order && M.men[this.g.order.indexOf(seat)]; if (!p || p.bot || !d || this.g.phase !== 'fight') return; useMap(M.map); const N = (v) => (Number.isFinite(v) ? v : 0);
     if (Array.isArray(d.p) && d.sp === p.sp && !p.dead && !(d.q < p.q)) { p.q = d.q; const [x, y, z, a, b, f, w] = d.p.map(N); const ox = p.x, oz = p.z; p.x = clamp(x, -XM, XM); p.y = clamp(y, 0, 9); p.z = clamp(z, -ZM, ZM); p.vx = (p.x - ox) / DT; p.vz = (p.z - oz) / DT; p.yaw = a; p.pit = b; p.air = !!(f & 1); p.low = !!(f & 2); p.load = !!(f & 16); p.w = p.zom ? WKEYS.indexOf(p.kit[4]) : clamp(w | 0, 0, WKEYS.length - 1); }
     for (const c of Array.isArray(d.c) ? d.c.slice(0, 24) : []) {
       if (!(c[0] === p.ack + 1)) continue; p.ack = c[0]; const [, k, a, b, x, y, z] = c; // làm đúng thứ tự, không làm hai lần
