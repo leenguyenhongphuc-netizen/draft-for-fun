@@ -99,8 +99,8 @@ export function sees(x0, y0, z0, x1, y1, z1) { const dx = x1 - x0, dy = y1 - y0,
 const over = (o, x, z, r) => x + r > F[o] && x - r < F[o + 3] && z + r > F[o + 2] && z - r < F[o + 5];
 /** Mặt đứng được cao nhất không quá y + lên, tại (x, z) */
 export function floorAt(x, z, y, up = STEP, r = RAD) { let g = 0; for (let o = 0; o < N * 6; o += 6) if (F[o + 4] > g && F[o + 4] <= y + up && over(o, x, z, r)) g = F[o + 4]; return g; }
-/** Tầm với của zombie theo chiều cao: chỗ đứng của người không được cao hơn chỗ đứng của zombie quá một bậc, và zombie phải nhảy lên ngang tầm chân mới cào tới. Đứng dưới chốt cao thì không với được */
-export function claws(ax, ay, az, bx, by, bz) { const t = floorAt(bx, bz, by, 0.02); return Math.abs(by - ay) < 1.6 && t - ay <= 0.4 && t - floorAt(ax, az, ay, 0.02) <= 1.5; }
+/** Tầm với của vuốt theo chiều cao: cứ trong tầm tay là cào tới, từ hướng nào cũng được. Chốt cao an toàn là nhờ tường cao hơn tầm này cộng với sức nhảy, không phải nhờ luật */
+export const CLAWY = 1.6, claws = (ay, by) => Math.abs(by - ay) < CLAWY;
 /** Khối nào chặn người đứng ở (x, y, z) cao h */
 export function blocked(x, y, z, h, r = RAD) { for (let o = 0; o < N * 6; o += 6) if (F[o + 1] < y + h - 0.01 && F[o + 4] > y + 0.01 && over(o, x, z, r)) return o / 6; return -1; }
 

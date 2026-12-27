@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
 import { SIDE, isMelee, isNade } from '../game/fps.js';
 
-const IMG = './img/fps/', V = '?v=8', ver = (f) => (/_(gau|hoc|vien)\./.test(f) ? '?v=10' : /_(dai|trai)\./.test(f) ? '?v=9' : V);
+const IMG = './img/fps/', V = '?v=8', ver = (f) => (/_(gau|hoc|vien|trai)\./.test(f) ? '?v=11' : /_dai\./.test(f) ? '?v=9' : V);
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#c23ad6', '#7d1f9c']]; // xanh, đỏ, tím của zombie
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
@@ -160,7 +160,7 @@ async function make(onPart) {
     },
     /** Đang ở ngoài nắng hay trong bóng */
     lit(x, y, z) { return ray(x, y, z, SUN[0], SUN[1], SUN[2], 40) >= 40 ? 1 : 0; },
-    nades(L3) { const n = {}; for (const q of L3) { const k = q.k || 'nade', P = (nades[k] ||= []), i = (n[k] = (n[k] || 0) + 1) - 1; if (!P[i]) { P[i] = gunMesh('g_' + k, nadeM); P[i].scale.setScalar(1.5); scene.add(P[i]); } P[i].position.set(q.x, q.y, q.z); P[i].rotation.order = q.ry == null ? 'XYZ' : 'YXZ'; P[i].rotation.set(q.r, q.ry ?? q.r * 0.7, 0); P[i].scale.setScalar(q.sc || 1.5); P[i].visible = true; } for (const k in nades) for (let i = n[k] || 0; i < nades[k].length; i++) nades[k][i].visible = false; },
+    nades(L3) { const n = {}; for (const q of L3) { const k = q.k || 'nade', P = (nades[k] ||= []), i = (n[k] = (n[k] || 0) + 1) - 1; if (!P[i]) { P[i] = gunMesh('g_' + k, nadeM); P[i].scale.setScalar(1.5); scene.add(P[i]); } P[i].position.set(q.x, q.y, q.z); P[i].rotation.order = q.ry == null ? 'XYZ' : 'YXZ'; P[i].rotation.set(q.r, q.ry ?? q.r * 0.7, q.rz || 0); P[i].scale.setScalar(q.sc || 1.5); P[i].visible = true; } for (const k in nades) for (let i = n[k] || 0; i < nades[k].length; i++) nades[k][i].visible = false; },
     draw(t, showHand) { sky.material.uniforms.t.value = t; fx.end(); hx.end(); renderer.clear(); renderer.render(scene, cam); if (showHand) { renderer.clearDepth(); renderer.render(hand, hcam); } },
     floorAt,
   };

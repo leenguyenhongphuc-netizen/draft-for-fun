@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, ARMOR, BODYS, HEADS, ZARMS, armorOf, packArmor, openArmor, BAG, inSmoke } from '../public/game/fps.js';
-import { CHOT } from '../public/game/fps-chot.js';
+import { BAC, CHOT } from '../public/game/fps-chot.js';
 import { KICK, LUNGE, ZFIRST } from '../public/game/fps-zombie.js';
 import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
 import { MAPS, mapsOf } from '../public/game/fps-san.js';
@@ -133,7 +133,7 @@ test('fps zombie: hoá zombie ngay tại chỗ, bị bắn dồn vẫn nhích t�
   const M = new Match(Array.from({ length: 6 }, (_, i) => ({ hero: CHARS[i], team: 0 })), Array(6).fill(false), { mode: 'zombie', rnd }); M.t = 0; M.men.forEach((p, i) => { p.x = i * 0.5 - 1; p.z = 8; p.y = 0; }); const at = M.men.map((p) => [p.x, p.y, p.z, p.sp]); M.zPick();
   M.men.forEach((p, i) => assert.deepEqual([p.x, p.y, p.z, p.sp], at[i], 'ai cũng đứng nguyên chỗ cũ')); const z = M.men.find((p) => p.zom), a = M.men.find((p) => !p.zom && !p.vip); assert.equal(M.men.filter((p) => p.zom).length, ZFIRST(M.men.length));
   M.stab(z, a.ix, false); assert.ok(!a.zom, 'đang biến hình thì chưa cào được'); z.wake = 0; a.safe = 0; const m = z.max, b = [a.x, a.z]; M.stab(z, a.ix, false); assert.ok(a.zom && z.max > m); assert.deepEqual([a.x, a.z], b, 'người bị lây cũng ở nguyên chỗ');
-  const c = M.men.find((p) => !p.zom), q = []; z.safe = 0; z.grit = 0; for (let i = 0; i < 40; i++) { z.hp = 9999; M.shot(c, 'mg', [z.ix, 0], 0, 1, 0); q.push(M.fx.filter((e) => e.k === 'hurt').at(-1).q); } assert.ok(q.at(-1) < q[0] * 0.65, 'đẩy lùi giảm dần khi bị bắn dồn');
+  const c = M.men.find((p) => !p.zom), q = []; z.safe = 0; z.grit = 0; for (let i = 0; i < 40; i++) { z.hp = 9999; M.shot(c, 'mg', [z.ix, 0], 0, 1, 0); q.push(M.fx.filter((e) => e.k === 'hurt').at(-1).q); } assert.ok(q.at(-1) < q[0] * 0.85, 'đẩy lùi giảm dần khi bị bắn dồn');
 });
 
 for (const id of mapsOf('zombie')) test(`fps sân zombie ${id}: ít nhất sáu chỗ thủ kín lưng, bịt lối vào là không ai vào được`, () => {
@@ -236,7 +236,7 @@ for (const id of mapsOf('zombie')) test(`fps chốt cao ${id}: nhiều chốt nh
   useMap(id); try {
     const { V, near, open } = nav(), rev = V.map(() => []), L = CHOT[id], H = HOLDS.filter((h) => /^c\d/.test(h[4] || '')); V.forEach((v) => v.off || v.to.forEach(([j]) => rev[j].push(v))); assert.ok(L.length >= 9);
     L.forEach((c, i) => {
-      const P = H.filter((h) => h[4] === 'c' + i), base = c.y || 0; assert.ok(P.length >= 1 && P.length <= 4, `${id} chốt ${i}: ${P.length} chỗ`); if (c.t) assert.ok((c.t[2] - c.t[0]) * (c.t[3] - c.t[1]) < 6.5, 'bệ nhỏ');
+      const P = H.filter((h) => h[4] === 'c' + i), base = c.y || 0; assert.ok(P.length >= 1 && P.length <= 4, `${id} chốt ${i}: ${P.length} chỗ`); if (c.t) assert.ok(c.t[4] > 3 || (id !== 'trai' && id !== 'gau'), 'tường cao'); if (c.t) assert.ok((c.t[2] - c.t[0]) * (c.t[3] - c.t[1]) < 6.5, 'bệ nhỏ');
       for (const h of P) { const v = near(...h); assert.ok(Math.hypot(v.x - h[0], v.y - h[1], v.z - h[2]) < 0.75 && !v.off, `${id} chốt ${i} không lên được`); assert.ok(h[1] - base > 1.7, 'cao hơn tầm vuốt'); assert.ok(!rev[v.i].some((q) => q.y < base + 0.6), 'phải qua bậc'); }
     });
     const far = open.filter((v) => v.y < 0.1 && Math.min(...H.map((h) => Math.hypot(h[0] - v.x, h[2] - v.z))) > 13); assert.ok(far.length < open.length * 0.03, `${id}: ${far.length} ô xa mọi chốt, ví dụ ${far[0]?.x},${far[0]?.z}`);
@@ -244,12 +244,21 @@ for (const id of mapsOf('zombie')) test(`fps chốt cao ${id}: nhiều chốt nh
   } finally { useMap('nga'); }
 });
 
-test('fps thủ trên cao: đứng dưới hay đứng bậc không cào tới, bắn từ trên xuống thì zombie đang nhảy bị rơi, đạp thì văng ra', () => {
+test('fps thủ trên cao: tường đủ cao nên đứng dưới đất không cào tới, đứng ở bậc thì cào được; bắn từ trên xuống thì zombie đang nhảy bị rơi, đạp thì văng ra', () => {
   useMap('trai'); try {
     const c = CHOT.trai[0], [x0, z0, x1, z1, h] = c.t, b = c.b[0], X = (x0 + x1) / 2, Z = (z0 + z1) / 2, bx = (b[0] + b[2]) / 2, bz = (b[1] + b[3]) / 2;
-    assert.ok(!claws(x1 + 0.5, 0, Z, X, h, Z), 'đứng dưới đất'); assert.ok(!claws(x1 + 0.5, 1.4, Z, X, h, Z), 'nhảy từ dưới đất'); assert.ok(!claws(bx, b[4], bz, X, h, Z), 'đứng trên bậc'); assert.ok(claws(X, h, Z, X + 0.5, h, Z), 'đã lên mặt chốt'); assert.ok(claws(5, 0, 1.5, 6, 0, 1.5), 'cùng mặt đất'); assert.ok(claws(5, 0, 1.5, 6, 1.2, 1.5), 'người nhảy tại chỗ không né được');
-    const M = farm(6); M.Z.left = 0; M.step(); const z = M.men.find((p) => p.zom), a = M.men.find((p) => !p.zom && !p.vip); Object.assign(z, { bot: true, x: bx, y: 1.6, z: bz, vy: 5, air: true, safe: 0, wake: 0 }); Object.assign(a, { x: X, y: h, z: Z }); M.fx.length = 0;
+assert.ok(!claws(0, h) && !claws((6.6 * 1.08) ** 2 / 34, h), 'đứng hay nhảy từ dưới đất đều chưa với tới mặt chốt'); assert.ok(claws(b[4], h) && claws(BAC + 1.2, h), 'đứng bậc trên hoặc nhảy từ bậc dưới thì cào được'); assert.ok(claws(0, 0) && claws(0, 1.2) && claws(1.2, 0), 'cùng mặt đất thì nhảy cũng không né được');
+    const M = farm(6); M.Z.left = 0; M.step(); const z = M.men.find((p) => p.zom), a = M.men.find((p) => !p.zom && !p.vip); Object.assign(z, { bot: true, x: bx, y: 2.3, z: bz, vy: 5, air: true, safe: 0, wake: 0 }); Object.assign(a, { x: X, y: h, z: Z }); M.fx.length = 0;
     M.shot(a, 'ar', [z.ix, 0], 0, 1, 0); assert.ok(z.vy < 0, 'mất đà'); assert.equal(M.fx.find((e) => e.k === 'hurt').d, 1); const q = Math.hypot(z.kx, z.kz); Object.assign(z, { kx: 0, kz: 0, x: bx, y: 0, z: bz }); Object.assign(a, { x: bx + 1.5, y: 0, z: bz }); M.shot(a, 'ar', [z.ix, 0], 0, 1, 0); assert.ok(q > Math.hypot(z.kx, z.kz) * 2, 'bắn từ trên cao đẩy mạnh hơn');
     Object.assign(z, { kx: 0, kz: 0 }); assert.ok(M.kick(a)); assert.ok(Math.hypot(z.kx, z.kz) > KICK.q * 0.9); assert.ok(!M.kick(a), 'có hồi chiêu'); assert.ok(!M.kick(z), 'zombie không đạp');
   } finally { useMap('nga'); }
+});
+
+test('fps súng rơi: bị hạ thì rơi súng, vứt được, nhặt được, đổi thì khẩu cũ nằm lại đúng số đạn', () => {
+  useMap('nga'); const M = new Match([0, 1].map((t) => ({ hero: 'heo', team: t, kit: ['ar', 'pt', 'kn', ['nade'], 'zc', 'none', 'none', 'none', 'none'] })), [false, false], { rnd, mode: 'team', goal: 20 }); M.t = 0; const [a, b] = M.men; place(a, 0, 0, 10); a.yaw = 0; b.safe = a.safe = 0;
+  assert.ok(!M.chuck(a, 'kn', 1, 1), 'dao thì không vứt'); assert.ok(!M.chuck(a, 'sn', 1, 1), 'không có thì không vứt'); assert.ok(M.chuck(a, 'ar', 7, 9999)); assert.equal(a.kit[0], null); assert.equal(M.loot.length, 1); let q = M.loot[0]; assert.equal(q.mag, 7); assert.ok(q.res <= 135, 'không khai khống đạn được'); assert.ok(q.x > 0 && q.x < 2.1);
+  place(b, q.x, 0, q.z); b.kit = ['sn', 'pt', ...b.kit.slice(2)]; assert.ok(M.grab(b, q.id, 2, 11)); assert.equal(b.kit[0], 'ar'); assert.equal(M.loot[0].w, 'sn'); assert.deepEqual([M.loot[0].mag, M.loot[0].res], [2, 11], 'khẩu cũ nằm lại với số đạn còn');
+  assert.ok(M.grab(a, M.loot[0].id, 0, 0), 'ô trống thì nhặt luôn'); assert.equal(a.kit[0], 'sn'); assert.equal(M.loot.length, 0); assert.ok(!M.grab(a, q.id, 0, 0), 'nhặt rồi thì thôi');
+  b.w = 0; M.hurt(b, 500, a, 0, 'sn', 0, 0); assert.ok(b.dead > 0); assert.equal(M.loot.length, 1); assert.equal(M.loot[0].w, 'ar'); place(a, 20, 0, 0); assert.ok(!M.grab(a, M.loot[0].id, 0, 0), 'xa thì không nhặt được'); assert.ok(M.snap().l.length === 1); M.spawn(b); assert.equal(b.kit[0], 'ar', 'sống lại thì đủ súng');
+  const Z = farm(6, { kit: ['ak', 'pt', 'kn', ['nade'], 'zc', 'none', 'none', 'none', 'none'] }); Z.Z.left = 0; Z.step(); const n = Z.loot.length; assert.ok(n >= 1, 'hoá zombie thì rơi súng'); const h = Z.men.find((p) => !p.zom && !p.vip); Z.chuck(h, 'ak', 0, 0); assert.equal(h.kit[0], null); Z.zFill(h); assert.equal(h.kit[0], 'ak', 'hộp tiếp tế trả lại súng'); const z = Z.men.find((p) => p.zom); assert.ok(!Z.grab(z, Z.loot[0].id, 0, 0), 'zombie không nhặt'); z.safe = 0; Z.zDie(z, h, 0, 'pt'); assert.ok(z.dead <= 3, 'zombie sống lại nhanh');
 });
