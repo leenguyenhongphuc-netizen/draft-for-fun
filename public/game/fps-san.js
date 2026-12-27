@@ -1,6 +1,7 @@
 // Các sân mới của Biệt Đội Pum. Mỗi sân: build(put, wall) xếp khối, one = 1 là không tự lấy đối xứng, zhp là máu zombie của riêng sân đó (dò bằng bot cho hai phe ngang nhau), còn lại là các chỗ bot cần biết.
 // Sân đấu (kind 'duel') đối xứng quay nửa vòng nên hai đội như nhau: site là điểm A, B khi đội Đỏ giữ, wait là chỗ đội đặt tụ lại trước khi ập vào.
 // Sân zombie (kind 'zom'): holds chỗ thủ [x, y, z, hướng nhìn ra lối vào, tên chỗ, 1 = nhảy xuống thoát được], door là lối vào duy nhất của từng chỗ kín lưng, drops hộp tiếp tế, zspawn chỗ zombie dậy lại.
+// import { NEW } from './fps-san2.js';
 /** Khối 'dc' chặn người ở đúng chỗ đồ trang trí đã dựng hình (cột đèn, người tuyết, ngựa gỗ...), 'leaf' là tán lá thấp: bản thân khối không vẽ gì. [x, z, nửa bề ngang, cao, nửa bề dọc] */
 const deco = (put, L) => { for (const [x, z, r, h, q = r] of L) put(x - r, 0, z - q, x + r, h, z + q, 'dc'); };
 /** Cây thông: thân, và tán thấp ngang người nên người phải đi vòng */
@@ -108,6 +109,7 @@ export const MAPS = {
     },
   },
 };
+// Object.assign(MAPS, NEW); // bật khi đã có đủ hình của ba sân mới
 export const kindOf = (mode) => (mode === 'zombie' ? 'zom' : 'duel');
 /** Các sân chơi được ở một chế độ, sân đầu là mặc định */
 export const mapsOf = (mode) => Object.keys(MAPS).filter((k) => MAPS[k].kind === kindOf(mode));

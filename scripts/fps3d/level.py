@@ -1,6 +1,6 @@
 # Dựng sân "Ngã Tư Nhà Pum" từ đúng các khối va chạm trong public/game/fps-map.js, rồi nướng sẵn ánh sáng:
 #   node -e "import('./public/game/fps-map.js').then(m=>console.log(JSON.stringify(m.BOXES)))" > boxes.json
-#   (sân khác: SAN=dai|trai|hoc|vien và useMap(tên) trước khi in BOXES; xem.png: chỉ chụp thử, GOC=02 chọn góc, XEM=8 số mẫu)
+#   (sân khác: SAN=dai|trai|hoc|vien|pho|ga|gau và useMap(tên) trước khi in BOXES; xem.png: chỉ chụp thử, GOC=02 chọn góc, XEM=8 số mẫu)
 #   python level.py boxes.json <ra.bin> <ra_lightmap.png> <số mẫu> [xem.png]
 # Mặt lớn (tường, đường, mái): ô gạch lặp + bản đồ sáng. Đồ trang trí: màu nướng vào từng đỉnh.
 import os, sys, json, struct, math, random
@@ -265,7 +265,7 @@ def props():
         box(x - .9, y - r * 1.25 - 2.6, z - .9, x + .9, y - r * 1.25 - 1.3, z + .9, '#b9764a', .1); [rod(.05, 2.2, x + e * .8, y - r * 1.25 - .6, z + f * .8, '#8a5a3c', 6) for e in (-1, 1) for f in (-1, 1)]
 
 LAMPS = None; CAMS = (((-20, 1.6, 3), (0, 1.8, -1)), ((2.5, 1.6, 12), (-1, 2, 0)), ((-30, 1.6, -9), (-10, 2, 0)), ((0, 26, 30), (0, 0, 2)))
-SAN = {'trai': 'farm', 'dai': 'station', 'hoc': 'school', 'vien': 'park'}.get(os.environ.get('SAN'))
+SAN = {'trai': 'farm', 'dai': 'station', 'hoc': 'school', 'vien': 'park', 'pho': 'pho', 'ga': 'ga', 'gau': 'gau'}.get(os.environ.get('SAN'))
 if SAN: exec(open(os.path.join(HERE, SAN + '.py')).read())  # các sân khác, xem public/game/fps-san.js
 ground(); walls(); houses(); props(); print('KHOI', len(bpy.data.objects), 'MAT', len(Q), flush=True)
 
@@ -288,7 +288,7 @@ while True:
     if PK: break
     px *= .97
 print('SANG', round(px, 1), 'diem/m', flush=True)
-AVG = {'brick': .82, 'plaster': .92, 'siding': .85, 'wood': '#cf9258', 'road': '#8d889c', 'pave': '#ecd2be', 'cobble': '#bfadc4', 'grass': '#83c860', 'tile': .78, 'stone': '#ede3e1', 'signs': '#d0b0b0', 'signs2': '#d0b0b0'}
+AVG = {'brick': .82, 'plaster': .92, 'siding': .85, 'wood': '#cf9258', 'road': '#8d889c', 'pave': '#ecd2be', 'cobble': '#bfadc4', 'grass': '#83c860', 'tile': .78, 'stone': '#ede3e1', 'signs': '#d0b0b0', 'signs2': '#d0b0b0', 'signs3': '#d0b0b0'}
 def mulc(t, c): a = AVG[t]; r = [int(c.ljust(7, 'f')[i:i+2] if len(c) == 7 else c[1] * 2, 16) for i in (1, 3, 5)]; b = [a * 255] * 3 if not isinstance(a, str) else [int(a[i:i+2], 16) for i in (1, 3, 5)]; return '#%02x%02x%02x' % tuple(int(x * y / 255) for x, y in zip(r, b))
 V = []; F = []; U2 = []; mats = {}; mi = []; me = bpy.data.meshes.new('A')
 for i, (p, uv, t, c, k) in enumerate(Q):

@@ -457,6 +457,9 @@ export const sfx = {
     else if (k === 'ice') { noise(g, t, 0.25, { vol: 0.3, freq: 5200, type: 'highpass' }); [95, 90, 98, 86].forEach((n, i) => tone(g, midi(n), t + i * 0.045, 0.22, { type: 'triangle', vol: 0.09 })); }
     else if (k === 'beep') { tone(g, 1480, t, 0.09, { type: 'square', vol: 0.12, cutoff: 3200, attack: 0.002 }); tone(g, 1480, t, 0.12, { type: 'sine', vol: 0.2, attack: 0.002 }); }
     else if (k === 'set') { [76, 71, 76, 83].forEach((n, i) => tone(g, midi(n), t + i * 0.11, 0.13, { type: 'square', vol: 0.09, cutoff: 2600 })); }
+    else if (k === 'key') { noise(g, t, 0.03, { vol: 0.2, freq: 3200, type: 'bandpass', q: 3 }); tone(g, [1320, 1560, 1180][Math.floor(Math.random() * 3)], t, 0.08, { type: 'square', vol: 0.13, cutoff: 3000, attack: 0.002 }); }
+    else if (k === 'ratch') [0, 0.06, 0.12].forEach((d) => { noise(g, t + d, 0.03, { vol: 0.3, freq: 2300, type: 'bandpass', q: 5 }); tone(g, 520, t + d, 0.03, { type: 'square', vol: 0.09, cutoff: 1600 }); });
+    else if (k === 'fixed') { tone(g, 1480, t, 0.35, { type: 'square', vol: 0.09, glide: 0.25, cutoff: 2600 }); [67, 72, 76, 79, 84].forEach((n, i) => tone(g, midi(n), t + 0.12 + i * 0.07, 0.24, { type: 'triangle', vol: 0.16 })); }
     else if (k === 'zturn') { tone(g, 190 * r, t, 0.5, { type: 'sawtooth', vol: 0.16, glide: 0.45, cutoff: 900 }); tone(g, 140 * r, t + 0.08, 0.5, { type: 'triangle', vol: 0.3, glide: 0.6 }); noise(g, t, 0.35, { vol: 0.12, freq: 500, type: 'lowpass' }); }
     else if (k === 'act') { [67, 74, 79].forEach((n, i) => tone(g, midi(n), t + i * 0.05, 0.16, { type: 'triangle', vol: 0.14 })); noise(g, t, 0.2, { vol: 0.14, freq: 1200, type: 'bandpass', sweep: 3600 }); }
     else if (k === 'sup') [72, 76, 79, 84].forEach((n, i) => tone(g, midi(n), t + i * 0.045, 0.14, { type: 'triangle', vol: 0.12 }));
