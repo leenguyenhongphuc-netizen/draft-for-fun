@@ -109,7 +109,7 @@ export const MAPS = {
     },
   },
 };
-Object.assign(MAPS, { pho: NEW.pho, ga: NEW.ga }); // gau: bật khi có đủ hình
+Object.assign(MAPS, NEW);
 export const kindOf = (mode) => (mode === 'zombie' ? 'zom' : 'duel');
 /** Các sân chơi được ở một chế độ, sân đầu là mặc định */
 export const mapsOf = (mode) => Object.keys(MAPS).filter((k) => MAPS[k].kind === kindOf(mode));
