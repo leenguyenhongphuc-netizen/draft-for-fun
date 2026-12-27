@@ -30,7 +30,7 @@ def wheels(x0, x1, z, n):
         x = x0 + (q + .5) * (x1 - x0) / n
         for s in (-1, 1): cyl(.34, .1, (x, -(z + s * 1.32), .34), mat('#4a4f70', .5), .02, rot=(math.pi / 2, 0, 0), v=16); cyl(.13, .12, (x, -(z + s * 1.34), .34), mat(GO, .5), 0, rot=(math.pi / 2, 0, 0), v=10)
 def loco(a, c, m):  # đầu máy hơi nước mặt cười
-    x0, _, z0 = a; x1, h, z1 = c; f = 1 if not m else -1; X = lambda t: (x0 if f > 0 else x1) + f * t; cz = (z0 + z1) / 2; col = TC[m]; dk = ('#b8362f', '#2f5fb0')[m]; B = lambda t0, y0, za, t1, y1, zb, cc, bv=.05: box(min(X(t0), X(t1)), y0, za, max(X(t0), X(t1)), y1, zb, cc, bv); L = x1 - x0
+    x0, _, z0 = a; x1, h, z1 = c; f = 1 if not m else -1; X = lambda t: (x0 if f > 0 else x1) + f * t; cz = (z0 + z1) / 2; col = (TC[0], '#e8883a')[m]; dk = ('#b8362f', '#2f5fb0')[m]; B = lambda t0, y0, za, t1, y1, zb, cc, bv=.05: box(min(X(t0), X(t1)), y0, za, max(X(t0), X(t1)), y1, zb, cc, bv); L = x1 - x0
     B(0, .35, z0 + .1, L - .3, .95, z1 - .1, '#4a4f70', .05); B(.05, .9, z0 + .05, 2.5, 3.0, z1 - .05, col, .1); B(-.05, 2.96, z0 - .1, 2.65, 3.2, z1 + .1, GO, .06); B(.5, 1.75, z0 + .02, 2.0, 2.6, z1 - .02, '#8cc6ee', .03); cyl(1.05, L - 3.4, (X(2.4 + (L - 3.4) / 2), -cz, 1.95), mat(col, .45), .08, rot=(0, math.pi / 2, 0), v=26)
     for t in (3.2, 4.6, 5.9): cyl(1.08, .1, (X(t), -cz, 1.95), mat(GO, .4), .02, rot=(0, math.pi / 2, 0), v=26)
     cyl(1.0, .14, (X(L - .95), -cz, 1.95), mat('#fff3e0', .6), .04, rot=(0, math.pi / 2, 0), v=26); T = L - .86
