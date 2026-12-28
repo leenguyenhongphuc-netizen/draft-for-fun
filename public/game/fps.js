@@ -45,9 +45,9 @@ export const GUNS = {
   tl: { name: 'Súng Thanh Long', dmg: 19, head: 40, mag: 200, spare: 100, gap: 0.1, load: 6, auto: 1, spread: 0.018, run: 0.05, bloom: 0.0004, max: 0.01, kick: [0.0075, 0.006], speed: 4.15, draw: 0.85, fall: [24, 46, 0.65], zd: 1.25 },
   // chỉ có ở zombie: súng của Hero và vuốt, đồ của zombie (dmg: sát thương lên Hero, người thường trúng là lây)
   hr: { name: 'Pháo Sầu Riêng', dmg: 58, head: 108, mag: 40, spare: 240, gap: 0.12, load: 2.2, auto: 1, spread: 0.006, run: 0.012, bloom: 0.002, max: 0.02, kick: [0.012, 0.005], speed: 5.7, draw: 0.5 },
-  zc: { name: 'Vuốt Zombie', dmg: 45, back: 45, gap: 0.8, reach: 1.9, speed: 5.65, draw: 0.2 },
-  zs: { name: 'Lưỡi Hái', dmg: 60, back: 60, gap: 0.66, reach: 2.35, speed: 5.4, draw: 0.3 },
-  zh: { name: 'Chày Giã Tỏi', dmg: 95, back: 95, gap: 1.15, reach: 2.1, speed: 5.55, draw: 0.35 },
+  zc: { name: 'Vuốt Zombie', dmg: 45, back: 45, gap: 0.8, reach: 2.25, speed: 6.45, draw: 0.2 },
+  zs: { name: 'Lưỡi Hái', dmg: 60, back: 60, gap: 0.66, reach: 2.7, speed: 6.2, draw: 0.3 },
+  zh: { name: 'Chày Giã Tỏi', dmg: 95, back: 95, gap: 1.15, reach: 2.45, speed: 6.35, draw: 0.35 },
 };
 /** Sức đẩy lùi zombie của mỗi phát trúng (mét/giây) */
 export const PUSH = { ar: 1.7, sm: 1.1, sg: 1.3, sn: 11, mg: 1.6, ak: 2.3, pd: 0.9, dm: 4, as: 1.05, pt: 2, rv: 5, mp: 0.9, gt: 1, cu: 1.6, bd: 4.3, tl: 1.7, hr: 4.6, kn: 7, pn: 12, sp: 8, nade: 9 };

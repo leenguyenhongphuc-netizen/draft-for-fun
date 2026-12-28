@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, ARMOR, BODYS, HEADS, ZARMS, armorOf, packArmor, openArmor, BAG, inSmoke } from '../public/game/fps.js';
 import { BAC, CHOT } from '../public/game/fps-chot.js';
-import { KICK, LUNGE, ZFIRST } from '../public/game/fps-zombie.js';
+import { KICK, LUNGE, ZFIRST, ZHP, ZT } from '../public/game/fps-zombie.js';
 import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
 import { MAPS, mapsOf } from '../public/game/fps-san.js';
 import { ST, stLoot } from '../public/game/fps-st.js';
@@ -292,4 +292,8 @@ test('Sinh tử: bot tự chạy nhặt súng rồi mới đi đánh, chơi hế
 test('Sinh tử: phòng chờ chọn được, số hiệp và giờ riêng, sân nhớ riêng; đổi đồ giữa trận không cho súng', () => {
   const R = room(1); assert.equal(R.action(0, { a: 'conf', mode: 'st', n: 5, cw: 3, ct: 75 }), null); const v = R.viewFor('p0').fp; assert.deepEqual([v.mode, v.seats, v.map, v.aim], ['st', 10, 'mua', 3]);
   assert.ok(!R.start()); try { const M = R.match, p = M.men[R.g.order.indexOf(0)]; assert.equal(M.mode, 'st'); assert.equal(M.time, 75); R.onFast(0, { sp: p.sp, c: [[1, 7, ['gt', 'rv', 'sp', ['nade'], 'zc', 'none', 'dong', 'lac', 'dan']], [2, 9, 1]] }); assert.deepEqual(p.kit.slice(0, 4), [null, null, 'sp', []]); assert.equal(p.bag, 0); R.onFast(0, { sp: p.sp, c: [[3, 1, 0, [1, 1], 0, 1, 0]] }); assert.equal(M.men[1].hp, HP, 'chưa nhặt thì không bắn được'); M.over = 0; R.done(); assert.ok(R.meta.sum.won); } finally { R.destroy(); }
+});
+test('fps zombie: chạy nhanh hơn người cầm súng, người vừa bị lây không quá mỏng, bot phe người không kéo cả đội lên chốt cao', () => {
+  for (const k of ['zc', 'zs', 'zh']) for (const w of MAIN) assert.ok(GUNS[k].speed > GUNS[w].speed || w === 'sm' || w === 'pd', k + w); for (const n of [4, 5, 6, 7, 8, 9, 10]) assert.ok(ZHP.inf * ZHP.n[n] >= 580, 'phòng ' + n);
+  assert.ok(ZT.bot.every(([hit, gap, run]) => hit < 1 && gap > 1 && run < 1), 'zombie bot vụng hơn người thật'); let up = 0, all = 0; for (let g = 0; g < 6; g++) { const M = farm(10, { bot: 1, map: 'trai' }); for (let i = 0; i < 30 * 70; i++) { M.step(); if (M.Z.ph === 'play' && i % 30 === 0) for (const p of M.men) if (!p.zom) { all++; up += p.y > 1.5; } } } assert.ok(up / all < 0.6, 'trên cao ' + up / all);
 });
