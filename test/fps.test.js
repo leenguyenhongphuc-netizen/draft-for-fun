@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
@@ -302,3 +303,4 @@ test('fps phòng: bạn bè vào chung đội được, bấm đổi đội khô
   assert.equal(r.start(), null); try { const M = r.match; assert.equal(M.men.length, 6); assert.deepEqual([0, 1].map((t) => M.men.filter((p) => p.team === t).length), [3, 3]); assert.deepEqual(M.men.filter((p) => !p.bot).map((p) => p.team), [0, 0]); } finally { r.destroy(); }
   const q = room(2); q.action(0, { a: 'conf', mode: 'team', n: 1 }); assert.match(q.action(0, { a: 'team' }), /đủ 1 người/); q.destroy();
 });
+test('fps hình: số mạng của nhân vật (u.sp) chỉ ghi một chỗ, kẻo người bị hạ cứ đứng như hình nộm', () => { assert.equal(readFileSync(new URL('../public/ui/fps.js', import.meta.url), 'utf8').match(/\bu\.sp = /g).length, 1); });
