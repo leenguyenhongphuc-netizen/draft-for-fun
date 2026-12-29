@@ -297,3 +297,8 @@ test('fps zombie: chạy nhanh hơn người cầm súng, người vừa bị l�
   for (const k of ['zc', 'zs', 'zh']) for (const w of MAIN) assert.ok(GUNS[k].speed > GUNS[w].speed || w === 'sm' || w === 'pd', k + w); for (const n of [4, 5, 6, 7, 8, 9, 10]) assert.ok(ZHP.inf * ZHP.n[n] >= 580, 'phòng ' + n);
   assert.ok(ZT.bot.every(([hit, gap, run]) => hit < 1 && gap > 1 && run < 1), 'zombie bot vụng hơn người thật'); let up = 0, all = 0; for (let g = 0; g < 6; g++) { const M = farm(10, { bot: 1, map: 'trai' }); for (let i = 0; i < 30 * 70; i++) { M.step(); if (M.Z.ph === 'play' && i % 30 === 0) for (const p of M.men) if (!p.zom) { all++; up += p.y > 1.5; } } } assert.ok(up / all < 0.6, 'trên cao ' + up / all);
 });
+test('fps phòng: bạn bè vào chung đội được, bấm đổi đội không đẩy người khác đi, bot lấp chỗ trống', () => {
+  const r = room(2), T = () => r.picks().filter((x) => x && !x.bot).map((x) => x.team); r.action(0, { a: 'conf', mode: 'team', n: 3 }); assert.deepEqual(T(), [0, 1]); assert.equal(r.action(0, { a: 'team' }), null); assert.deepEqual(T(), [1, 1]); r.action(1, { a: 'team', t: 0 }); assert.deepEqual(T(), [1, 0]); r.action(0, { a: 'team', t: 0 }); assert.deepEqual(T(), [0, 0]);
+  assert.equal(r.start(), null); try { const M = r.match; assert.equal(M.men.length, 6); assert.deepEqual([0, 1].map((t) => M.men.filter((p) => p.team === t).length), [3, 3]); assert.deepEqual(M.men.filter((p) => !p.bot).map((p) => p.team), [0, 0]); } finally { r.destroy(); }
+  const q = room(2); q.action(0, { a: 'conf', mode: 'team', n: 1 }); assert.match(q.action(0, { a: 'team' }), /đủ 1 người/); q.destroy();
+});
