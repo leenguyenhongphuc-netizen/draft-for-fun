@@ -99,15 +99,16 @@ export const PRICE = { vh: 130000, vb: 160000, vd: 120000, vu: 95000, yta: 45000
   tre: 8000, dong: 14000, gio: 10000, non: 7000, bao: 9000, lac: 14000, toi: 14000, dan: 9000, gai: 12000, meo: 8000, tho: 8000, gau: 10000, soc: 10000, coc: 10000, cao: 12000, vit: 12000, nhim: 14000, cut: 14000 };
 export const RULES = { all: 'Mọi loại súng', pt: 'Chỉ súng lục', sn: 'Chỉ bắn tỉa', kn: 'Chỉ dao' };
 export const GOALS = [0, 15, 30, 50], TIMES = [180, 300, 480];
-/** Túi đồ [súng chính, súng lục, cận chiến, [lựu đạn trong balo], vuốt zombie, đồ zombie, giáp thân, giáp đầu, giáp zombie, nhân vật zombie] sau khi áp luật trận; null: ô đó trống */
+/** Túi đồ [súng chính, súng lục, cận chiến, [lựu đạn trong balo], vuốt zombie, đồ zombie, giáp thân, giáp đầu, giáp zombie, nhân vật zombie, súng ngắm cho luật bắn tỉa] sau khi áp luật trận; null: ô đó trống */
+export const SNIPE = ['sn', 'dm', 'vb', 'vd']; // súng có ống ngắm, dùng được ở luật chỉ bắn tỉa
 export const kitOf = (rule, k) => {
-  const a = MAIN.includes(k?.[0]) ? k[0] : 'ar', b = SIDE.includes(k?.[1]) ? k[1] : 'pt', c = KNIFE.includes(k?.[2]) && !(rule === 'kn' && isVip(k[2])) ? k[2] : 'kn', n = Array.isArray(k?.[3]) ? NADES.filter((q) => k[3].includes(q)).slice(0, BAG) : ['nade'], g = (L, q) => (L.includes(q) ? q : 'none'), z = [CLAW.includes(k?.[4]) ? k[4] : 'zc', GEAR[k?.[5]] ? k[5] : 'none', ...(rule === 'kn' ? ['none', 'none'] : [g(BODYS, k?.[6]), g(HEADS, k?.[7])]), g(ZARMS, k?.[8]), ZCH[k?.[9]] ? k[9] : 'pum']; // chỉ dao: dao đánh xuyên giáp nên cất giáp cho công bằng
-  return rule === 'pt' ? [null, b, c, n, ...z] : rule === 'sn' ? ['sn', null, c, [], ...z] : rule === 'kn' ? [null, null, c, [], ...z] : [a, b, c, n, ...z];
+  const a = MAIN.includes(k?.[0]) ? k[0] : 'ar', b = SIDE.includes(k?.[1]) ? k[1] : 'pt', c = KNIFE.includes(k?.[2]) ? k[2] : 'kn', n = Array.isArray(k?.[3]) ? NADES.filter((q) => k[3].includes(q)).slice(0, BAG) : ['nade'], g = (L, q) => (L.includes(q) ? q : 'none'), z = [CLAW.includes(k?.[4]) ? k[4] : 'zc', GEAR[k?.[5]] ? k[5] : 'none', g(BODYS, k?.[6]), g(HEADS, k?.[7]), g(ZARMS, k?.[8]), ZCH[k?.[9]] ? k[9] : 'pum', SNIPE.includes(k?.[10]) ? k[10] : SNIPE.includes(a) ? a : 'sn']; // luật nào cũng giữ đồ đã chọn, chỉ cất loại súng mà luật không cho
+  return rule === 'pt' ? [null, b, c, n, ...z] : rule === 'sn' ? [z[6], null, c, [], ...z] : rule === 'kn' ? [null, null, c, [], ...z] : [a, b, c, n, ...z];
 };
 /** Bỏ đồ VIP ra khỏi túi, dành cho bot (cả lúc bot cầm máy thay người rớt mạng) */
-export const noVip = (k) => { if (!k) return k; const o = k.slice(), d = ['ar', 'pt', 'kn']; for (let i = 0; i < 3; i++) if (isVip(o[i])) o[i] = d[i]; if (Array.isArray(o[3])) { o[3] = [...new Set(o[3].map((q) => (q === 'vn' ? 'nade' : q === 'vi' ? 'ic' : q)))]; } if (o[9]) o[9] = 'pum'; return o; };
+export const noVip = (k) => { if (!k) return k; const o = k.slice(), d = ['ar', 'pt', 'kn']; for (let i = 0; i < 3; i++) if (isVip(o[i])) o[i] = d[i]; if (Array.isArray(o[3])) { o[3] = [...new Set(o[3].map((q) => (q === 'vn' ? 'nade' : q === 'vi' ? 'ic' : q)))]; } if (o[9]) o[9] = 'pum'; if (isVip(o[10])) o[10] = 'sn'; return o; };
 /** Đầu hiệp Sinh Tử: ai cũng như ai, chỉ có dao; giáp và lựu đạn cất hết */
-export const bare = (k) => { const q = kitOf('kn', k); return [null, null, q[2], [], q[4], q[5], 'none', 'none', 'none', q[9]]; };
+export const bare = (k) => { const q = kitOf('kn', noVip(k)); return [null, null, q[2], [], q[4], q[5], 'none', 'none', 'none', k?.[9] in ZCH ? k[9] : 'pum', 'sn']; };
 const top1 = (k) => k[0] || k[1] || k[2] || 'kn', bagOf = (k) => k[3].reduce((a, q) => a | (1 << NADES.indexOf(q)), 0);
 /** Bắn xa thì sát thương giảm dần */
 export const falloff = (G, l) => (G.fall ? 1 - (1 - G.fall[2]) * clamp((l - G.fall[0]) / (G.fall[1] - G.fall[0]), 0, 1) : 1);
@@ -164,7 +165,7 @@ export class Match {
     if (this.Z) return this.zHurt(p, n, by, head, w, x, z, cnt);
     if (this.C && this.C.ph !== 'play' && this.C.ph !== 'set') return false;
     if (p.dead || p.safe > 0 || this.over >= 0 || this.t < 0 || (by && by !== p && !this.foe(by, p))) return false;
-    p.hitT = this.t; if (!isMelee(w)) n *= head ? p.ar.head : p.ar.body;
+    p.hitT = this.t; if (!isMelee(w) || this.rule === 'kn') n *= head ? p.ar.head : p.ar.body;
     const real = Math.min(p.hp, n); p.hp -= n; if (by && by !== p) { by.dmg += real; p.by.set(by.ix, (p.by.get(by.ix) || 0) + real); }
     if (p.bot && by && by !== p) { const B = p.B; B.last = { x: by.x, y: by.y, z: by.z }; B.mad = this.t + 4; B.madBy = by.ix; if (!B.tgt) { B.tgt = by; B.seen = 0; B.alert = 1.2; } }
     this.emit('hurt', { u: p.ix, by: by ? by.ix : -1, x, z, n: Math.round(real), h: head ? 1 : 0 });
