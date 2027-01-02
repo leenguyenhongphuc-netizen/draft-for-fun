@@ -347,12 +347,15 @@ for k, L in grp.items():
                     if z.index not in seen: seen.add(z.index); st.append(z)
             if CHOT: vs = np.array([(w.co.x, w.co.z, -w.co.y) for w in I]); m0 = (vs.min(0) + vs.max(0)) / 2
             if CHOT and any(all(b['a'][n] - .06 < m0[n] < b['b'][n] + .06 for n in range(3)) for b in CHOT): continue  # chốt cao: mặt khuất bị tối là bình thường, đừng chia nhỏ
-            if len(I) < 60 and np.median([q[w.index].max() for w in I]) < .16: E += list({e for w in I for e in w.link_edges if e.calc_length() > .3})
+            if len(I) < 60 and np.median([q[w.index].max() for w in I]) < (.045 if SID == 'me' else .16): E += list({e for w in I for e in w.link_edges if e.calc_length() > .3})
         if E: bmesh.ops.subdivide_edges(bm, edges=E, cuts=3, use_grid_fill=True); bm.to_mesh(o.data); o.data.color_attributes.remove(o.data.color_attributes['bk']); c = bake(o, 'COMBINED'); print('CHIA', k, len(E), flush=True)
         bm.free()
-    DEN = c.max(1) < .035; c = heal(o, c); ww = c.max(1) < .02; print('TOI', k, int(DEN.sum()), '->', int(ww.sum()), flush=True); np.save(lmout + f'_den{k}.npy', np.array([v.co for v in o.data.vertices])[ww]); v, nr, t = tris(o); 
+    DEN = c.max(1) < .035
+    if k == 'xa' and SID == 'me': c[c.max(1) < .1] = 0  # cảnh xa ở ngoài trời: đỉnh tối là do cắm trong khối khác, lấy màu đỉnh bên cạnh
+    c = heal(o, c); ww = c.max(1) < .02; print('TOI', k, int(DEN.sum()), '->', int(ww.sum()), flush=True); np.save(lmout + f'_den{k}.npy', np.array([v.co for v in o.data.vertices])[ww]); v, nr, t = tris(o); 
     # chia khối quá 65k đỉnh
     order = np.arange(len(t) // 3); T = t.reshape(-1, 3); start = 0
+    if SID == 'me': e_ = np.max([np.linalg.norm(v[T[:, a_]] - v[T[:, (a_ + 1) % 3]], axis=1) for a_ in range(3)], 0); bo_ = DEN[T].all(1) & (e_ < .7); print('KHUAT', k, int(bo_.sum()), '/', len(T), flush=True); T = T[~bo_]  # mảnh nhỏ nằm lọt hẳn trong khối khác: không ai thấy
     while start < len(T):
         end = min(len(T), start + 60000)
         while True:

@@ -60,7 +60,7 @@ def dovat4(k, a, c, i):
         box(a[0], 0, a[2], c[0], 1.5, c[2], '#d9785a', .1); ball(r, cx, 1.5, cz, '#e08a68', (1, .9, 1), 22); [rod(r + .03, .14, cx, y, cz, '#ffd8b8', 24) for y in (1.5,)]; rod(.5, 1.5, cx, H + .1, cz, '#c9664a', 16, bev=.04); rod(.6, .2, cx, H + .85, cz, '#ffffff', 16)
         for ax, s, C_ in (('x', -1, a[0]), ('x', 1, c[0]), ('z', -1, a[2]), ('z', 1, c[2])): u = cz if ax == 'x' else cx; bx(ax, s, C_, u - .6, u + .6, 0, 1.15, .04, '#4a2a3c', .1); lit(bx(ax, s, C_, u - .42, u + .42, .08, .6, .06, '#ffb04a', .1), '#ff8a3a', 2.2); [box(x - .06, 1.0, z - .06, x + .06, 1.3, z + .06, '#ffe0c0', .02) for x, z in ((a[0] + .1, a[2] + .1),)]
     elif k == 'thaptron':  # tháp tròn nóc nhọn
-        box(a[0], 0, a[2], c[0], .8, c[2], '#d8b8d0', .1); rod(r - .05, H - .6, cx, .4 + H / 2, cz, '#f3e6ee', 26, bev=.03); [rod(r, .2, cx, y, cz, '#d8b8d0', 26) for y in (2.9, H - .1)]; cone(r + .5, .03, 3.6, (cx, -cz, H + 1.8), mat('#7f8fe8', .7), v=26); ball(.2, cx, H + 3.65, cz, '#ffd34d', seg=10)
+        box(a[0], 0, a[2], c[0], .8, c[2], '#d8b8d0', .1); [rod(r - .05, y1 - y0, cx, (y0 + y1) / 2, cz, '#f3e6ee', 26) for y0, y1 in ((.82, 2.78), (3.02, H - .22))]; [rod(r, .2, cx, y, cz, '#d8b8d0', 26) for y in (2.9, H - .1)]; cone(r + .5, .03, 3.6, (cx, -cz, H + 1.8), mat('#7f8fe8', .7), v=26); ball(.2, cx, H + 3.65, cz, '#ffd34d', seg=10)
         for ax, s, C_ in (('x', -1, a[0]), ('x', 1, c[0]), ('z', -1, a[2]), ('z', 1, c[2])): u = cz if ax == 'x' else cx; C2 = C_ - s * .05; bx(ax, s, C2, u - .62, u + .62, .7, 2.2, .1, '#a86a48', .06); window(ax, s, C2, u, 4.3, .9, 1.2, '#ffffff', '#7f8fe8', True, True); co(ax, s, C2, u + 1.25, 5.6, .6, 1.5, CO_[(s + 1) // 2 + (ax == 'x') * 2])
     else: return _vat6(k, a, c, i)
     return True
@@ -79,6 +79,15 @@ def xa_me(X, Z):
         elif k[:2] == ['siding', '#bfeee0'] and a[1] == 0 and max(W, D) > 1.3 and c[1] > 3:  # khung kính
             al = W > D; L = max(W, D); n = max(1, int(L / 1.15)); u0 = a[0] if al else a[2]
             for s in (-1, 1): ax, C_ = ('z', c[2] if s > 0 else a[2]) if al else ('x', c[0] if s > 0 else a[0]); [lit(bx(ax, s, C_, u0 + q * L / n + .09, u0 + (q + 1) * L / n - .09, y0, y1, .025, '#d8f6ff', 0), '#c8f0ff', .22) for q in range(n) for y0, y1 in ((.95, 2.1), (2.25, 3.35))]
+    for i, b, k in TB:  # tường thành đỡ trơn: đá lộ ra, dây leo có hoa
+        a, c = b['a'], b['b']; W, D = c[0] - a[0], c[2] - a[2]; L = max(W, D); al = W > D
+        if k[:2] != ['stone', '#f0dfe6'] or a[1] > .1 or c[1] < 3 or L < 1.5: continue
+        for s in (-1, 1):
+            ax, C_, u0 = ('z', c[2] if s > 0 else a[2], a[0]) if al else ('x', c[0] if s > 0 else a[0], a[2])
+            for q in range(int(L * 1.1)): u = u0 + .4 + (L - .8) * R.random(); y = .5 + .3 * R.randrange(0, int((c[1] - 1.1) / .3)); w = .2 + .1 * R.random(); bx(ax, s, C_, u - w, u + w, y, y + .24, .035, ('#e2c8d8', '#fbf0f6', '#d3b9d6')[R.randrange(3)], 0)
+            if L > 2.4 and (i + (s > 0)) % 2:
+                u = u0 + .7 + (L - 1.4) * R.random(); h = min(c[1] - .7, 3.2)
+                for q in range(8): x, Y, z = at(ax, C_, s, u + .28 * math.sin(q * 1.9), .2 + q * h / 8, .02); r = .42 - .025 * q; blob(r, (x, -z, Y), LA[q % 3], .2, 8, (1, .3, .85) if al else (.3, 1, .85), seed=q + i); x, Y, z = at(ax, C_, s, u + .28 * math.sin(q * 1.9) + (.15 if q % 2 else -.15), .3 + q * h / 8, .15); q % 2 and ball(.07, x, Y, z, HO[(i + q // 3) % 5], seg=5)
     for z in (12.6, 15.6, 18.6, 21.6, 24.6):  # vòm nhà kính
         P = [(19 + math.cos(t) * 6.9, 3.6 + math.sin(t) * 2.7, z) for t in [math.pi * q / 10 for q in range(11)]]; [beam(P[q], P[q + 1], .07, '#ffffff', 6) for q in range(10)]
     [beam((19 + math.cos(t) * 6.9, 3.6 + math.sin(t) * 2.7, 11.2), (19 + math.cos(t) * 6.9, 3.6 + math.sin(t) * 2.7, 25.8), .05, '#ffffff', 6) for t in (.6, 1.1, math.pi / 2, 2.04, 2.54)]
@@ -89,6 +98,6 @@ def xa_me(X, Z):
     sign('CHO', 'x', -1, 9.2, 14.2, 2.88, 1.9, .5); sign('CAPHE', 'z', -1, 9.4, .8, 2.45, 2.4, .6)
     bunting((9.2, 3.3, 9), (-3.9, 3.5, 9.5), 20, .6); bunting((9.2, 3.3, 19.5), (2.8, 3.4, 19.2), 10, .4); bunting((3, 3.5, 15.3), (9.2, 3.3, 20), 12, .5); bunting((-8.8, 3.2, 25.6), (-3.4, 3.4, 24.9), 10, .4); bunting((5.4, 4.9, -7.9), (13.6, 4.9, 2.8), 16, .9); bunting((26, 3.3, 11.6), (33.8, 3.3, 19), 14, .6)
     doi(X, Z, ('#a8d890', '#94cc82', '#c0e4a0')); vanh(X, Z, 56, 3, lambda i, x, z: blob(1.9 + .7 * R.random(), (x, -z, 3), LA[i % 3], .15, 10, seed=i)); nuixa(X, Z, 13, 36, ('#a8b8ec', '#bcc8f4', '#94a8e2'), 30, '#ffffff', 18)
-    for x, z, h, r, c in ((-18, -62, 26, 5, '#ff7f9f'), (-6, -66, 34, 6, '#7f8fe8'), (8, -64, 24, 5, '#ffc43d'), (62, 10, 22, 4.4, '#ff7f9f'), (66, 22, 28, 5, '#7f8fe8'), (-66, 20, 22, 4.6, '#ffc43d')): rod(r, h, x, h / 2, z, '#f6eaf2', 18); rod(r + .5, 1.2, x, h, z, '#ffffff', 18); cone(r + 1, .1, r * 2.3, (x, -z, h + .6 + r * 1.15), mat(c, .7), v=18); [box(x - .8, y, z - r - .1, x + .8, y + 2.4, z + r + .1, '#8a7ab8', .2) for y in (h * .45, h * .72)]
+    for x, z, h, r, c in ((-18, -62, 26, 5, '#ff7f9f'), (-6, -66, 34, 6, '#7f8fe8'), (8, -64, 24, 5, '#ffc43d'), (62, 10, 22, 4.4, '#ff7f9f'), (66, 22, 28, 5, '#7f8fe8'), (-66, 20, 22, 4.6, '#ffc43d')): [rod(r, h * .25 - .2, x, h * (q + .5) / 4, z, '#f6eaf2', 18) for q in range(4)]; [rod(r + .25, .5, x, h * q / 4, z, '#ffffff', 18) for q in (1, 2, 3)]; rod(r + .5, 1.2, x, h, z, '#ffffff', 18); cone(r + 1, .1, r * 2.3, (x, -z, h + .6 + r * 1.15), mat(c, .7), v=18); [box(x - .8, y, z - r - .1, x + .8, y + 2.4, z + r + .1, '#8a7ab8', .2) for y in (h * .45, h * .72)]
 DEN4 = [(3.4, 170, '#ffe0b0', (-1.5, -23.5), (1.5, -18.8)), (2.7, 120, '#ffe0b0', (-2.6, -1.4), (3, -5.6)), (2.4, 80, '#ffe2bc', (-.6, 14), (-.4, 20.4)), (2.8, 120, '#ffe0b0', (29, -21.4), (33.6, -23.4), (34, -17.6)), (3.0, 60, '#ffd8a0', (8.5, -10.4), (18.6, -10.4))]
 TROI4 = ('#d4e2ff', 1.08, 33, 8, -38, 4.2, '#fff0cc', '#d8c8ff')
