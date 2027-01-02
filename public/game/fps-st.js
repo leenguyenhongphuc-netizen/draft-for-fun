@@ -1,6 +1,6 @@
 // 🔪 Chế độ Sinh Tử của Biệt Đội Pum: vào hiệp ai cũng chỉ có dao, súng nằm sẵn trên đường, chạy tới nhặt rồi đấu nhau quanh ngã tư.
 // Mỗi hiệp mỗi người một mạng, đội nào hạ hết đội kia thì thắng hiệp. Các hàm ở đây được gắn vào lớp Match của fps.js, dùng chung khung hiệp `this.C` với C4 (C.st = 1).
-import { DT, GUNS, SIDE, WKEYS } from './fps.js';
+import { DT, GUNS, SIDE, WKEYS, isVip } from './fps.js';
 import { walk, SPAWN, LAY } from './fps-map.js';
 
 export const ST = { prep: 4, end: 4, max: 60 };
@@ -10,7 +10,7 @@ const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Súng rải đầu hiệp cho đội n người: [tên, x, y, z]. Hai nửa sân giống hệt nhau (quay nửa vòng); đủ cho cả đội mỗi người một khẩu gần nhà */
 export function stLoot(n, rnd = Math.random) {
   const mix = (L) => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }, out = [], two = (w, [x, z]) => { out.push([w, x, 0, z], [w, -x, 0, -z]); };
-  const [first, ...more] = [rnd() < 0.5 ? 'ar' : 'ak', ...mix(HOME)], home = [first, ...more.filter((w, i) => w !== first || i > 3)], far = mix(FAR), side = mix(SIDE);
+  const [first, ...more] = [rnd() < 0.5 ? 'ar' : 'ak', ...mix(HOME)], home = [first, ...more.filter((w, i) => w !== first || i > 3)], far = mix(FAR), side = mix(SIDE.filter((w) => !isVip(w)));
   mix(LAY.home.slice(0, n + 1)).forEach((q, i) => two(home[i % home.length], q)); LAY.side.slice(0, n > 2 ? 2 : 1).forEach((q, i) => two(side[i], q));
   LAY.far.slice(0, Math.min(LAY.far.length, n)).forEach((q, i) => two(far[i % far.length], q)); out.push([MID[Math.floor(rnd() * MID.length)], LAY.mid[0], 0, LAY.mid[1]]); return out;
 }

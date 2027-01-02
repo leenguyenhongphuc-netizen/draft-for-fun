@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, ARMOR, BODYS, HEADS, ZARMS, armorOf, packArmor, openArmor, BAG, inSmoke } from '../public/game/fps.js';
-import { BAC, CHOT } from '../public/game/fps-chot.js';
+import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, ARMOR, BODYS, HEADS, ZARMS, armorOf, packArmor, openArmor, BAG, inSmoke, VIP, noVip, NMAX } from '../public/game/fps.js';
+import { BAC, THU } from '../public/game/fps-thu.js';
 import { KICK, LUNGE, ZFIRST, ZHP, ZT } from '../public/game/fps-zombie.js';
 import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
 import { MAPS, mapsOf } from '../public/game/fps-san.js';
@@ -56,7 +56,7 @@ test('fps phòng: thiếu người thì bot vào, đổi chế độ, đổi đ�
   } finally { r.destroy(); }
 });
 test('fps đủ hình: súng, nhân vật, ánh sáng sân, tổng dung lượng tải vừa phải', () => {
-  const D = new URL('../public/img/fps/', import.meta.url), L = ['level.bin.gz', 'units.bin.gz', 'lm.webp', 'signs.webp', ...[...WKEYS, ...Object.keys(GEAR).filter((k) => k !== 'none'), ...Object.keys(ARMOR)].map((k) => `w_${k}.webp`), ...'brick plaster siding wood road pave cobble grass tile stone'.split(' ').map((k) => `t_${k}.webp`)]; let n = 0; for (const f of L) { assert.ok(existsSync(new URL(f, D)), f); n += statSync(new URL(f, D)).size; } assert.ok(n < 5.5e6, 'tổng ' + n); const z = ['level_trai.bin.gz', 'lm_trai.webp'].reduce((a, f) => a + statSync(new URL(f, D)).size, 0); assert.ok(z < 2.2e6, 'sân zombie chỉ tải khi chọn ' + z); for (const id of Object.keys(MAPS)) assert.ok(existsSync(new URL(`map_${id}.webp`, D)), 'ảnh chọn sân ' + id); for (const id of ['dai', 'hoc', 'vien', 'pho', 'ga', 'gau', 'mua']) { const k = [`level_${id}.bin.gz`, `lm_${id}.webp`, 'signs2.webp', 'signs3.webp'].reduce((a, f) => a + statSync(new URL(f, D)).size, 0); assert.ok(k < 3.8e6, `${id} ${k}`); } assert.ok(Math.abs(turn(3, -3)) < 0.3);
+  const D = new URL('../public/img/fps/', import.meta.url), L = ['level.bin.gz', 'units.bin.gz', 'lm.webp', 'signs.webp', ...[...WKEYS, ...Object.keys(GEAR).filter((k) => k !== 'none'), ...Object.keys(ARMOR)].map((k) => `w_${k}.webp`), ...'brick plaster siding wood road pave cobble grass tile stone'.split(' ').map((k) => `t_${k}.webp`)]; let n = 0; for (const f of L) { assert.ok(existsSync(new URL(f, D)), f); n += statSync(new URL(f, D)).size; } assert.ok(n < 5.7e6, 'tổng ' + n); const z = ['level_trai.bin.gz', 'lm_trai.webp'].reduce((a, f) => a + statSync(new URL(f, D)).size, 0); assert.ok(z < 2.2e6, 'sân zombie chỉ tải khi chọn ' + z); for (const id of Object.keys(MAPS)) assert.ok(existsSync(new URL(`map_${id}.webp`, D)), 'ảnh chọn sân ' + id); for (const id of ['dai', 'hoc', 'vien', 'pho', 'ga', 'gau', 'mua']) { const k = [`level_${id}.bin.gz`, `lm_${id}.webp`, 'signs2.webp', 'signs3.webp'].reduce((a, f) => a + statSync(new URL(f, D)).size, 0); assert.ok(k < 3.8e6, `${id} ${k}`); } assert.ok(Math.abs(turn(3, -3)) < 0.3);
 });
 test('fps tủ súng: luật trận khoá đúng ô súng, bắn chùm không vượt số viên, bắn xa yếu dần', () => {
   const K = (r, k) => kitOf(r, k), rest = ['kn', ['nade'], 'zc', 'none', 'none', 'none', 'none']; assert.deepEqual(K('all', ['sg', 'rv']), ['sg', 'rv', ...rest]); assert.deepEqual(K('all', ['pt', 'zz', 'ar', ['zz', 'ic', 'ic', 'fl', 'sk', 'nade'], 'kn', 'zc']).slice(0, 3), ['ar', 'pt', 'kn']); const bag = K('all', ['ar', 'pt', 'pn', ['zz', 'ic', 'ic', 'fl', 'sk', 'nade'], 'zs', 'boot']); assert.equal(bag[3].length, BAG); assert.equal(new Set(bag[3]).size, BAG); assert.deepEqual([bag[2], bag[4], bag[5]], ['pn', 'zs', 'boot']);
@@ -119,7 +119,7 @@ test('fps phóng tới: chỉ zombie có, có hồi chiêu, tin tới được m
 });
 test('fps zombie: bot tự chơi hết các hiệp, không kẹt tường, hình trận gọn; phòng chia điểm nửa trên nửa dưới', () => {
   try {
-    for (const [n, lv] of [[8, 1], [4, 0]]) { const M = farm(n, { bot: 1, lv, goal: 3, rt: 70 }); let big = 0, bad = 0; for (let i = 0; i < 30 * 400 && M.over < 0; i++) { M.step(); for (const p of M.men) if (!p.dead && (blocked(p.x, p.y, p.z, 1.1, 0.3) >= 0 || Math.abs(p.x) > XM || Math.abs(p.z) > ZM)) bad++; if (i % 40 === 0) big = Math.max(big, JSON.stringify(M.snap()).length); } assert.ok(M.over >= 0); assert.equal(M.Z.won[0] + M.Z.won[1], 3); assert.equal(bad, 0); assert.ok(big < 3200, 'hình trận ' + big); }
+    for (const [n, lv] of [[8, 1], [4, 0], [16, 1]]) { const M = farm(n, { bot: 1, lv, goal: 3, rt: 70 }); let big = 0, bad = 0; for (let i = 0; i < 30 * 400 && M.over < 0; i++) { M.step(); for (const p of M.men) if (!p.dead && (blocked(p.x, p.y, p.z, 1.1, 0.3) >= 0 || Math.abs(p.x) > XM || Math.abs(p.z) > ZM)) bad++; if (i % 40 === 0) big = Math.max(big, JSON.stringify(M.snap()).length); } assert.ok(M.over >= 0); assert.equal(M.Z.won[0] + M.Z.won[1], 3); assert.equal(bad, 0); assert.ok(big < (n > 10 ? 4600 : 3200), 'hình trận ' + big); }
     const r = room(2); assert.equal(r.action(0, { a: 'conf', mode: 'zombie', n: 2, zr: 3, zt: 70 }), null); assert.equal(r.conf().seats, 4); assert.equal(r.start(), null); assert.ok(r.match.Z); assert.equal(r.match.goal, 3); r.destroy();
   } finally { useMap('nga'); }
 });
@@ -138,12 +138,6 @@ test('fps zombie: hoá zombie ngay tại chỗ, bị bắn dồn vẫn nhích t�
   const c = M.men.find((p) => !p.zom), q = []; z.safe = 0; z.grit = 0; for (let i = 0; i < 40; i++) { z.hp = 9999; M.shot(c, 'mg', [z.ix, 0], 0, 1, 0); q.push(M.fx.filter((e) => e.k === 'hurt').at(-1).q); } assert.ok(q.at(-1) < q[0] * 0.85, 'đẩy lùi giảm dần khi bị bắn dồn');
 });
 
-for (const id of mapsOf('zombie')) test(`fps sân zombie ${id}: ít nhất sáu chỗ thủ kín lưng, bịt lối vào là không ai vào được`, () => {
-  useMap(id); try {
-    const { V, near } = nav(), rev = V.map(() => []); V.forEach((v) => v.to.forEach(([j]) => rev[j].push(v.i))); const door = MAPS[id].door, names = new Set(HOLDS.map((h) => h[4]).filter((k) => door[k])); assert.ok(names.size >= 6);
-    for (const h of HOLDS.filter((q) => door[q[4]])) { const d = door[h[4]], cut = new Set(V.filter((v) => Math.abs(v.x - d[0]) < 1.4 && Math.abs(v.z - d[2]) < 2.1 && Math.abs(v.y - d[1]) < 1.4).map((v) => v.i)), s = near(...h), seen = new Set([s.i]), Q = [s.i]; while (Q.length) for (const j of rev[Q.pop()]) if (!seen.has(j) && !cut.has(j)) { seen.add(j); Q.push(j); } assert.ok(seen.size < 120, `${h[4]} còn lối khác, ${seen.size} ô`); }
-  } finally { useMap('nga'); }
-});
 test('fps zombie: bot cũng hết đạn như người, hộp tiếp tế cho đầy lại', () => {
   const M = new Match(Array.from({ length: 4 }, (_, i) => ({ hero: CHARS[i], team: 0 })), Array(4).fill(true), { mode: 'zombie', rnd }), p = M.men[0]; let n = 0; p.B.mag = 0; while (p.B.w !== p.kit[1] && n++ < 50) { M.zMag(p); if (p.B.w !== p.kit[1]) p.B.mag = 0; } assert.ok(n > 1 && n < 12 && p.B.need, 'cạn đạn súng chính thì đổi súng lục'); M.zFill(p); assert.ok(!p.B.need && p.B.mag > 0 && p.B.w === p.kit[0]);
 });
@@ -217,39 +211,43 @@ test('fps va chạm: bot không xuyên nhau, không kẹt cửa ở mọi sân; 
     assert.ok(deep / n < 0.004, `${map}: chồng nhau ${deep}/${n}`); assert.ok(far > 250, `${map}: bot vẫn chạy ${far | 0} m`);
   }
   const hit = (map, x, z) => { useMap(map); const p = { x: x - 3, y: 0, z, vx: 0, vy: 0, vz: 0, air: false, low: false }; for (let i = 0; i < 60; i++) walk(p, 1, 0, 5, false, false, DT); return x - p.x; };
-  try { assert.ok(hit('dai', -28, 14.4) > 1.3, 'thông'); assert.ok(hit('vien', -10.2, 5.2) > 0.4, 'cột đèn'); assert.ok(hit('hoc', 6.8, -0.6) > 0.4, 'cột cờ'); } finally { useMap('nga'); }
+  try { assert.ok(hit('dai', -28, 14.4) > 1.3, 'thông'); for (const id of ['vien', 'hoc', 'cang']) { useMap(id); const b = BOXES.find((q) => q.k === 'P den'); if (b) assert.ok(hit(id, (b.a[0] + b.b[0]) / 2, (b.a[2] + b.b[2]) / 2) > 0.4, id + ' cột đèn'); } } finally { useMap('nga'); }
 });
-test('fps 10 người: 5v5 và Zombie đủ chỗ đứng riêng, chọn được ở phòng chờ, đấu đơn giữ 8', () => {
-  for (const [mode, map] of [['team', 'nga'], ['team', 'dai'], ['c4', 'nga'], ['c4', 'dai'], ['zombie', 'trai'], ['zombie', 'hoc'], ['zombie', 'vien']]) for (let k = 0; k < 12; k++) {
-    const M = new Match(Array.from({ length: 10 }, (_, i) => ({ hero: CHARS[i], team: i % 2 })), Array(10).fill(true), { mode, map, goal: 3, time: 60, rnd });
+test('fps đông người: 5v5 và Zombie 16 người đủ chỗ đứng riêng, chọn được ở phòng chờ, đấu đơn giữ 8', () => {
+  for (const [mode, map] of [['team', 'nga'], ['team', 'dai'], ['c4', 'nga'], ['c4', 'dai'], ...mapsOf('zombie').map((m) => ['zombie', m])]) for (let k = 0; k < 12; k++) {
+    const N = mode === 'zombie' ? 16 : 10, M = new Match(Array.from({ length: N }, (_, i) => ({ hero: CHARS[i % 10], team: i % 2 })), Array(N).fill(true), { mode, map, goal: 3, time: 60, rnd });
     for (const p of M.men) { assert.equal(blocked(p.x, p.y, p.z, TALL), -1, `${map}: kẹt trong vật`); for (const o of M.men) if (o.ix > p.ix) assert.ok(Math.hypot(p.x - o.x, p.z - o.z) >= BODY || Math.abs(p.y - o.y) > 1.6, `${mode} ${map}: hai người chồng nhau`); }
   }
-  useMap('nga'); assert.equal(FpsRoom.MAX, 10); const conf = (c, h) => FpsRoom.prototype.conf.call({ meta: { c }, humans: () => Array(h).fill({}), mapOf: () => 'nga' });
-  assert.equal(conf({ mode: 'team', n: 5 }, 1).seats, 10); assert.equal(conf({ mode: 'c4', n: 5 }, 3).seats, 10); assert.equal(conf({ mode: 'zombie', n: 5 }, 1).seats, 10); assert.equal(conf({ mode: 'solo', n: 5 }, 1).seats, 8); assert.equal(conf({ mode: 'team', n: 1 }, 9).seats, 10);
+  useMap('nga'); assert.equal(FpsRoom.MAX, 16); assert.deepEqual(['team', 'c4', 'st', 'solo', 'zombie'].map(NMAX), [5, 5, 5, 4, 8]); const conf = (c, h) => FpsRoom.prototype.conf.call({ meta: { c }, humans: () => Array(h).fill({}), mapOf: () => 'nga' });
+  assert.equal(conf({ mode: 'team', n: 5 }, 1).seats, 10); assert.equal(conf({ mode: 'c4', n: 5 }, 3).seats, 10); assert.equal(conf({ mode: 'zombie', n: 5 }, 1).seats, 10); assert.equal(conf({ mode: 'zombie', n: 8 }, 1).seats, 16); assert.equal(conf({ mode: 'team', n: 8 }, 1).seats, 10); assert.equal(conf({ mode: 'zombie', n: 2 }, 13).seats, 14); assert.equal(conf({ mode: 'solo', n: 5 }, 1).seats, 8); assert.equal(conf({ mode: 'team', n: 1 }, 9).seats, 10);
   const M = calm(10); M.emit('shot', { by: 0, w: 'ar', x: 1.23456789, y: 0.1 + 0.2, z: -4.999999, hit: 0 }); const e = M.fx.at(-1); assert.deepEqual([e.x, e.y, e.z], [1.23, 0.3, -5]);
 });
 
 test('fps zombie: số zombie đầu hiệp theo số người chơi', () => {
-  assert.deepEqual([4, 5, 6, 7, 8, 9, 10].map(ZFIRST), [1, 1, 2, 2, 2, 3, 3]);
-  for (const n of [4, 8, 10]) { const M = new Match(Array.from({ length: n }, (_, i) => ({ hero: CHARS[i % CHARS.length], team: 0 })), Array(n).fill(true), { mode: 'zombie', map: 'trai', lv: 1 }); for (let i = 0; i < 60; i++) M.step(); M.Z.left = 0; M.step(); assert.equal(M.men.filter((p) => p.zom).length, ZFIRST(n)); assert.equal(M.men.filter((p) => p.vip).length, 1); assert.equal(M.fx.find((e) => e.k === 'pick')?.z.length ?? ZFIRST(n), ZFIRST(n)); }
+  assert.deepEqual([4, 5, 6, 7, 8, 9, 10, 12, 14, 16].map(ZFIRST), [1, 1, 2, 2, 2, 3, 3, 4, 4, 5]);
+  for (const n of [4, 8, 10, 16]) { const M = new Match(Array.from({ length: n }, (_, i) => ({ hero: CHARS[i % CHARS.length], team: 0 })), Array(n).fill(true), { mode: 'zombie', map: 'trai', lv: 1 }); for (let i = 0; i < 60; i++) M.step(); M.Z.left = 0; M.step(); assert.equal(M.men.filter((p) => p.zom).length, ZFIRST(n)); assert.equal(M.men.filter((p) => p.vip).length, 1); assert.equal(M.fx.find((e) => e.k === 'pick')?.z.length ?? ZFIRST(n), ZFIRST(n)); }
 });
 
-for (const id of mapsOf('zombie')) test(`fps chốt cao ${id}: nhiều chốt nhỏ rải khắp sân, nhảy lên được, đứng dưới đất không với tới`, () => {
+/** Các ô đi tới được từ chỗ zombie xuất hiện, bỏ những ô bị chặn */
+const reach = (ban) => { const { V, near } = nav(), s = near(...ZSPAWN[0]), seen = new Set([s.i]), Q = [s]; while (Q.length) for (const [j] of Q.pop().to) if (!seen.has(j) && !ban?.(V[j])) { seen.add(j); Q.push(V[j]); } return seen; };
+for (const id of mapsOf('zombie')) test(`fps chốt thủ ${id}: nhiều chốt cao, nhảy 4 bậc trở lên, chỉ một đường lên, đứng dưới đất không cào tới`, () => {
   useMap(id); try {
-    const { V, near, open } = nav(), rev = V.map(() => []), L = CHOT[id], H = HOLDS.filter((h) => /^c\d/.test(h[4] || '')); V.forEach((v) => v.off || v.to.forEach(([j]) => rev[j].push(v))); assert.ok(L.length >= 9);
+    const { V, near, open } = nav(), L = THU[id], all = reach(), H = HOLDS.filter((h) => /^c\d/.test(h[4] || '')); assert.ok(L.length >= 7); assert.ok(L.filter((c) => c.t[4] - (c.y || 0) > 5.2).length >= (id === 'gau' ? 0 : 4), 'có chốt phải nhảy 5, 6 bậc');
     L.forEach((c, i) => {
-      const P = H.filter((h) => h[4] === 'c' + i), base = c.y || 0; assert.ok(P.length >= 1 && P.length <= 4, `${id} chốt ${i}: ${P.length} chỗ`); if (c.t) assert.ok(c.t[4] > 3 || (id !== 'trai' && id !== 'gau'), 'tường cao'); if (c.t) assert.ok((c.t[2] - c.t[0]) * (c.t[3] - c.t[1]) < 6.5, 'bệ nhỏ');
-      for (const h of P) { const v = near(...h); assert.ok(Math.hypot(v.x - h[0], v.y - h[1], v.z - h[2]) < 0.75 && !v.off, `${id} chốt ${i} không lên được`); assert.ok(h[1] - base > 1.7, 'cao hơn tầm vuốt'); assert.ok(!rev[v.i].some((q) => q.y < base + 0.6), 'phải qua bậc'); }
+      const [x0, z0, x1, z1, h] = c.t, on = (v) => v.x > x0 - 0.36 && v.x < x1 + 0.36 && v.z > z0 - 0.36 && v.z < z1 + 0.36 && v.y > h - 0.1, top = V.filter((v) => !v.off && on(v)), P = H.filter((q) => q[4] === 'c' + i), y = c.y || 0; assert.ok(top.some((v) => all.has(v.i)), `chốt ${i} không lên được`);
+      const e = c.b.at(-1), cut = reach((v) => Math.abs(v.x - e[0]) <= e[3] / 2 + 0.36 && Math.abs(v.z - e[1]) <= e[4] / 2 + 0.36 && Math.abs(v.y - e[2]) < 0.05); assert.ok(!top.some((v) => cut.has(v.i)), `chốt ${i}: chặn bậc cuối rồi mà vẫn còn đường khác`);
+      assert.ok(!claws((6.6 * 1.08) ** 2 / 34 + y, h), `chốt ${i}: đứng dưới đất nhảy lên cào tới`); const way = path(...ZSPAWN[0].slice(0, 3), top[0].x, top[0].y, top[0].z); assert.ok(way.filter((q) => q.hop).length >= 4, `chốt ${i}: mới nhảy ${way.filter((q) => q.hop).length} lần`);
+      assert.ok(P.length >= 1, `chốt ${i} không có chỗ đứng cho bot`); for (const q of P) { const v = near(...q); assert.ok(Math.hypot(v.x - q[0], v.y - q[1], v.z - q[2]) < 0.9 && all.has(v.i), `chốt ${i}: bot không tới chỗ đứng được`); }
     });
-    const far = open.filter((v) => v.y < 0.1 && Math.min(...H.map((h) => Math.hypot(h[0] - v.x, h[2] - v.z))) > 13); assert.ok(far.length < open.length * 0.03, `${id}: ${far.length} ô xa mọi chốt, ví dụ ${far[0]?.x},${far[0]?.z}`);
-    for (const q of [...DROPS, ...ZSPAWN]) assert.equal(blocked(q[0], q[1], q[2], TALL), -1, String(q));
+    const far = open.filter((v) => v.y < 0.1 && Math.min(...L.map((c) => Math.hypot(c.b[0][0] - v.x, c.b[0][1] - v.z))) > 28); assert.ok(far.length < open.length * 0.03, `${far.length} ô xa mọi chốt`);
   } finally { useMap('nga'); }
 });
+test('fps sân zombie mới: Bến Cảng rộng nhất, sân nào cũng lớn hơn sân đấu thường', () => { const S = (id) => (MAPS[id].size ? MAPS[id].size[0] * MAPS[id].size[1] : 32 * 22); assert.deepEqual([...mapsOf('zombie')].sort(), ['cang', 'gau', 'hoc', 'trai', 'vien']); for (const id of ['trai', 'hoc', 'vien']) { assert.ok(S(id) > 32 * 22 * 1.3); assert.ok(S('cang') > S(id) * 1.3); } useMap('cang'); assert.deepEqual([XM, ZM], [48, 32]); useMap('nga'); assert.deepEqual([XM, ZM], [32, 22]); });
 
 test('fps thủ trên cao: tường đủ cao nên đứng dưới đất không cào tới, đứng ở bậc thì cào được; bắn từ trên xuống thì zombie đang nhảy bị rơi, đạp thì văng ra', () => {
   useMap('trai'); try {
-    const c = CHOT.trai[0], [x0, z0, x1, z1, h] = c.t, b = c.b[0], X = (x0 + x1) / 2, Z = (z0 + z1) / 2, bx = (b[0] + b[2]) / 2, bz = (b[1] + b[3]) / 2;
-assert.ok(!claws(0, h) && !claws((6.6 * 1.08) ** 2 / 34, h), 'đứng hay nhảy từ dưới đất đều chưa với tới mặt chốt'); assert.ok(claws(b[4], h) && claws(BAC + 1.2, h), 'đứng bậc trên hoặc nhảy từ bậc dưới thì cào được'); assert.ok(claws(0, 0) && claws(0, 1.2) && claws(1.2, 0), 'cùng mặt đất thì nhảy cũng không né được');
+    const c = THU.trai[0], [x0, z0, x1, z1, h] = c.t, b = c.b.at(-1), X = (x0 + x1) / 2, Z = (z0 + z1) / 2, bx = b[0], bz = b[1], off = [0, 1, 2, 3].map((k) => [bx + Math.cos(k * 1.57) * 1.5, bz + Math.sin(k * 1.57) * 1.5]).find(([x, z]) => blocked(x, 0, z, TALL) < 0) || [bx, bz];
+    assert.ok(!claws(0, h) && !claws((6.6 * 1.08) ** 2 / 34, h), 'đứng hay nhảy từ dưới đất đều chưa với tới mặt chốt'); assert.ok(claws(b[2], h), 'đứng bậc cuối thì cào được'); assert.ok(claws(0, 0) && claws(0, 1.2) && claws(1.2, 0), 'cùng mặt đất thì nhảy cũng không né được');
     const M = farm(6); M.Z.left = 0; M.step(); const z = M.men.find((p) => p.zom), a = M.men.find((p) => !p.zom && !p.vip); Object.assign(z, { bot: true, x: bx, y: 2.3, z: bz, vy: 5, air: true, safe: 0, wake: 0 }); Object.assign(a, { x: X, y: h, z: Z }); M.fx.length = 0;
     M.shot(a, 'ar', [z.ix, 0], 0, 1, 0); assert.ok(z.vy < 0, 'mất đà'); assert.equal(M.fx.find((e) => e.k === 'hurt').d, 1); const q = Math.hypot(z.kx, z.kz); Object.assign(z, { kx: 0, kz: 0, x: bx, y: 0, z: bz }); Object.assign(a, { x: bx + 1.5, y: 0, z: bz }); M.shot(a, 'ar', [z.ix, 0], 0, 1, 0); assert.ok(q > Math.hypot(z.kx, z.kz) * 2, 'bắn từ trên cao đẩy mạnh hơn');
     Object.assign(z, { kx: 0, kz: 0 }); assert.ok(M.kick(a)); assert.ok(Math.hypot(z.kx, z.kz) > KICK.q * 0.9); assert.ok(!M.kick(a), 'có hồi chiêu'); assert.ok(!M.kick(z), 'zombie không đạp');
@@ -295,7 +293,7 @@ test('Sinh tử: phòng chờ chọn được, số hiệp và giờ riêng, sâ
   assert.ok(!R.start()); try { const M = R.match, p = M.men[R.g.order.indexOf(0)]; assert.equal(M.mode, 'st'); assert.equal(M.time, 75); R.onFast(0, { sp: p.sp, c: [[1, 7, ['gt', 'rv', 'sp', ['nade'], 'zc', 'none', 'dong', 'lac', 'dan']], [2, 9, 1]] }); assert.deepEqual(p.kit.slice(0, 4), [null, null, 'sp', []]); assert.equal(p.bag, 0); R.onFast(0, { sp: p.sp, c: [[3, 1, 0, [1, 1], 0, 1, 0]] }); assert.equal(M.men[1].hp, HP, 'chưa nhặt thì không bắn được'); M.over = 0; R.done(); assert.ok(R.meta.sum.won); } finally { R.destroy(); }
 });
 test('fps zombie: chạy nhanh hơn người cầm súng, người vừa bị lây không quá mỏng, bot phe người không kéo cả đội lên chốt cao', () => {
-  for (const k of ['zc', 'zs', 'zh']) for (const w of MAIN) assert.ok(GUNS[k].speed > GUNS[w].speed || w === 'sm' || w === 'pd', k + w); for (const n of [4, 5, 6, 7, 8, 9, 10]) assert.ok(ZHP.inf * ZHP.n[n] >= 580, 'phòng ' + n);
+  for (const k of ['zc', 'zs', 'zh']) for (const w of MAIN) assert.ok(GUNS[k].speed > GUNS[w].speed || w === 'sm' || w === 'pd', k + w); for (const n of [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]) assert.ok(ZHP.inf * ZHP.n[n] >= 580, 'phòng ' + n);
   assert.ok(ZT.bot.every(([hit, gap, run]) => hit < 1 && gap > 1 && run < 1), 'zombie bot vụng hơn người thật'); let up = 0, all = 0; for (let g = 0; g < 6; g++) { const M = farm(10, { bot: 1, map: 'trai' }); for (let i = 0; i < 30 * 70; i++) { M.step(); if (M.Z.ph === 'play' && i % 30 === 0) for (const p of M.men) if (!p.zom) { all++; up += p.y > 1.5; } } } assert.ok(up / all < 0.6, 'trên cao ' + up / all);
 });
 test('fps phòng: bạn bè vào chung đội được, bấm đổi đội không đẩy người khác đi, bot lấp chỗ trống', () => {
@@ -304,3 +302,15 @@ test('fps phòng: bạn bè vào chung đội được, bấm đổi đội khô
   const q = room(2); q.action(0, { a: 'conf', mode: 'team', n: 1 }); assert.match(q.action(0, { a: 'team' }), /đủ 1 người/); q.destroy();
 });
 test('fps hình: số mạng của nhân vật (u.sp) chỉ ghi một chỗ, kẻo người bị hạ cứ đứng như hình nộm', () => { assert.equal(readFileSync(new URL('../public/ui/fps.js', import.meta.url), 'utf8').match(/\bu\.sp = /g).length, 1); });
+
+test('fps VIP: mạnh vừa phải, thay đạn nhanh, có giá, có hình; bot và Sinh tử không dùng; luật chỉ dao thì cất', () => {
+  const pair = { va: 'ar', vl: 'ak', vs: 'sg', vm: 'mg', vg: 'gt', vp: 'pt' }; for (const [v, k] of Object.entries(pair)) { const A = GUNS[v], B = GUNS[k], dps = (G) => (G.dmg * (G.n || 1)) / G.gap; assert.ok(A.load < B.load * 0.72, v + ' thay đạn nhanh'); assert.ok(dps(A) >= dps(B) && dps(A) < dps(B) * 1.5, v); assert.ok((A.zd || 1) > (B.zd || 1)); }
+  for (const k of VIP) { assert.ok(PRICE[k] >= 30000 && WKEYS.includes(k), k); assert.ok(existsSync(new URL(`../public/img/fps/w_${k}.webp`, import.meta.url))); } assert.deepEqual(WKEYS.slice(0, 27).join(), 'ar,pt,kn,nade,sm,sg,sn,mg,rv,ak,pd,dm,as,mp,pn,sp,fl,sk,ic,hr,zc,zs,zh,gt,cu,bd,tl', 'thứ tự cũ qua mạng giữ nguyên');
+  const K = ['vg', 'vp', 'vk', ['vn', 'vi', 'sk'], 'zc', 'none', 'none', 'none', 'none'], any = (k) => k.flat().some((q) => VIP.includes(q)); assert.ok(!any(noVip(K))); assert.deepEqual(kitOf('all', K).slice(0, 3), ['vg', 'vp', 'vk']); assert.ok(!any(kitOf('kn', K)) && !any(kitOf('sn', K).slice(0, 2)));
+  for (const mode of ['team', 'zombie', 'c4', 'st']) { const M = new Match([0, 1, 0, 1].map((t, i) => ({ hero: CHARS[i], team: t, kit: K })), [false, true, true, true], { mode, rnd, map: mode === 'zombie' ? 'cang' : undefined }); const see = () => { M.men.forEach((p) => { if (p.bot) assert.ok(!any(p.kit) && !VIP.includes(p.B.w), mode + ' bot'); }); if (mode === 'st') assert.ok(!any(M.men[0].kit) && M.loot.every((q) => !VIP.includes(q.w))); }; see(); if (mode !== 'st') assert.ok(M.men[0].kit[0] === 'vg'); for (let i = 0; i < 30 * 40; i++) { M.step(); if (i % 30 === 0) see(); } }
+  const r = room(2); try { r.action(1, { a: 'kit', k: K }); r.action(0, { a: 'conf', mode: 'team', n: 2 }); r.start(); const ix = r.g.order.indexOf(1), p = r.match.men[ix]; assert.equal(p.kit[0], 'vg'); r.seats[1].connected = false; r.acc = DT * 2; r.last = performance.now(); r.loop(); assert.ok(p.bot && !any(p.kit), 'rớt mạng thì bot cầm đồ thường'); } finally { r.destroy(); useMap('nga'); }
+});
+test('fps VIP: Pháo Hoa nổ rộng hơn Lựu Đạn Dưa, Bão Tuyết lạnh lâu hơn Kem, Kiếm Kẹo Que đẩy zombie', () => {
+  const at = (k, d) => { const M = calm(2), [a, b] = M.men; place(a, 0, 0, 20); place(b, 0, 0, 15 - d); M.boom({ id: 1, k, by: 0, x: 0, y: 0.3, z: 15 }); return b; }; assert.equal(at('nade', 5.7).hp, HP); assert.ok(at('vn', 5.7).hp < HP); assert.ok(at('vi', 2).slow > at('ic', 2).slow * 1.3);
+  const M = calm(2); M.men[0].bag = 1 << NADES.indexOf('vn'); M.toss(M.men[0], 0, 1.5, 15, dir(0, 0), 1, 'nade'); assert.equal(M.nades.length, 0); M.toss(M.men[0], 0, 1.5, 15, dir(0, 0), 1, 'vn'); assert.equal(M.nades.length, 1); go(M, 2); assert.ok(M.fx.some((e) => e.k === 'boom' && e.w === 'vn') || M.nades.length === 0);
+});

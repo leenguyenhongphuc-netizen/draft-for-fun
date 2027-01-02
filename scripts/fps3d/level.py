@@ -1,5 +1,5 @@
 # Dựng sân "Ngã Tư Nhà Pum" từ đúng các khối va chạm trong public/game/fps-map.js, rồi nướng sẵn ánh sáng:
-#   node -e "import('./public/game/fps-map.js').then(m=>console.log(JSON.stringify(m.BOXES)))" > boxes.json
+#   node scripts/fps3d/khoi.mjs <tên sân> > boxes.json
 #   (sân khác: SAN=dai|trai|hoc|vien|pho|ga|gau|mua và useMap(tên) trước khi in BOXES; xem.png: chỉ chụp thử, GOC=02 chọn góc, XEM=8 số mẫu)
 #   python level.py boxes.json <ra.bin> <ra_lightmap.png> <số mẫu> [xem.png]
 # Mặt lớn (tường, đường, mái): ô gạch lặp + bản đồ sáng. Đồ trang trí: màu nướng vào từng đỉnh.
@@ -10,7 +10,7 @@ _s = open(os.path.join(M3, 'moba.py')).read(); exec(_s[:_s.index("k, _, arg = wh
 import numpy as np
 from mathutils import noise, Matrix, Vector
 _b = open(os.path.join(M3, 'bake.py')).read(); exec(_b[_b.index('def blob('):_b.index('def m_tree(')])  # tán cây méo tự nhiên
-BX = json.load(open(boxes)); XM, ZM = 32, 22; R = random.Random(4)
+DB = json.load(open(boxes)); DB = DB if isinstance(DB, dict) else {'b': DB, 'size': [32, 22]}; BX = DB['b']; XM, ZM = DB['size']; R = random.Random(4)
 
 # ---------- Mặt lớn ----------
 Q = []  # (4 đỉnh, 4 uv mét, ô gạch, màu, độ nét)
@@ -265,10 +265,10 @@ def props():
         box(x - .9, y - r * 1.25 - 2.6, z - .9, x + .9, y - r * 1.25 - 1.3, z + .9, '#b9764a', .1); [rod(.05, 2.2, x + e * .8, y - r * 1.25 - .6, z + f * .8, '#8a5a3c', 6) for e in (-1, 1) for f in (-1, 1)]
 
 LAMPS = None; CAMS = (((-20, 1.6, 3), (0, 1.8, -1)), ((2.5, 1.6, 12), (-1, 2, 0)), ((-30, 1.6, -9), (-10, 2, 0)), ((0, 26, 30), (0, 0, 2)))
-SAN = {'trai': 'farm', 'dai': 'station', 'hoc': 'school', 'vien': 'park', 'pho': 'pho', 'ga': 'ga', 'gau': 'gau', 'mua': 'mua'}.get(os.environ.get('SAN'))
+SAN = {'trai': 'khu', 'dai': 'station', 'hoc': 'khu', 'vien': 'khu', 'pho': 'pho', 'ga': 'ga', 'gau': 'gau', 'mua': 'mua', 'cang': 'khu'}.get(os.environ.get('SAN'))
 if SAN: exec(open(os.path.join(HERE, SAN + '.py')).read())  # các sân khác, xem public/game/fps-san.js
-CHOT = [b for b in BX if b['k'] in ('ct', 'cb', 'cl')]
-if CHOT: exec(open(os.path.join(HERE, 'chot.py')).read())  # chốt cao nhỏ trên các sân zombie, xem public/game/fps-chot.js
+CHOT = [b for b in BX if b['k'] in ('ct', 'cb', 'cl', 'cn', 'cc', 'cr')]
+if CHOT: exec(open(os.path.join(HERE, 'thu.py')).read())  # chốt cao trên các sân zombie, xem public/game/fps-thu.js
 ground(); walls(); houses(); props(); CHOT and chot(); print('KHOI', len(bpy.data.objects), 'MAT', len(Q), flush=True)
 
 if os.environ.get('CAMV'): CAMS = eval(os.environ['CAMV'])  # góc xem thử tự chọn: ((mắt), (nhìn tới)), ...
@@ -332,7 +332,7 @@ for t, L in by.items():
 grp = {}
 for o in PR:
     bb = [o.matrix_world @ Vector(c) for c in o.bound_box] if o.type == 'MESH' else [o.matrix_world @ Vector((*sp.points[0].co[:3],)) if sp.points else o.matrix_world @ sp.bezier_points[0].co for sp in o.data.splines]; cx = sum(v.x for v in bb) / len(bb); cz = -sum(v.y for v in bb) / len(bb)
-    k = 'xa' if abs(cx) > 36 or abs(cz) > 26 else (int((cx + 32) // 21.4), int((cz + 22) // 22.1)); grp.setdefault(k, []).append(o)
+    k = 'xa' if abs(cx) > XM + 4 or abs(cz) > ZM + 4 else (int((cx + XM) // (XM * 2 / 3 + .1)), int((cz + ZM) // (ZM + .1))); grp.setdefault(k, []).append(o)
 for k, L in grp.items():
     o = join(L); c = bake(o, 'COMBINED')
     if LAMPS:  # thanh dài hai đầu cắm vào khối khác thì đỉnh nào cũng tối: chia nhỏ thêm rồi nướng lại
