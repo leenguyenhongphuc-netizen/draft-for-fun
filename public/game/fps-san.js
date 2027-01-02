@@ -4,6 +4,7 @@
 // Sân zombie (kind 'zom'): cao: tầng cao nhất bot đi tới (mặc định 5), holds chỗ thủ [x, y, z, hướng nhìn ra lối vào, tên chỗ, 1 = nhảy xuống thoát được], door là lối vào duy nhất của từng chỗ kín lưng, drops hộp tiếp tế, zspawn chỗ zombie dậy lại.
 import { NEW } from './fps-san2.js';
 import { SAN3 } from './fps-san3.js';
+import { SAN4 } from './fps-san4.js';
 /** Khối 'dc' chặn người ở đúng chỗ đồ trang trí đã dựng hình (cột đèn, người tuyết, ngựa gỗ...), 'leaf' là tán lá thấp: bản thân khối không vẽ gì. [x, z, nửa bề ngang, cao, nửa bề dọc] */
 const deco = (put, L) => { for (const [x, z, r, h, q = r] of L) put(x - r, 0, z - q, x + r, h, z + q, 'dc'); };
 /** Cây thông: thân, và tán thấp ngang người nên người phải đi vòng */
@@ -52,7 +53,7 @@ MAPS.mua = {
     put(-31, 0, -20.6, -30.2, 4, -19.8, 'tree'); put(-31, 0, 19.8, -30.2, 4, 20.6, 'tree'); deco(put, [[-21.1, -3.4, 0.12, 3.8], [-21.1, 14.6, 0.12, 3.8], [-4.4, -14.6, 0.12, 3.8], [-4.4, 3.4, 0.12, 3.8]]); // cây, cột đèn
   },
 };
-{ const { gau, ...khac } = NEW; Object.assign(MAPS, khac, SAN3, { gau }); } // thứ tự này là thứ tự ở bảng chọn sân
+{ const { gau, ...khac } = NEW; Object.assign(MAPS, khac, SAN4, SAN3, { gau }); } // thứ tự này là thứ tự ở bảng chọn sân
 export const kindOf = (mode) => (mode === 'zombie' ? 'zom' : mode === 'st' ? 'st' : 'duel');
 /** Các sân chơi được ở một chế độ, sân đầu là mặc định */
 export const mapsOf = (mode) => Object.keys(MAPS).filter((k) => MAPS[k].kind === kindOf(mode));

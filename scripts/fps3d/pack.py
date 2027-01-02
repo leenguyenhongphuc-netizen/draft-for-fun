@@ -17,4 +17,9 @@ if suf:  # lọc đốm loang trong nhà: ba lượt thưa dần, chỉ trộn c
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1): b = np.roll(a, (dy * st, dx * st), (0, 1)); q = np.roll(m, (dy * st, dx * st), (0, 1)) * (2 - abs(dy)) * (2 - abs(dx)) * np.exp(-((np.sqrt(b.max(2)) - l0) / sg) ** 2); s += b * q[..., None]; w += q
         a = np.where(w[..., None] > 0, s / np.maximum(w, 1e-6)[..., None], a)
+# tô kín chỗ trống giữa các mảng bằng màu mảng gần đó (thu nhỏ dần rồi phóng lại), để mép tường không dính vệt tối
+def kin(c, k):
+    if min(k.shape) < 2 or k.min() > 0: return c
+    h, v = k.shape; h2, v2 = h // 2 * 2, v // 2 * 2; q = k[:h2, :v2].reshape(h2 // 2, 2, v2 // 2, 2); d = (c * k[..., None])[:h2, :v2].reshape(h2 // 2, 2, v2 // 2, 2, 3); w = q.sum((1, 3)); lo = kin(d.sum((1, 3)) / np.maximum(w, 1)[..., None], (w > 0).astype('f4')); up = np.zeros_like(c); e = lo.repeat(2, 0).repeat(2, 1); up[:e.shape[0], :e.shape[1]] = e; return np.where(k[..., None] > 0, c, up)
+a = kin(a.astype('f4'), m.astype('f4')) if suf else a
 Image.fromarray((np.clip(np.sqrt(a / 4), 0, 1) * 255 + .5).astype('u1')).save(f'{out}/lm{suf}.webp', quality=86, method=6)

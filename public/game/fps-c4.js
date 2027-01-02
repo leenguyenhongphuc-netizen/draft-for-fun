@@ -8,7 +8,7 @@ export const CWINS = [3, 4, 6], CTIMES = [75, 100, 130], C4 = { prep: 5, end: 5,
 /** Hai điểm đặt của sân đang chơi [x, y, z]: SITE là khi đội Đỏ thủ; đội Xanh thủ thì lấy đối xứng qua giữa sân */
 export const sitesOf = (atk) => SITE.map(([x, y, z]) => (atk === 0 ? [x, y, z] : [-x, y, -z]));
 /** Đứng ở đây có đặt được không: trả về 0 (A), 1 (B) hoặc -1 */
-export const siteAt = (atk, x, y, z) => (y > 1 ? -1 : sitesOf(atk).findIndex((s) => Math.hypot(s[0] - x, s[2] - z) < C4.R));
+export const siteAt = (atk, x, y, z) => sitesOf(atk).findIndex((s) => Math.abs(y - s[1]) <= 1 && Math.hypot(s[0] - x, s[2] - z) < C4.R);
 /** Chỗ đặt trái C4: ngay trước mặt, gặp tường thì lùi vào */
 export const lay = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw), l = Math.max(0.1, Math.min(0.85, ray(x, y + 0.3, z, c || 1e-9, 1e-9, s || 1e-9, 1.2) - 0.35)); return [x + c * l, z + s * l]; };
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), POSTS = {};

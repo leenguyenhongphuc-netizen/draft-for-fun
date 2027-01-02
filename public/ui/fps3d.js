@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
 import { SIDE, isMelee, isNade } from '../game/fps.js';
 
-const IMG = './img/fps/', V = '?v=9', ver = (f) => (/_(gau|hoc|vien|trai|cang)\./.test(f) ? '?v=12' : /_dai\./.test(f) ? '?v=9' : V);
+const IMG = './img/fps/', V = '?v=10', ver = (f) => (/_(gau|hoc|vien|trai|cang)\./.test(f) ? '?v=12' : /_(dai|nga|pho|ga|mua|st)\./.test(f) ? '?v=9' : V);
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#c23ad6', '#7d1f9c']]; // xanh, đỏ, tím của zombie
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
@@ -14,6 +14,7 @@ const SKY = { mua: { sun: sunAt(42, 32), fog: [0.76, 0.88, 1], lo: [0.86, 0.95, 
   dai: { sun: sunAt(50, -30), fog: [0.8, 0.89, 1], lo: [0.86, 0.94, 1], hi: [0.36, 0.6, 0.95], glow: [1, 0.92, 0.75], cl: [1, 1, 1] }, hoc: { sun: sunAt(42, 150), fog: [0.78, 0.9, 0.96], lo: [1, 0.94, 0.8], hi: [0.36, 0.7, 0.96], glow: [1, 0.88, 0.55], cl: [1, 0.97, 0.92] },
   cang: { sun: sunAt(44, 38), fog: [0.72, 0.89, 0.98], lo: [0.84, 0.96, 1], hi: [0.2, 0.58, 0.95], glow: [1, 0.9, 0.62], cl: [1, 1, 0.98] },
   vien: { sun: sunAt(48, -35), fog: [0.36, 0.32, 0.68], lo: [0.55, 0.36, 0.72], hi: [0.13, 0.13, 0.42], glow: [0.95, 0.95, 0.8], cl: [0.42, 0.34, 0.66], star: 1 },
+  keo: { sun: sunAt(44, -40), fog: [1, 0.86, 0.92], lo: [1, 0.9, 0.93], hi: [0.45, 0.66, 0.98], glow: [1, 0.9, 0.7], cl: [1, 0.96, 0.98] }, ruong: { sun: sunAt(54, 52), fog: [0.98, 0.92, 0.74], lo: [1, 0.93, 0.72], hi: [0.36, 0.68, 0.93], glow: [1, 0.84, 0.46], cl: [1, 0.97, 0.88] }, bay: { sun: sunAt(48, -130), fog: [0.8, 0.88, 1], lo: [0.9, 0.93, 1], hi: [0.28, 0.55, 0.96], glow: [1, 0.9, 0.66], cl: [1, 1, 1] },
   pho: { sun: sunAt(58, -48), fog: [1, 0.85, 0.76], lo: [1, 0.86, 0.7], hi: [0.46, 0.6, 0.94], glow: [1, 0.78, 0.42], cl: [1, 0.92, 0.88] }, ga: { sun: sunAt(46, 35), fog: [0.78, 0.89, 0.99], lo: [0.87, 0.95, 1], hi: [0.3, 0.62, 0.95], glow: [1, 0.88, 0.6], cl: [1, 1, 0.98] }, gau: { sun: sunAt(45, 120), fog: [0.86, 0.85, 1], lo: [1, 0.88, 0.94], hi: [0.48, 0.66, 0.98], glow: [1, 0.9, 0.7], cl: [1, 0.98, 1] } };
 const SUN = [...SKY.nga.sun], sunU = { value: new THREE.Vector3(...SUN) }, fogU = { value: new THREE.Vector3(...SKY.nga.fog) };
 const FOG = 'varying float vF; uniform vec3 FC; vec3 fogy(vec3 c){ return mix(c, FC, clamp((vF-24.)/110.,0.,.5)); }';
@@ -96,7 +97,7 @@ class Sprites { // a âm = cộng sáng, dương = phủ thường
 let S = null, making = null;
 /** onPart(0..1): tiến độ tải */
 export const stage = (onPart) => (S ? Promise.resolve(S) : (making ||= make(onPart).catch((e) => { making = null; throw e; })));
-const REP = { brick: 1 / 1.7, plaster: 1 / 4, siding: 1 / 1.7, wood: 1 / 1.6, road: 1 / 4, pave: 1 / 2.4, cobble: 1 / 2.6, grass: 1 / 3, tile: 1 / 3.4, stone: 1 / 3, signs: 1, signs2: 1, signs3: 1 }, SG3 = ['pho', 'ga', 'gau'];
+const REP = { brick: 1 / 1.7, plaster: 1 / 4, siding: 1 / 1.7, wood: 1 / 1.6, road: 1 / 4, pave: 1 / 2.4, cobble: 1 / 2.6, grass: 1 / 3, tile: 1 / 3.4, stone: 1 / 3, signs: 1, signs2: 1, signs3: 1 };
 async function make(onPart) {
   let done = 0; const names = Object.keys(REP).filter((k) => !/^signs\d/.test(k)) /* bảng hiệu của các sân mới, tải cùng sân */, total = names.length + 3, tick = (v) => { done++; onPart?.(done / total); return v; }, L = new THREE.TextureLoader(), tex = (f) => new Promise((ok, no) => L.load(IMG + f + V, (t) => ok(tick(t)), undefined, no));
   const [LV, UN, lm, ...T] = await Promise.all([bin('level.bin.gz').then(tick), bin('units.bin.gz').then(tick), tex('lm.webp'), ...names.map((k) => tex(k === 'signs' ? 'signs.webp' : `t_${k}.webp`))]);
@@ -120,7 +121,7 @@ async function make(onPart) {
   S = { renderer, scene, cam, fx, hx, HG, HM, hcam, map: 'nga',
     /** Đổi sân: sân nào chơi tới mới tải. Trả về lời hứa, xong thì sân đã hiện */
     async area(id) {
-      this.want = id; if (!areas[id]) { const pic = (f) => new Promise((ok, no) => L.load(IMG + f + ver(f), ok, undefined, no)), nw = id !== 'trai' && id !== 'mua' && id !== 'cang' && !SG3.includes(id), [B, m] = await Promise.all([bin(`level_${id}.bin.gz`), pic(`lm_${id}.webp`), nw && !signs2 ? pic('signs2.webp').then((t) => { signs2 = t; }) : 0, SG3.includes(id) && !signs3 ? pic('signs3.webp').then((t) => { signs3 = t; }) : 0]); if (this.want !== id) { m.dispose(); return; } areas[id] ||= build(B, m, signs2, signs3); } if (this.want !== id) return;
+      this.want = id; if (!areas[id]) { const pic = (f) => new Promise((ok, no) => L.load(IMG + f + ver(f), ok, undefined, no)), [B, m] = await Promise.all([bin(`level_${id}.bin.gz`), pic(`lm_${id}.webp`)]); if (B.h.tiles.signs2) signs2 ||= await pic('signs2.webp'); if (B.h.tiles.signs3) signs3 ||= await pic('signs3.webp'); if (this.want !== id) { m.dispose(); return; } areas[id] ||= build(B, m, signs2, signs3); } if (this.want !== id) return;
       for (const k in areas) if (k !== id && k !== 'nga') { areas[k].off(); delete areas[k]; } // điện thoại chỉ giữ Ngã Tư và sân đang chơi cho nhẹ bộ nhớ
       this.map = id; for (const k in areas) areas[k].visible = k === id; const Y = SKY[id], q = sky.material.uniforms; SUN.splice(0, 3, ...Y.sun); sunU.value.set(...Y.sun); fogU.value.set(...Y.fog); for (const k of ['lo', 'hi', 'glow', 'cl']) q[k].value.set(...Y[k]); q.star.value = Y.star || 0;
     },
@@ -133,7 +134,7 @@ async function make(onPart) {
     view(x, y, z, yaw, pit, roll) { cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(x + Math.cos(yaw) * Math.cos(pit), y + Math.sin(pit), z + Math.sin(yaw) * Math.cos(pit)); if (roll) cam.rotateZ(roll); cam.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements; fx.R = [e[0], e[1], e[2]]; fx.Q = [e[4], e[5], e[6]]; fx.eye = [x, y, z]; hx.eye = [0, 0, 0]; },
     /** Tủ súng: một khẩu xoay chậm bên phải màn hình; t0: lúc vừa đổi súng */
     show(k, t, t0) {
-      this.hold(k); if (paws) paws.L.visible = paws.R.visible = false; const m = HM[k], c = (m.mid ||= (HG.updateWorldMatrix(true, true), new THREE.Box3()).setFromObject(m.p.body).applyMatrix4(HG.matrixWorld.clone().invert()).getCenter(new THREE.Vector3())), big = !SIDE.includes(k), SZ = { sn: 0.8, sm: 1.05, pd: 1.05, dm: 0.92, kn: 1.35, vk: 1.1, sp: 1.05, pn: 1.25, zs: 0.86, zh: 1.05, zc: 3.4, helm: 2.5, boot: 2.7, soup: 2.7, bone: 2.6 }[k] || (isNade(k) ? 3.4 : big ? 0.95 : 1.6); for (const n in m.p) { m.p[n].position.set(0, 0, 0); m.p[n].visible = !(k === 'sg' && n === 'mag'); }
+      this.hold(k); if (paws) paws.L.visible = paws.R.visible = false; const m = HM[k], c = (m.mid ||= (HG.updateWorldMatrix(true, true), new THREE.Box3()).setFromObject(m.p.body).applyMatrix4(HG.matrixWorld.clone().invert()).getCenter(new THREE.Vector3())), big = !SIDE.includes(k), SZ = { sn: 0.8, vb: 0.74, vd: 0.88, vu: 1.1, sm: 1.05, pd: 1.05, dm: 0.92, kn: 1.35, vk: 1.1, sp: 1.05, pn: 1.25, zs: 0.86, zh: 1.05, zc: 3.4, helm: 2.5, boot: 2.7, soup: 2.7, bone: 2.6 }[k] || (isNade(k) ? 3.4 : big ? 0.95 : 1.6); for (const n in m.p) { m.p[n].position.set(0, 0, 0); m.p[n].visible = !(k === 'sg' && n === 'mag'); }
       if (k === 'gt' || k === 'vg') m.p.bolt.rotation.z = t * 5; const a = Math.PI * 1.5 + 0.25 + Math.sin(t * 0.7) * 0.4, s = SZ * Math.min(1, 0.7 + (t - t0) * 2), W2 = Math.tan((23 * Math.PI) / 180) * 1.5, x = 0.44 * W2 * hcam.aspect, y = 0.3 * W2; HG.rotation.order = 'YXZ'; HG.rotation.set(0.12, a, 0); HG.scale.setScalar(s); v3.copy(c).multiplyScalar(s).applyEuler(HG.rotation); HG.position.set(x - v3.x, y - v3.y + Math.sin(t * 1.6) * 0.008, -1.5 - v3.z); handMat.uniforms.lit.value = 1; handMat.uniforms.hot.value = 0; handMat.uniforms.sun.value.set(-0.45, 0.75, 0.5);
     },
     /** Nắng chiếu trong khung súng trên tay, đổi theo hướng nhìn */

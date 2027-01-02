@@ -43,16 +43,20 @@ export const GUNS = {
   cu: { name: 'Súng Dưa Leo', dmg: 21, head: 46, mag: 60, spare: 180, gap: 0.09, load: 2.9, auto: 1, spread: 0.012, run: 0.032, bloom: 0.0014, max: 0.018, kick: [0.0095, 0.005], speed: 4.9, draw: 0.6, fall: [22, 44, 0.65], zd: 1.15 },
   bd: { name: 'Súng Bí Đao', dmg: 36, head: 76, mag: 45, spare: 135, gap: 0.19, load: 4.2, auto: 1, spread: 0.012, run: 0.06, bloom: 0.004, max: 0.022, kick: [0.022, 0.007], speed: 4.2, draw: 0.85, fall: [30, 55, 0.75], zd: 1.35 },
   tl: { name: 'Súng Thanh Long', dmg: 19, head: 40, mag: 200, spare: 100, gap: 0.1, load: 6, auto: 1, spread: 0.018, run: 0.05, bloom: 0.0004, max: 0.01, kick: [0.0075, 0.006], speed: 4.15, draw: 0.85, fall: [24, 46, 0.65], zd: 1.25 },
-  // VIP: đau hơn chừng một phần mười khi bắn nhau, thay đạn nhanh gần gấp đôi, đánh zombie rất khoẻ (zd). Bot không được dùng, Sinh tử không có
-  va: { name: 'Súng Sao Băng', dmg: 28, head: 72, mag: 35, spare: 105, gap: 0.1, load: 1.2, auto: 1, spread: 0.0035, run: 0.022, bloom: 0.0028, max: 0.026, kick: [0.0095, 0.0035], speed: 5.35, draw: 0.35, zd: 1.35 },
-  vl: { name: 'Súng Sấm Sét', dmg: 36, head: 94, mag: 26, spare: 104, gap: 0.148, load: 1.45, auto: 1, spread: 0.0065, run: 0.032, bloom: 0.0045, max: 0.036, kick: [0.0145, 0.005], speed: 5.15, draw: 0.4, zd: 1.35 },
-  vs: { name: 'Súng Hoa Đào', dmg: 14, head: 18, mag: 8, spare: 40, gap: 0.56, load: 1.5, auto: 1, spread: 0.047, run: 0.01, bloom: 0, max: 0, kick: [0.034, 0.005], speed: 5.6, draw: 0.32, fall: [10, 24, 0.3], n: 9, zd: 1.4 },
-  vm: { name: 'Súng Rồng Ớt', dmg: 24, head: 54, mag: 100, spare: 200, gap: 0.09, load: 2.3, auto: 1, spread: 0.014, run: 0.036, bloom: 0.0005, max: 0.01, kick: [0.0075, 0.005], speed: 4.8, draw: 0.55, fall: [26, 48, 0.7], zd: 1.5 },
+  // VIP: bắn nhau đau hơn súng thường một bậc và thay đạn nhanh; đánh zombie thì nhân thêm zd. Dòng đầu thiên về zombie, bốn khẩu vh vb vd vu thiên về bắn nhau. Bot không được dùng, Sinh tử không có
+  va: { name: 'Súng Sao Băng', dmg: 30, head: 78, mag: 35, spare: 105, gap: 0.1, load: 1.2, auto: 1, spread: 0.0035, run: 0.022, bloom: 0.0028, max: 0.026, kick: [0.0095, 0.0035], speed: 5.35, draw: 0.35, zd: 1.26 },
+  vl: { name: 'Súng Sấm Sét', dmg: 40, head: 102, mag: 26, spare: 104, gap: 0.148, load: 1.45, auto: 1, spread: 0.0065, run: 0.032, bloom: 0.0045, max: 0.036, kick: [0.0145, 0.005], speed: 5.15, draw: 0.4, zd: 1.22 },
+  vs: { name: 'Súng Hoa Đào', dmg: 15, head: 20, mag: 8, spare: 40, gap: 0.56, load: 1.5, auto: 1, spread: 0.047, run: 0.01, bloom: 0, max: 0, kick: [0.034, 0.005], speed: 5.6, draw: 0.32, fall: [10, 24, 0.3], n: 9, zd: 1.3 },
+  vm: { name: 'Súng Rồng Ớt', dmg: 26, head: 58, mag: 100, spare: 200, gap: 0.09, load: 2.3, auto: 1, spread: 0.014, run: 0.036, bloom: 0.0005, max: 0.01, kick: [0.0075, 0.005], speed: 4.8, draw: 0.55, fall: [26, 48, 0.7], zd: 1.38 },
   vg: { name: 'Súng Cầu Vồng', dmg: 20, head: 37, mag: 180, spare: 180, gap: 0.053, load: 2.9, auto: 1, spread: 0.022, run: 0.036, bloom: 0, max: 0, kick: [0.0038, 0.004], speed: 4.5, draw: 0.6, fall: [20, 42, 0.6], zd: 1.45, wind: 0.35 },
-  vp: { name: 'Súng Pha Lê', dmg: 35, head: 82, mag: 15, spare: 60, gap: 0.16, load: 0.95, auto: 0, spread: 0.0035, run: 0.014, bloom: 0.007, max: 0.03, kick: [0.016, 0.0035], speed: 5.7, draw: 0.22, zd: 1.5 },
+  vp: { name: 'Súng Pha Lê', dmg: 38, head: 100, mag: 15, spare: 60, gap: 0.16, load: 0.95, auto: 0, spread: 0.0035, run: 0.014, bloom: 0.007, max: 0.03, kick: [0.016, 0.0035], speed: 5.7, draw: 0.22, zd: 1.38 },
   vk: { name: 'Kiếm Kẹo Que', dmg: 60, back: 110, gap: 0.52, reach: 2.75, speed: 6.2, draw: 0.22, zd: 1.3 },
   vn: { name: 'Pháo Hoa Tết', dmg: 135, R: 6.3, fuse: 1.6, speed: 5.7, draw: 0.25, zd: 1.35 },
   vi: { name: 'Lựu Đạn Bão Tuyết', R: 6.8, fuse: 1.1, speed: 5.7, draw: 0.25, hold: 1.4 }, // hold: lạnh lâu hơn Lựu Đạn Kem
+  vh: { name: 'Súng Bạch Hổ', dmg: 34, head: 96, mag: 30, spare: 120, gap: 0.105, load: 1.35, auto: 1, spread: 0.0028, run: 0.024, bloom: 0.003, max: 0.027, kick: [0.0105, 0.0035], speed: 5.25, draw: 0.38, zd: 1.02 },
+  vb: { name: 'Súng Thiên Thạch', dmg: 120, head: 300, mag: 5, spare: 25, gap: 1.45, load: 2.6, auto: 0, spread: 0.06, run: 0.06, bloom: 0, max: 0, kick: [0.062, 0.01], speed: 4.6, draw: 0.75, zoom: 17, cyc: 1, zd: 1.35 }, // trúng thân là hạ, kể cả mặc Giáp Trống Đồng
+  vd: { name: 'Súng Trăng Rằm', dmg: 56, head: 140, mag: 12, spare: 60, gap: 0.32, load: 1.6, auto: 0, spread: 0.002, run: 0.045, bloom: 0.009, max: 0.03, kick: [0.021, 0.004], speed: 5.1, draw: 0.45, zoom: 30, zd: 1.15 },
+  vu: { name: 'Súng Đom Đóm', dmg: 21, head: 42, mag: 45, spare: 180, gap: 0.06, load: 1.15, auto: 1, spread: 0.0105, run: 0.006, bloom: 0.0013, max: 0.017, kick: [0.0058, 0.0045], speed: 5.95, draw: 0.3, fall: [13, 30, 0.55], zd: 1 },
   // chỉ có ở zombie: súng của Hero và vuốt, đồ của zombie (dmg: sát thương lên Hero, người thường trúng là lây)
   hr: { name: 'Pháo Sầu Riêng', dmg: 58, head: 108, mag: 40, spare: 240, gap: 0.12, load: 2.2, auto: 1, spread: 0.006, run: 0.012, bloom: 0.002, max: 0.02, kick: [0.012, 0.005], speed: 5.7, draw: 0.5 },
   zc: { name: 'Vuốt Zombie', dmg: 45, back: 45, gap: 0.8, reach: 2.25, speed: 6.45, draw: 0.2 },
@@ -60,14 +64,23 @@ export const GUNS = {
   zh: { name: 'Chày Giã Tỏi', dmg: 95, back: 95, gap: 1.15, reach: 2.45, speed: 6.35, draw: 0.35 },
 };
 /** Sức đẩy lùi zombie của mỗi phát trúng (mét/giây) */
-export const PUSH = { ar: 1.7, sm: 1.1, sg: 1.3, sn: 11, mg: 1.6, ak: 2.3, pd: 0.9, dm: 4, as: 1.05, pt: 2, rv: 5, mp: 0.9, gt: 1, cu: 1.6, bd: 4.3, tl: 1.7, hr: 4.6, kn: 7, pn: 12, sp: 8, nade: 9, va: 2.4, vl: 3.4, vs: 1.7, vm: 2.3, vg: 1.35, vp: 3, vk: 11, vn: 12 };
-export const WKEYS = ['ar', 'pt', 'kn', 'nade', 'sm', 'sg', 'sn', 'mg', 'rv', 'ak', 'pd', 'dm', 'as', 'mp', 'pn', 'sp', 'fl', 'sk', 'ic', 'hr', 'zc', 'zs', 'zh', 'gt', 'cu', 'bd', 'tl', 'va', 'vl', 'vs', 'vm', 'vg', 'vp', 'vk', 'vn', 'vi']; // thứ tự này đi qua mạng, chỉ được thêm vào cuối
-export const VIP = ['va', 'vl', 'vs', 'vm', 'vg', 'vp', 'vk', 'vn', 'vi'], isVip = (k) => VIP.includes(k); // đồ VIP, chỉ người thật được mang
-export const MGS = ['mg', 'cu', 'tl', 'bd', 'gt'], MAIN = ['ar', 'ak', 'dm', 'sm', 'pd', 'sg', 'as', 'sn', ...MGS, 'va', 'vl', 'vs', 'vm', 'vg'], SIDE = ['pt', 'mp', 'rv', 'vp'], KNIFE = ['kn', 'sp', 'pn', 'vk'], NADES = ['nade', 'fl', 'sk', 'ic', 'vn', 'vi'], CLAW = ['zc', 'zs', 'zh'], BAG = 3; // BAG: balo mang được mấy loại lựu đạn mỗi mạng
+export const PUSH = { ar: 1.7, sm: 1.1, sg: 1.3, sn: 11, mg: 1.6, ak: 2.3, pd: 0.9, dm: 4, as: 1.05, pt: 2, rv: 5, mp: 0.9, gt: 1, cu: 1.6, bd: 4.3, tl: 1.7, hr: 4.6, kn: 7, pn: 12, sp: 8, nade: 9, va: 2.4, vl: 3.4, vs: 1.7, vm: 2.3, vg: 1.35, vp: 3, vk: 11, vn: 12, vh: 2.2, vb: 13, vd: 5, vu: 1 };
+export const WKEYS = ['ar', 'pt', 'kn', 'nade', 'sm', 'sg', 'sn', 'mg', 'rv', 'ak', 'pd', 'dm', 'as', 'mp', 'pn', 'sp', 'fl', 'sk', 'ic', 'hr', 'zc', 'zs', 'zh', 'gt', 'cu', 'bd', 'tl', 'va', 'vl', 'vs', 'vm', 'vg', 'vp', 'vk', 'vn', 'vi', 'vh', 'vb', 'vd', 'vu']; // thứ tự này đi qua mạng, chỉ được thêm vào cuối
+export const VIP = ['vh', 'vb', 'vd', 'vu', 'va', 'vl', 'vs', 'vm', 'vg', 'vp', 'vk', 'vn', 'vi'], isVip = (k) => VIP.includes(k); // đồ VIP, chỉ người thật được mang
+export const MGS = ['mg', 'cu', 'tl', 'bd', 'gt'], MAIN = ['ar', 'ak', 'dm', 'sm', 'pd', 'sg', 'as', 'sn', ...MGS, 'va', 'vl', 'vs', 'vm', 'vg', 'vh', 'vb', 'vd', 'vu'], SIDE = ['pt', 'mp', 'rv', 'vp'], KNIFE = ['kn', 'sp', 'pn', 'vk'], NADES = ['nade', 'fl', 'sk', 'ic', 'vn', 'vi'], CLAW = ['zc', 'zs', 'zh'], BAG = 3; // BAG: balo mang được mấy loại lựu đạn mỗi mạng
 /** Đồ zombie mặc thêm, chỉ chọn một: được cái này thì mất cái kia */
 export const GEAR = {
   none: { name: 'Không mặc gì' }, helm: { name: 'Nồi Cơm', head: 0.55, sp: 0.97 }, boot: { name: 'Giày Lò Xo', jmp: 1.22, hp: 0.9 }, soup: { name: 'Bình Nước Dùng', heal: 2.2, hp: 0.93 }, bone: { name: 'Giáp Xương', push: 0.72, hp: 0.95 },
 };
+/** Nhân vật zombie, mua ở cửa hàng, chọn khi hoá zombie; vuốt và đồ zombie vẫn giữ. hp máu, sp chạy, push bị đẩy lùi, big cỡ người; sk kỹ năng, cd giây hồi, t giây kéo dài, R tầm. Bot chỉ là Zombie Pum */
+export const ZCH = {
+  pum: { name: 'Zombie Pum', tag: 'Pum', sk: 'Phóng Tới', ic: '🐆', cd: 9 },
+  yta: { name: 'Y Tá Sương', tag: 'Y Tá', hp: 0.72, sk: 'Tàng Hình', ic: '👻', cd: 17, t: 6, ar: ['yy', 'my'] },
+  huy: { name: 'Kẻ Huỷ Diệt', tag: 'Huỷ Diệt', hp: 1.6, sp: 0.91, push: 0.85, big: 1.14, sk: 'Gồng Mình', ic: '🛡️', cd: 18, t: 3.5, ar: ['yk', 'mk'] },
+  khoi: { name: 'Phù Thuỷ Khói', tag: 'Phù Thuỷ', hp: 0.9, sk: 'Thả Khói', ic: '💨', cd: 16, t: 6, ar: ['yp', 'mpp'] },
+  hat: { name: 'Ca Sĩ Inh Ỏi', tag: 'Ca Sĩ', hp: 0.88, sk: 'Hét Vang', ic: '🎤', cd: 15, t: 2, R: 7.5, ar: ['yh', 'mh'] },
+};
+export const ZKEYS = Object.keys(ZCH), ZPICK = 9; // ZPICK: giây kể từ lúc hoá zombie hay đứng dậy còn đổi được nhân vật
 export const isMelee = (k) => KNIFE.includes(k) || CLAW.includes(k), isNade = (k) => NADES.includes(k);
 /** Giáp của người chơi, món nào cũng có được có mất. body, head: nhân sát thương vào thân, vào đầu; sp chạy; load, draw: giây thay đạn, rút súng; spare: đạn dự trữ.
  *  Giáp thân và giáp đầu dùng khi bắn nhau; giáp zombie chỉ có tác dụng khi còn là người ở chế độ Zombie. Cận chiến đánh xuyên giáp */
@@ -82,19 +95,19 @@ export const armorOf = (k, zombie) => { const o = { body: 1, head: 1, sp: 1, loa
 /** Bộ giáp đang có tác dụng, gói thành một số để gửi qua mạng, và mở ra lại [thân, đầu, zombie] */
 export const packArmor = (k, zombie) => (zombie ? (ZARMS.indexOf(k[8]) + 1) * 16 : BODYS.indexOf(k[6]) + 1 + (HEADS.indexOf(k[7]) + 1) * 4), openArmor = (n) => [BODYS[(n & 3) - 1] || '', HEADS[((n >> 2) & 3) - 1] || '', ZARMS[((n >> 4) & 3) - 1] || ''];
 /** Giá trong tủ súng; không có tên ở đây là miễn phí. Mua rồi ghi mã 'gun:…' chung chỗ với đồ của cửa hàng */
-export const PRICE = { va: 90000, vl: 110000, vs: 80000, vm: 140000, vg: 180000, vp: 50000, vk: 45000, vn: 40000, vi: 35000, rv: 5000, mp: 6000, sm: 8000, pd: 10000, ak: 12000, sg: 12000, as: 14000, mg: 15000, cu: 13000, tl: 18000, bd: 20000, gt: 28000, dm: 16000, sn: 20000, sp: 4000, pn: 6000, sk: 3000, fl: 4000, ic: 5000, zh: 14000, zs: 18000, boot: 8000, helm: 9000, soup: 10000, bone: 12000,
+export const PRICE = { vh: 130000, vb: 160000, vd: 120000, vu: 95000, yta: 45000, huy: 60000, khoi: 40000, hat: 40000, va: 90000, vl: 110000, vs: 80000, vm: 140000, vg: 180000, vp: 50000, vk: 45000, vn: 40000, vi: 35000, rv: 5000, mp: 6000, sm: 8000, pd: 10000, ak: 12000, sg: 12000, as: 14000, mg: 15000, cu: 13000, tl: 18000, bd: 20000, gt: 28000, dm: 16000, sn: 20000, sp: 4000, pn: 6000, sk: 3000, fl: 4000, ic: 5000, zh: 14000, zs: 18000, boot: 8000, helm: 9000, soup: 10000, bone: 12000,
   tre: 8000, dong: 14000, gio: 10000, non: 7000, bao: 9000, lac: 14000, toi: 14000, dan: 9000, gai: 12000, meo: 8000, tho: 8000, gau: 10000, soc: 10000, coc: 10000, cao: 12000, vit: 12000, nhim: 14000, cut: 14000 };
 export const RULES = { all: 'Mọi loại súng', pt: 'Chỉ súng lục', sn: 'Chỉ bắn tỉa', kn: 'Chỉ dao' };
 export const GOALS = [0, 15, 30, 50], TIMES = [180, 300, 480];
-/** Túi đồ [súng chính, súng lục, cận chiến, [lựu đạn trong balo], vuốt zombie, đồ zombie, giáp thân, giáp đầu, giáp zombie] sau khi áp luật trận; null: ô đó trống */
+/** Túi đồ [súng chính, súng lục, cận chiến, [lựu đạn trong balo], vuốt zombie, đồ zombie, giáp thân, giáp đầu, giáp zombie, nhân vật zombie] sau khi áp luật trận; null: ô đó trống */
 export const kitOf = (rule, k) => {
-  const a = MAIN.includes(k?.[0]) ? k[0] : 'ar', b = SIDE.includes(k?.[1]) ? k[1] : 'pt', c = KNIFE.includes(k?.[2]) && !(rule === 'kn' && isVip(k[2])) ? k[2] : 'kn', n = Array.isArray(k?.[3]) ? NADES.filter((q) => k[3].includes(q)).slice(0, BAG) : ['nade'], g = (L, q) => (L.includes(q) ? q : 'none'), z = [CLAW.includes(k?.[4]) ? k[4] : 'zc', GEAR[k?.[5]] ? k[5] : 'none', ...(rule === 'kn' ? ['none', 'none'] : [g(BODYS, k?.[6]), g(HEADS, k?.[7])]), g(ZARMS, k?.[8])]; // chỉ dao: dao đánh xuyên giáp nên cất giáp cho công bằng
+  const a = MAIN.includes(k?.[0]) ? k[0] : 'ar', b = SIDE.includes(k?.[1]) ? k[1] : 'pt', c = KNIFE.includes(k?.[2]) && !(rule === 'kn' && isVip(k[2])) ? k[2] : 'kn', n = Array.isArray(k?.[3]) ? NADES.filter((q) => k[3].includes(q)).slice(0, BAG) : ['nade'], g = (L, q) => (L.includes(q) ? q : 'none'), z = [CLAW.includes(k?.[4]) ? k[4] : 'zc', GEAR[k?.[5]] ? k[5] : 'none', ...(rule === 'kn' ? ['none', 'none'] : [g(BODYS, k?.[6]), g(HEADS, k?.[7])]), g(ZARMS, k?.[8]), ZCH[k?.[9]] ? k[9] : 'pum']; // chỉ dao: dao đánh xuyên giáp nên cất giáp cho công bằng
   return rule === 'pt' ? [null, b, c, n, ...z] : rule === 'sn' ? ['sn', null, c, [], ...z] : rule === 'kn' ? [null, null, c, [], ...z] : [a, b, c, n, ...z];
 };
 /** Bỏ đồ VIP ra khỏi túi, dành cho bot (cả lúc bot cầm máy thay người rớt mạng) */
-export const noVip = (k) => { if (!k) return k; const o = k.slice(), d = ['ar', 'pt', 'kn']; for (let i = 0; i < 3; i++) if (isVip(o[i])) o[i] = d[i]; if (Array.isArray(o[3])) { o[3] = [...new Set(o[3].map((q) => (q === 'vn' ? 'nade' : q === 'vi' ? 'ic' : q)))]; } return o; };
+export const noVip = (k) => { if (!k) return k; const o = k.slice(), d = ['ar', 'pt', 'kn']; for (let i = 0; i < 3; i++) if (isVip(o[i])) o[i] = d[i]; if (Array.isArray(o[3])) { o[3] = [...new Set(o[3].map((q) => (q === 'vn' ? 'nade' : q === 'vi' ? 'ic' : q)))]; } if (o[9]) o[9] = 'pum'; return o; };
 /** Đầu hiệp Sinh Tử: ai cũng như ai, chỉ có dao; giáp và lựu đạn cất hết */
-export const bare = (k) => { const q = kitOf('kn', k); return [null, null, q[2], [], q[4], q[5], 'none', 'none', 'none']; };
+export const bare = (k) => { const q = kitOf('kn', k); return [null, null, q[2], [], q[4], q[5], 'none', 'none', 'none', q[9]]; };
 const top1 = (k) => k[0] || k[1] || k[2] || 'kn', bagOf = (k) => k[3].reduce((a, q) => a | (1 << NADES.indexOf(q)), 0);
 /** Bắn xa thì sát thương giảm dần */
 export const falloff = (G, l) => (G.fall ? 1 - (1 - G.fall[2]) * clamp((l - G.fall[0]) / (G.fall[1] - G.fall[0]), 0, 1) : 1);
@@ -110,7 +123,7 @@ export const multiGap = (n) => (n < 3 ? 6 : 9);
 export const HEAD = [0.38, 1.24, 0.98], BODY = [[0.3, 0.3, 0.26], [0.37, 0.6, 0.45], [0.34, 0.86, 0.62]];
 const ball = (ox, oy, oz, d, x, y, z, r) => { const a = x - ox, b = y - oy, c = z - oz, t = a * d.x + b * d.y + c * d.z; if (t < 0) return -1; const q = a * a + b * b + c * c - t * t; return q > r * r ? -1 : t - Math.sqrt(r * r - q); };
 export function strike(ox, oy, oz, d, p, fat = 0) {
-  const i = p.low ? 2 : 1, h = ball(ox, oy, oz, d, p.x, p.y + HEAD[i], p.z, HEAD[0]); let b = -1; for (const q of BODY) { const t = ball(ox, oy, oz, d, p.x, p.y + q[i], p.z, q[0] + fat); if (t >= 0 && (b < 0 || t < b)) b = t; }
+  const i = p.low ? 2 : 1, z = p.sz || 1, h = ball(ox, oy, oz, d, p.x, p.y + HEAD[i] * z, p.z, HEAD[0] * z); let b = -1; for (const q of BODY) { const t = ball(ox, oy, oz, d, p.x, p.y + q[i] * z, p.z, q[0] * z + fat); if (t >= 0 && (b < 0 || t < b)) b = t; }
   if (h >= 0 && (b < 0 || h <= b + 0.1 + fat)) return [h, 1]; return b >= 0 ? [b, 0] : null;
 }
 /** Lệch hướng ngẫu nhiên trong hình nón */
@@ -127,14 +140,14 @@ export class Match {
   constructor(who, bots, { mode = 'team', lv = 1, goal = 30, time = TIME, rule = 'all', rnd = Math.random, rt = 100, map = '' } = {}) {
     useMap((this.map = mapsOf(mode).includes(map) ? map : mapsOf(mode)[0]));
     Object.assign(this, { mode, lv, goal, time, rule, rnd, t: -5, over: -1, fx: [], fxId: 1, nades: [], smokes: [], rt, kills: [0, 0], n: 0, noises: [] });
-    this.men = who.map((w, ix) => ({ ix, hero: w.hero, next: w.hero, kit: kitOf(rule, bots[ix] ? noVip(w.kit) : w.kit), nkit: w.kit, kw: {}, team: mode === 'solo' ? ix : w.team, bot: !!bots[ix], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, air: false, low: false, yaw: 0, pit: 0, hp: HP, dead: 0, safe: 0, w: 0, act: 0, k: 0, d: 0, hs: 0, dmg: 0, streak: 0, best: 0, multi: 0, multiT: 0, top: 0, by: new Map(), ack: 0, sp: 0, bag: 0, ar: armorOf(null), ward: 0, slow: 0, stun: 0, blind: 0, hitT: -9, max: HP, zom: 0, vip: 0, fireT: -9, B: null, ping: 0 }));
+    this.men = who.map((w, ix) => ({ ix, hero: w.hero, next: w.hero, kit: kitOf(rule, bots[ix] ? noVip(w.kit) : w.kit), nkit: w.kit, kw: {}, team: mode === 'solo' ? ix : w.team, bot: !!bots[ix], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, air: false, low: false, yaw: 0, pit: 0, hp: HP, dead: 0, safe: 0, w: 0, act: 0, k: 0, d: 0, hs: 0, dmg: 0, streak: 0, best: 0, multi: 0, multiT: 0, top: 0, by: new Map(), ack: 0, sp: 0, bag: 0, ar: armorOf(null), ward: 0, slow: 0, stun: 0, blind: 0, hitT: -9, max: HP, zom: 0, vip: 0, sz: 1, hid: 0, flash: 0, gong: 0, zT: -99, fireT: -9, B: null, ping: 0 }));
     this.loot = []; if (mode === 'zombie') this.zInit(); else if (mode === 'c4') this.cInit(); else if (mode === 'st') this.sInit(); else this.men.forEach((p) => this.spawn(p, 1));
   }
   /** Toạ độ làm tròn tới xăng-ti-mét, không thì mỗi viên đạn gửi đi cả chục số lẻ */
   emit(k, o) { for (const q in o) if (typeof o[q] === 'number') o[q] = Math.round(o[q] * 100) / 100; this.fx.push({ id: this.fxId++, at: this.n, k, ...o }); }
   foe(a, b) { return a.team !== b.team; }
   /** Tốc độ chạy hiện giờ của bot (người thật tự tính ở máy mình, cùng công thức) */
-  pace(p, k) { return GUNS[k].speed * (p.zom ? 1 : p.ar.sp) * (p.stun > 0 ? 0.08 : p.slow > 0 ? 0.55 : 1) * (p.zom ? GEAR[p.kit[5]]?.sp || 1 : 1) * (p.vip ? 1.02 : 1); }
+  pace(p, k) { return GUNS[k].speed * (p.zom ? 1 : p.ar.sp) * (p.stun > 0 ? 0.08 : p.slow > 0 ? 0.55 : 1) * (p.zom ? (GEAR[p.kit[5]]?.sp || 1) * (ZCH[p.kit[9]]?.sp || 1) : 1) * (p.vip ? 1.02 : 1); }
   /** Nhìn thấy nhau: không vướng tường, không vướng khói */
   clear(x0, y0, z0, x1, y1, z1) { for (const q of this.smokes) if (inSmoke(q, x0, y0, z0, x1, y1, z1)) return false; return sees(x0, y0, z0, x1, y1, z1); }
   spawn(p, first) {
@@ -176,7 +189,7 @@ export class Match {
   }
   /** Vũ khí cận chiến đang mang: người cầm dao, zombie dùng vuốt */
   blade(p) { return p.zom ? p.kit[4] : p.kit[2]; }
-  stab(p, ix, back) { if (p.dead || p.wake > 0 || this.t < 0) return; const w = this.blade(p), G = GUNS[w]; p.act = 5; p.safe = 0; this.emit('stab', { by: p.ix, w, hit: ix >= 0 ? 1 : 0 }); const u = this.men[ix]; if (u && hyp(u.x - p.x, u.z - p.z) < G.reach + 2.2 && (!p.zom || p.y > u.y - 1.9)) this.hurt(u, back ? G.back : G.dmg, p, 0, w, p.x, p.z); }
+  stab(p, ix, back) { if (p.dead || p.wake > 0 || this.t < 0) return; const w = this.blade(p), G = GUNS[w]; p.act = 5; p.safe = 0; if (p.hid > 0) p.hid = 0; /* cào là lộ mình */ this.emit('stab', { by: p.ix, w, hit: ix >= 0 ? 1 : 0 }); const u = this.men[ix]; if (u && hyp(u.x - p.x, u.z - p.z) < G.reach + 2.2 && (!p.zom || p.y > u.y - 1.9)) this.hurt(u, back ? G.back : G.dmg, p, 0, w, p.x, p.z); }
   toss(p, x, y, z, d, pow = 1, k = 'nade') { const bit = 1 << NADES.indexOf(k); if (p.dead || p.zom || !isNade(k) || !(p.bag & bit) || this.t < 0) return; p.bag &= ~bit; p.safe = 0; const v = 15 * clamp(pow, 0.35, 1); this.nades.push({ id: this.fxId++, k, by: p.ix, x, y, z, vx: d.x * v, vy: d.y * v + 2.6, vz: d.z * v, t: GUNS[k].fuse }); this.emit('toss', { by: p.ix }); }
   kitNow(p) { return kitOf(this.rule, p.bot ? noVip(p.nkit) : p.nkit); }
   noise(p) { this.noises.push({ x: p.x, y: p.y, z: p.z, by: p, t: this.t }); }
@@ -267,7 +280,7 @@ export class Match {
   rank() { if (this.C) return this.men.map((p) => p.ix).sort((a, b) => { const x = this.men[a], y = this.men[b]; return this.cScore(y) - this.cScore(x) || x.d - y.d || y.dmg - x.dmg; }); return this.men.map((p) => p.ix).sort((a, b) => { const x = this.men[a], y = this.men[b]; return y.k - x.k || x.d - y.d || y.dmg - x.dmg; }); }
   snap() {
     const r = (v) => Math.round(v * 100) / 100;
-    const r3 = (v) => Math.round(v * 1000) / 1000; /* giờ và chỗ đứng cần mịn, làm tròn thô là người khác đi giật cục */ return { t: Math.round(this.t * 1e4) / 1e4, over: this.over, k: this.kills, m: this.men.map((p) => [r3(p.x), r3(p.y), r3(p.z), r3(p.yaw), r(p.pit), Math.max(0, Math.ceil(p.hp)), (p.air ? 1 : 0) | (p.low ? 2 : 0) | (p.safe > 0 ? 4 : 0) | (p.act ? 8 : 0) | ((p.bot ? p.B.load > 0 : p.load) ? 16 : 0) | (p.slow > 0 ? 32 : 0) | (p.stun > 0 ? 64 : 0) | (p.zom ? 128 : 0) | (p.vip ? 256 : 0) | (this.C?.b && this.C.b.s === 0 && this.C.b.by === p.ix ? 2048 : 0) | (p.use ? 4096 : 0), p.w, Math.round(p.pts ?? p.k), p.d, p.sp, p.dead > 0 ? r(p.dead) : 0, p.ack, CHARS.indexOf(p.hero), p.bag, WKEYS.indexOf(p.kit[0]), WKEYS.indexOf(p.kit[1]), p.max, packArmor(p.kit, this.Z), ...(this.Z ? [Math.ceil(Math.max(0, p.cd))] : [])]), g: this.nades.map((q) => [q.id, r(q.x), r(q.y), r(q.z), NADES.indexOf(q.k)]), ...(this.smokes.length ? { s: this.smokes.map((q) => [q.id, r(q.x), r(q.y), r(q.z), r(q.t)]) } : {}), ...(this.C?.st ? this.sLoot() : this.loot.length ? { l: this.lootSnap() } : {}), ...(this.Z ? { z: this.zSnap() } : {}), ...(this.C ? { b: this.C.st ? this.sSnap() : this.cSnap() } : {}), e: this.fx.filter((e) => this.n - e.at < (e.k === 'shot' || e.k === 'hurt' ? 9 : 20)).map(({ at, ...e }) => e) }; // tia đạn chỉ để ngắm: gửi lặp ít lần cho gói tin nhẹ
+    const r3 = (v) => Math.round(v * 1000) / 1000; /* giờ và chỗ đứng cần mịn, làm tròn thô là người khác đi giật cục */ return { t: Math.round(this.t * 1e4) / 1e4, over: this.over, k: this.kills, m: this.men.map((p) => [r3(p.x), r3(p.y), r3(p.z), r3(p.yaw), r(p.pit), Math.max(0, Math.ceil(p.hp)), (p.air ? 1 : 0) | (p.low ? 2 : 0) | (p.safe > 0 ? 4 : 0) | (p.act ? 8 : 0) | ((p.bot ? p.B.load > 0 : p.load) ? 16 : 0) | (p.slow > 0 ? 32 : 0) | (p.stun > 0 ? 64 : 0) | (p.zom ? 128 : 0) | (p.vip ? 256 : 0) | (this.C?.b && this.C.b.s === 0 && this.C.b.by === p.ix ? 2048 : 0) | (p.use ? 4096 : 0) | (p.hid > 0 && !(p.flash > 0) ? 8192 : 0) | (p.gong > 0 ? 16384 : 0), p.w, Math.round(p.pts ?? p.k), p.d, p.sp, p.dead > 0 ? r(p.dead) : 0, p.ack, CHARS.indexOf(p.hero), p.bag, WKEYS.indexOf(p.kit[0]), WKEYS.indexOf(p.kit[1]), p.max, packArmor(p.kit, this.Z), ...(this.Z ? [Math.ceil(Math.max(0, p.cd)), p.zom ? Math.max(0, ZKEYS.indexOf(p.kit[9])) : 0] : [])]), g: this.nades.map((q) => [q.id, r(q.x), r(q.y), r(q.z), NADES.indexOf(q.k)]), ...(this.smokes.length ? { s: this.smokes.map((q) => [q.id, r(q.x), r(q.y), r(q.z), r(q.t)]) } : {}), ...(this.C?.st ? this.sLoot() : this.loot.length ? { l: this.lootSnap() } : {}), ...(this.Z ? { z: this.zSnap() } : {}), ...(this.C ? { b: this.C.st ? this.sSnap() : this.cSnap() } : {}), e: this.fx.filter((e) => this.n - e.at < (e.k === 'shot' || e.k === 'hurt' ? 9 : 20)).map(({ at, ...e }) => e) }; // tia đạn chỉ để ngắm: gửi lặp ít lần cho gói tin nhẹ
   }
   summary(who = []) { const L = this.rank(); return { mode: this.mode, t: Math.round(Math.max(0, this.t)), win: this.over, kills: this.kills.slice(), rows: L.map((ix, i) => { const p = this.men[ix]; return { ...(who[ix] || {}), ix, hero: p.hero, team: p.team, rank: i + 1, k: p.k, d: p.d, pts: p.pts ?? 0, inf: p.inf || 0, live: p.live || 0, set: p.set || 0, fix: p.fix || 0, as: p.as || 0, hs: p.hs, best: p.best, multi: p.top, dmg: Math.round(p.dmg), gun: Object.entries(p.kw).sort((a, b) => b[1] - a[1])[0]?.[0] || top1(p.kit) }; }), ...(this.Z ? { won: this.Z.won } : this.C ? { won: this.C.won.slice() } : {}) }; }
 }
@@ -320,7 +333,7 @@ export class FpsRoom extends BaseRoom {
     if (Array.isArray(d.p) && d.sp === p.sp && !p.dead && !(d.q < p.q)) { p.q = d.q; const [x, y, z, a, b, f, w] = d.p.map(N); const ox = p.x, oz = p.z; p.x = clamp(x, -XM, XM); p.y = clamp(y, 0, 14); p.z = clamp(z, -ZM, ZM); p.vx = (p.x - ox) / DT; p.vz = (p.z - oz) / DT; p.yaw = a; p.pit = b; p.air = !!(f & 1); p.low = !!(f & 2); p.load = !!(f & 16); p.w = p.zom ? WKEYS.indexOf(p.kit[4]) : clamp(w | 0, 0, WKEYS.length - 1); }
     for (const c of Array.isArray(d.c) ? d.c.slice(0, 24) : []) {
       if (!(c[0] === p.ack + 1)) continue; p.ack = c[0]; const [, k, a, b, x, y, z] = c; // làm đúng thứ tự, không làm hai lần
-      if (k === 1) this.shoot(p, a, b, N(x), N(y), N(z)); else if (k === 2) M.stab(p, Number.isInteger(a) ? a : -1, b); else if (k === 3 && Array.isArray(a)) { const [px, py, pz, yw, pt, pw] = a.map(N); M.toss(p, px, py, pz, dir(yw, pt), pw, NADES[b | 0]); } else if (k === 8) { if (M.Z) M.skill(p); } else if (k === 10) { if (M.Z) M.kick(p); } else if (k === 11) M.chuck(p, WKEYS[a], b, x); else if (k === 12) M.grab(p, a, b, x); else if (k === 9) { if (M.C) M.cUse(p, a ? 1 : 0); } else if (k === 5) M.emit('load', { by: p.ix }); else if (k === 6 && this.may(p, a) && Array.isArray(b)) M.blast(p, WKEYS[a], b.filter((q) => Array.isArray(q) && Number.isInteger(q[0])).slice(0, 10), N(x), N(y), N(z)); else if (k === 7) { p.nkit = kitOf('all', a); const me = this.seats[seat]; if (me) ((this.meta.p ||= {})[me.id] ||= {}).kit = p.nkit; if (M.t < 0 || (M.Z || M.C)?.ph === 'prep') { p.kit = M.C?.st ? bare(p.nkit) : kitOf(M.rule, p.nkit); p.bag = bagOf(p.kit); M.fit(p); } else if (M.Z && p.zom) M.zDress(p); }
+      if (k === 1) this.shoot(p, a, b, N(x), N(y), N(z)); else if (k === 2) M.stab(p, Number.isInteger(a) ? a : -1, b); else if (k === 3 && Array.isArray(a)) { const [px, py, pz, yw, pt, pw] = a.map(N); M.toss(p, px, py, pz, dir(yw, pt), pw, NADES[b | 0]); } else if (k === 8) { if (M.Z) M.skill(p); } else if (k === 10) { if (M.Z) M.kick(p); } else if (k === 11) M.chuck(p, WKEYS[a], b, x); else if (k === 12) M.grab(p, a, b, x); else if (k === 9) { if (M.C) M.cUse(p, a ? 1 : 0); } else if (k === 5) M.emit('load', { by: p.ix }); else if (k === 6 && this.may(p, a) && Array.isArray(b)) M.blast(p, WKEYS[a], b.filter((q) => Array.isArray(q) && Number.isInteger(q[0])).slice(0, 10), N(x), N(y), N(z)); else if (k === 7) { p.nkit = kitOf('all', a); const me = this.seats[seat]; if (me) ((this.meta.p ||= {})[me.id] ||= {}).kit = p.nkit; if (M.t < 0 || (M.Z || M.C)?.ph === 'prep') { p.kit = M.C?.st ? bare(p.nkit) : kitOf(M.rule, p.nkit); p.bag = bagOf(p.kit); M.fit(p); } else if (M.Z && p.zom) M.zDress(p, M.t - p.zT < ZPICK || p.dead > 0); }
     }
   }
   may(p, w) { return p.kit.indexOf(WKEYS[w]) >= 0 && p.kit.indexOf(WKEYS[w]) < 2; }

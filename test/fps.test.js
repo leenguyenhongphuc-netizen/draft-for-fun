@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, ARMOR, BODYS, HEADS, ZARMS, armorOf, packArmor, openArmor, BAG, inSmoke, VIP, noVip, NMAX } from '../public/game/fps.js';
+import { Match, FpsRoom, MAIN, SIDE, PRICE, RULES, kitOf, falloff, GUNS, WKEYS, CHARS, HP, TIME, DT, SAFE, strike, dir, turn, KNIFE, MGS, NADES, CLAW, GEAR, ARMOR, BODYS, HEADS, ZARMS, armorOf, ZCH, ZPICK, packArmor, openArmor, BAG, inSmoke, VIP, noVip, NMAX } from '../public/game/fps.js';
 import { BAC, THU } from '../public/game/fps-thu.js';
 import { KICK, LUNGE, ZFIRST, ZHP, ZT } from '../public/game/fps-zombie.js';
 import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
@@ -20,7 +20,7 @@ for (const id of mapsOf('team')) test(`fps sân ${id}: chỗ hồi sinh thoáng,
   useMap(id); try {
   for (const [x, y, z] of [...SPAWN[0], ...SPAWN[1], ...SCATTER]) assert.equal(blocked(x, y, z, TALL), -1, `${x},${y},${z}`);
   const K = (b) => [...b.a, ...b.b, b.k].join(), all = new Set(BOXES.map(K)), off = BOXES.filter((b) => !['board'].includes(b.k) && !all.has(K({ a: [-b.b[0], b.a[1], -b.b[2]], b: [-b.a[0], b.b[1], -b.a[2]], k: b.k }).replace(/-0(?=,)/g, '0')) && !all.has([-b.b[0], b.a[1], -b.b[2], -b.a[0], b.b[1], -b.a[2], b.k].map((v) => (v === 0 ? 0 : v)).join())); assert.deepEqual(off, []);
-  for (const [x, y, z] of SCATTER) assert.ok(path(-30, 0, 0, x, y, z).length > 2, 'không có đường tới ' + [x, y, z]); assert.ok(nav().open.some((v) => v.y > 3.5), 'lên được sân thượng'); if (id !== 'nga') for (const a of SPAWN[0]) for (const b of SPAWN[1]) assert.ok(!sees(a[0], 1.5, a[2], b[0], 1.5, b[2]), 'nhà này không nhìn thẳng sang nhà kia');
+  for (const [x, y, z] of SCATTER) assert.ok(path(...SPAWN[0][3], x, y, z).length > 2, 'không có đường tới ' + [x, y, z]); assert.ok(nav().open.some((v) => v.y > (id === 'bay' ? 1.7 : 3.5)), 'có chỗ cao đứng được'); if (id !== 'nga') for (const a of SPAWN[0]) for (const b of SPAWN[1]) assert.ok(!sees(a[0], 1.5, a[2], b[0], 1.5, b[2]), 'nhà này không nhìn thẳng sang nhà kia');
   } finally { useMap('nga'); }
 });
 test('fps đi lại: không xuyên tường, lên được cầu thang, nhảy lên được thùng, cúi chui thì không bật dậy vào trần', () => {
@@ -56,10 +56,10 @@ test('fps phòng: thiếu người thì bot vào, đổi chế độ, đổi đ�
   } finally { r.destroy(); }
 });
 test('fps đủ hình: súng, nhân vật, ánh sáng sân, tổng dung lượng tải vừa phải', () => {
-  const D = new URL('../public/img/fps/', import.meta.url), L = ['level.bin.gz', 'units.bin.gz', 'lm.webp', 'signs.webp', ...[...WKEYS, ...Object.keys(GEAR).filter((k) => k !== 'none'), ...Object.keys(ARMOR)].map((k) => `w_${k}.webp`), ...'brick plaster siding wood road pave cobble grass tile stone'.split(' ').map((k) => `t_${k}.webp`)]; let n = 0; for (const f of L) { assert.ok(existsSync(new URL(f, D)), f); n += statSync(new URL(f, D)).size; } assert.ok(n < 5.7e6, 'tổng ' + n); const z = ['level_trai.bin.gz', 'lm_trai.webp'].reduce((a, f) => a + statSync(new URL(f, D)).size, 0); assert.ok(z < 2.2e6, 'sân zombie chỉ tải khi chọn ' + z); for (const id of Object.keys(MAPS)) assert.ok(existsSync(new URL(`map_${id}.webp`, D)), 'ảnh chọn sân ' + id); for (const id of ['dai', 'hoc', 'vien', 'pho', 'ga', 'gau', 'mua']) { const k = [`level_${id}.bin.gz`, `lm_${id}.webp`, 'signs2.webp', 'signs3.webp'].reduce((a, f) => a + statSync(new URL(f, D)).size, 0); assert.ok(k < 3.8e6, `${id} ${k}`); } assert.ok(Math.abs(turn(3, -3)) < 0.3);
+  const D = new URL('../public/img/fps/', import.meta.url), L = ['level.bin.gz', 'units.bin.gz', 'lm.webp', 'signs.webp', ...[...WKEYS, ...Object.keys(GEAR).filter((k) => k !== 'none'), ...Object.keys(ARMOR)].map((k) => `w_${k}.webp`), ...'brick plaster siding wood road pave cobble grass tile stone'.split(' ').map((k) => `t_${k}.webp`)]; let n = 0; for (const f of L) { assert.ok(existsSync(new URL(f, D)), f); n += statSync(new URL(f, D)).size; } assert.ok(n < 6.1e6, 'tổng ' + n); const z = ['level_trai.bin.gz', 'lm_trai.webp'].reduce((a, f) => a + statSync(new URL(f, D)).size, 0); assert.ok(z < 2.2e6, 'sân zombie chỉ tải khi chọn ' + z); for (const id of Object.keys(MAPS)) assert.ok(existsSync(new URL(`map_${id}.webp`, D)), 'ảnh chọn sân ' + id); for (const id of ['dai', 'hoc', 'vien', 'pho', 'ga', 'gau', 'mua', 'keo', 'ruong', 'bay']) { const k = [`level_${id}.bin.gz`, `lm_${id}.webp`, 'signs2.webp', 'signs3.webp'].reduce((a, f) => a + statSync(new URL(f, D)).size, 0); assert.ok(k < 3.8e6, `${id} ${k}`); } assert.ok(Math.abs(turn(3, -3)) < 0.3);
 });
 test('fps tủ súng: luật trận khoá đúng ô súng, bắn chùm không vượt số viên, bắn xa yếu dần', () => {
-  const K = (r, k) => kitOf(r, k), rest = ['kn', ['nade'], 'zc', 'none', 'none', 'none', 'none']; assert.deepEqual(K('all', ['sg', 'rv']), ['sg', 'rv', ...rest]); assert.deepEqual(K('all', ['pt', 'zz', 'ar', ['zz', 'ic', 'ic', 'fl', 'sk', 'nade'], 'kn', 'zc']).slice(0, 3), ['ar', 'pt', 'kn']); const bag = K('all', ['ar', 'pt', 'pn', ['zz', 'ic', 'ic', 'fl', 'sk', 'nade'], 'zs', 'boot']); assert.equal(bag[3].length, BAG); assert.equal(new Set(bag[3]).size, BAG); assert.deepEqual([bag[2], bag[4], bag[5]], ['pn', 'zs', 'boot']);
+  const K = (r, k) => kitOf(r, k), rest = ['kn', ['nade'], 'zc', 'none', 'none', 'none', 'none', 'pum']; assert.deepEqual(K('all', ['sg', 'rv']), ['sg', 'rv', ...rest]); assert.deepEqual(K('all', ['pt', 'zz', 'ar', ['zz', 'ic', 'ic', 'fl', 'sk', 'nade'], 'kn', 'zc']).slice(0, 3), ['ar', 'pt', 'kn']); const bag = K('all', ['ar', 'pt', 'pn', ['zz', 'ic', 'ic', 'fl', 'sk', 'nade'], 'zs', 'boot']); assert.equal(bag[3].length, BAG); assert.equal(new Set(bag[3]).size, BAG); assert.deepEqual([bag[2], bag[4], bag[5]], ['pn', 'zs', 'boot']);
   assert.deepEqual(K('pt', ['sg', 'rv']).slice(0, 2), [null, 'rv']); assert.deepEqual(K('sn', null).slice(0, 2), ['sn', null]); assert.deepEqual(K('kn', ['ar', 'pt']).slice(0, 2), [null, null]);
   for (const k of [...MAIN, ...SIDE]) { const G = GUNS[k]; assert.ok(WKEYS.includes(k) && G.mag && G.load && G.name); const near = G.dmg * (G.n || 1) * falloff(G, 3), t = (Math.ceil(HP / near) - 1) * G.gap; assert.ok(t >= 0 && t < 1.7, `${k} hạ ở gần mất ${t}s`); assert.ok(falloff(G, 70) <= falloff(G, 5)); }
   assert.ok(!PRICE.ar && !PRICE.pt, 'súng đầu tiên miễn phí');
@@ -82,7 +82,7 @@ test('fps giáp: món nào cũng có được có mất, đỡ đúng số ghi, 
   for (const [k, A] of Object.entries(ARMOR)) { assert.ok(PRICE[k] > 0 && A.name, k); const v = Object.keys(good).filter((f) => A[f]).map((f) => (f === 'ward' || f === 'spike' ? 1 : (A[f] - 1) * good[f])); assert.ok(v.some((x) => x > 0), k + ' phải có lợi'); if (k !== 'dan') assert.ok(v.some((x) => x < 0), k + ' phải có hại'); }
   const kit = (b, h, z) => ['ar', 'pt', 'kn', ['nade'], 'zc', 'none', b, h, z], M = new Match([{ hero: 'heo', team: 0 }, { hero: 'heo', team: 1, kit: kit('dong', 'lac', 'toi') }], [false, false], { rnd }), [a, b] = M.men; M.t = 1; a.safe = b.safe = 0; const hit = (w, h) => { b.hp = b.max = 1e4; a.safe = b.safe = 0; M.hurt(b, 100, a, h, w, 0, 0); return Math.round(1e4 - b.hp); };
   assert.equal(hit('ar', 0), Math.round(100 * ARMOR.dong.body)); assert.equal(hit('ar', 1), Math.round(100 * ARMOR.lac.head)); assert.equal(hit('kn', 0), 100); assert.ok(Math.abs(M.pace(b, 'ar') - GUNS.ar.speed * ARMOR.dong.sp * ARMOR.lac.sp) < 1e-9);
-  assert.deepEqual(openArmor(M.snap().m[1][18]), ['dong', 'lac', '']); assert.equal(M.snap().m[0][18], 0); assert.deepEqual(kitOf('kn', kit('dong', 'lac', 'toi')).slice(6), ['none', 'none', 'toi']); assert.deepEqual(kitOf('all', ['ar', 'pt', 'kn', [], 'zc', 'none', 'lac', 'dong', 'tre']).slice(6), ['none', 'none', 'none'], 'món sai chỗ thì bỏ');
+  assert.deepEqual(openArmor(M.snap().m[1][18]), ['dong', 'lac', '']); assert.equal(M.snap().m[0][18], 0); assert.deepEqual(kitOf('kn', kit('dong', 'lac', 'toi')).slice(6, 9), ['none', 'none', 'toi']); assert.deepEqual(kitOf('all', ['ar', 'pt', 'kn', [], 'zc', 'none', 'lac', 'dong', 'tre']).slice(6, 9), ['none', 'none', 'none'], 'món sai chỗ thì bỏ');
   assert.equal(armorOf(kit('dong', 'lac', 'dan'), true).body, 1); assert.deepEqual(openArmor(packArmor(kit('dong', 'lac', 'dan'), true)), ['', '', 'dan']);
 });
 test('fps giáp zombie: Áo Tỏi đỡ đúng một cú cào mỗi hiệp, Giáp Sầu Riêng làm zombie lại gần chậm chân, hoá zombie thì hết giáp', () => {
@@ -304,7 +304,7 @@ test('fps phòng: bạn bè vào chung đội được, bấm đổi đội khô
 test('fps hình: số mạng của nhân vật (u.sp) chỉ ghi một chỗ, kẻo người bị hạ cứ đứng như hình nộm', () => { assert.equal(readFileSync(new URL('../public/ui/fps.js', import.meta.url), 'utf8').match(/\bu\.sp = /g).length, 1); });
 
 test('fps VIP: mạnh vừa phải, thay đạn nhanh, có giá, có hình; bot và Sinh tử không dùng; luật chỉ dao thì cất', () => {
-  const pair = { va: 'ar', vl: 'ak', vs: 'sg', vm: 'mg', vg: 'gt', vp: 'pt' }; for (const [v, k] of Object.entries(pair)) { const A = GUNS[v], B = GUNS[k], dps = (G) => (G.dmg * (G.n || 1)) / G.gap; assert.ok(A.load < B.load * 0.72, v + ' thay đạn nhanh'); assert.ok(dps(A) >= dps(B) && dps(A) < dps(B) * 1.5, v); assert.ok((A.zd || 1) > (B.zd || 1)); }
+  const pair = { va: 'ar', vl: 'ak', vs: 'sg', vm: 'mg', vg: 'gt', vp: 'pt' }; for (const [v, k] of Object.entries(pair)) { const A = GUNS[v], B = GUNS[k], dps = (G) => (G.dmg * (G.n || 1)) / G.gap; assert.ok(A.load < B.load * 0.72, v + ' thay đạn nhanh'); assert.ok(dps(A) >= dps(B) && dps(A) < dps(B) * 1.6, v); assert.ok((A.zd || 1) > (B.zd || 1)); }
   for (const k of VIP) { assert.ok(PRICE[k] >= 30000 && WKEYS.includes(k), k); assert.ok(existsSync(new URL(`../public/img/fps/w_${k}.webp`, import.meta.url))); } assert.deepEqual(WKEYS.slice(0, 27).join(), 'ar,pt,kn,nade,sm,sg,sn,mg,rv,ak,pd,dm,as,mp,pn,sp,fl,sk,ic,hr,zc,zs,zh,gt,cu,bd,tl', 'thứ tự cũ qua mạng giữ nguyên');
   const K = ['vg', 'vp', 'vk', ['vn', 'vi', 'sk'], 'zc', 'none', 'none', 'none', 'none'], any = (k) => k.flat().some((q) => VIP.includes(q)); assert.ok(!any(noVip(K))); assert.deepEqual(kitOf('all', K).slice(0, 3), ['vg', 'vp', 'vk']); assert.ok(!any(kitOf('kn', K)) && !any(kitOf('sn', K).slice(0, 2)));
   for (const mode of ['team', 'zombie', 'c4', 'st']) { const M = new Match([0, 1, 0, 1].map((t, i) => ({ hero: CHARS[i], team: t, kit: K })), [false, true, true, true], { mode, rnd, map: mode === 'zombie' ? 'cang' : undefined }); const see = () => { M.men.forEach((p) => { if (p.bot) assert.ok(!any(p.kit) && !VIP.includes(p.B.w), mode + ' bot'); }); if (mode === 'st') assert.ok(!any(M.men[0].kit) && M.loot.every((q) => !VIP.includes(q.w))); }; see(); if (mode !== 'st') assert.ok(M.men[0].kit[0] === 'vg'); for (let i = 0; i < 30 * 40; i++) { M.step(); if (i % 30 === 0) see(); } }
@@ -319,4 +319,20 @@ test('fps VIP: bị hạ hay bị lây thì súng VIP không rơi ra, súng thư
   for (const mode of ['team', 'zombie']) for (const [k, n] of [['vm', 0], ['ar', 1]]) {
     const M = new Match([0, 1, 2, 3].map((i) => ({ hero: CHARS[i], team: i % 2, kit: [k, 'pt', 'kn', ['fr']] })), [false, false, false, false], { mode, goal: 5 }); M.t = 1; M.loot.length = 0; const p = M.men[0]; assert.equal(p.kit[0], k); p.w = WKEYS.indexOf(k); M.lose(p); assert.equal(M.loot.length, n, mode + ' ' + k);
   }
+});
+
+test('fps nhân vật zombie: có giá, có hình; máu, kỹ năng đúng số ghi; vuốt và đồ vẫn giữ; bot chỉ là Zombie Pum', () => {
+  for (const k in ZCH) { assert.ok(k === 'pum' ? !PRICE[k] : PRICE[k] >= 30000, k); assert.ok(existsSync(new URL(`../public/img/fps/w_${k}.webp`, import.meta.url)), k); }
+  const kit = (c) => ['ar', 'pt', 'kn', [], 'zh', 'boot', 'none', 'none', 'none', c], be = (c, bot = false) => { const M = farm(4); const p = M.men[0], h = M.men[1]; p.nkit = kitOf('all', kit(c)); p.bot = bot; M.Z.ph = 'play'; M.Z.left = 60; M.t = 20; M.zTurn(p, null); M.men.slice(2).forEach((q) => { q.x = 20; q.z = 15; }); p.safe = 0; p.cd = 0; place(p, 0, 0, 8); place(h, 3, 0, 8); return { M, p, h }; };
+  try {
+    const base = be('pum').p; assert.equal(base.kit[9], 'pum');
+    for (const k in ZCH) { const { p } = be(k); assert.equal(p.kit[9], k); assert.deepEqual([p.kit[4], p.kit[5]], ['zh', 'boot'], 'vuốt và đồ giữ nguyên'); assert.ok(Math.abs(p.max / base.max - (ZCH[k].hp || 1)) < 0.02, k + ' máu'); }
+    assert.equal(be('huy', true).p.kit[9], 'pum', 'bot không dùng nhân vật mua');
+    { const { M, p } = be('yta'); M.skill(p); assert.ok(p.hid > 5 && p.cd === ZCH.yta.cd); assert.ok(M.snap().m[0][6] & 8192); assert.equal(M.snap().m[0][20], 1); M.zHurt(p, 10, M.men[1], 'ar', false, 1, 0); assert.ok(!(M.snap().m[0][6] & 8192), 'trúng đạn thì lộ một chút'); M.skill(p); assert.equal(p.cd, ZCH.yta.cd, 'chưa hồi thì không dùng được'); }
+    { const { M, p } = be('huy'), A = p.hp; M.zHurt(p, 100, M.men[1], 'ar', false, 1, 0); const a = A - p.hp; M.skill(p); const B = p.hp; M.zHurt(p, 100, M.men[1], 'ar', false, 1, 0); assert.ok(B - p.hp < a * 0.5, 'gồng đỡ hơn nửa'); assert.ok(p.sz > 1.1); }
+    { const { M, p } = be('khoi'); M.skill(p); assert.equal(M.smokes.length, 1); }
+    { const { M, p, h } = be('hat'); M.skill(p); assert.ok(h.slow > 1.5); assert.equal(M.men[3].slow > 0, false, 'đứng xa thì không sao'); }
+    { const { M, p } = be('pum'); const say = (c) => { const r = { n: kitOf('all', kit(c)) }; p.nkit = r.n; M.zDress(p, M.t - p.zT < ZPICK || p.dead > 0); }; say('hat'); assert.equal(p.kit[9], 'hat', 'vừa biến thì đổi được'); M.t += ZPICK + 1; say('huy'); assert.equal(p.kit[9], 'hat', 'hết giờ chọn thì giữ'); p.dead = 1; say('huy'); assert.equal(p.kit[9], 'huy'); }
+    for (const q of [noVip(kit('yta')), noVip(['va', 'vp', 'vk', ['vn'], 'zc', 'none', 'none', 'none', 'none', 'huy'])]) assert.equal(q[9], 'pum');
+  } finally { useMap('nga'); }
 });
