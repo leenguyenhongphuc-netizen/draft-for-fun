@@ -6,7 +6,7 @@
 // Bước sau đã thống nhất với chủ nhà:
 //  - Zombie V4: một zombie được chọn làm Terminator, ít bị đẩy lùi; bù lại sát thương của người cao hơn V3.
 import { BaseRoom } from './base.js';
-import { ray, sees, walk, path, nav, floorAt, setMovers, SPAWN, SCATTER, EYE, EYE_LOW, HIT, XM, ZM, useMap } from './fps-map.js';
+import { ray, sees, walk, path, nav, floorAt, blocked, setMovers, SPAWN, SCATTER, EYE, EYE_LOW, HIT, XM, ZM, useMap } from './fps-map.js';
 import { mapsOf, kindOf } from './fps-san.js';
 import { ZOMBIE, ROUNDS, ZTIMES } from './fps-zombie.js';
 import { BOMB, CWINS, CTIMES } from './fps-c4.js';
@@ -271,12 +271,21 @@ export class Match {
     }
     this.stride(p, wx, wz, this.pace(p, w) * 0.92, jump, low); p.yaw = turn(0, p.yaw);
   }
+  /** Người thật cùng phe húc thẳng vào bot một lúc thì bot né hẳn sang bên còn trống (không né ra mép rơi xuống), khỏi bịt cửa với lối lên chốt */
+  yield(p) {
+    const B = p.B; if (!B || this.mode === 'solo') return null; if (B.yt > 0) { B.yt -= DT; return B.yv; }
+    const o = this.men.find((q) => q !== p && !q.bot && !q.dead && !this.foe(p, q) && Math.abs(q.y - p.y) < 1.5 && hyp(q.x - p.x, q.z - p.z) < 1.02), dx = o ? p.x - o.x : 0, dz = o ? p.z - o.z : 0, l = hyp(dx, dz) || 1, cx = o ? Math.cos(o.yaw) : 0, cz = o ? Math.sin(o.yaw) : 0;
+    if (!o || (dx * cx + dz * cz) / l < 0.5 || hyp(o.vx, o.vz) > 3) { B.yn = 0; return null; } if ((B.yn = (B.yn || 0) + DT) < 0.35) return null; B.yn = 0;
+    const s = cx * dz - cz * dx >= 0 ? 1 : -1, free = ([x, z]) => { let n = 0; for (const k of [0.45, 0.9, 1.3]) { const X = p.x + x * k, Z = p.z + z * k, f = floorAt(X, Z, p.y); if (Math.abs(f - p.y) > 0.6 || blocked(X, f, Z, 1.75) >= 0 || this.men.some((q) => q !== p && !q.dead && Math.abs(q.y - p.y) < 1.5 && hyp(q.x - X, q.z - Z) < 0.8)) break; n++; } return n; };
+    let best = null, m = 0; for (const v of [[-cz * s, cx * s], [cz * s, -cx * s], [(cx - cz * s) * 0.7, (cz + cx * s) * 0.7], [(cx + cz * s) * 0.7, (cz - cx * s) * 0.7], [cx, cz]]) { const n = free(v); if (n > m) { m = n; best = v; } } if (!best) return null; B.yv = best; B.yt = 0.16 + m * 0.1; B.way = []; return best;
+  }
   /** Một bước của bot: vướng người cùng phe thì cả hai lách sang phải, đang đứng không mà đồng đội sát bên thì nhường chỗ (khỏi kẹt cửa) */
   stride(p, wx, wz, speed, jump, low) {
     p.mv = speed; const go = hyp(wx, wz); if (this.mode !== 'solo') for (const o of this.men) {
       if (o === p || o.dead || this.foe(p, o) || Math.abs(o.y - p.y) > 1.6) continue; const dx = o.x - p.x, dz = o.z - p.z, l = hyp(dx, dz) || 0.01; if (l > 1.3) continue;
       if (go > 0.1) { if ((wx * dx + wz * dz) / l / go > 0.35) { wx -= (dz / l) * go * 0.9; wz += (dx / l) * go * 0.9; } } else if (l < 0.98) { wx -= (dx / l) * 0.5; wz -= (dz / l) * 0.5; }
     }
+    const Y = this.yield(p); if (Y) { [wx, wz] = Y; speed = Math.max(speed, 4.5); jump = false; }
     const m = hyp(wx, wz); if (m > 1) { wx /= m; wz /= m; } walk(p, wx, wz, speed, jump, low, DT, this.men);
   }
   gun(p) { // bot bắn: tính như người, đạn có tản

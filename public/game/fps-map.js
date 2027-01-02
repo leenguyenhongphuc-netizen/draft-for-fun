@@ -133,14 +133,18 @@ export function walk(p, wx, wz, speed, jump, low, dt, men = null) {
   const go = (ax, d) => { // từng trục một nên chạm tường thì trượt theo tường
     const nx = ax ? p.x : p.x + d, nz = ax ? p.z + d : p.z; if (blocked(nx, p.y, nz, tall()) < 0) { p.x = nx; p.z = nz; return; }
     const g = floorAt(nx, nz, p.y, p.air ? 0.2 : STEP); if (g > p.y && blocked(nx, g, nz, tall()) < 0) { p.x = nx; p.z = nz; p.y = g; if (p.air) p.vy = Math.max(0, p.vy); return; } if (ax) p.vz = 0; else p.vx = 0; };
-  const dx = (p.vx + (p.kx || 0)) * dt, dz = (p.vz + (p.kz || 0)) * dt, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.3)), near = men ? men.filter((o) => o !== p && !(o.dead > 0) && Math.abs(o.x - p.x) < 2.2 && Math.abs(o.z - p.z) < 2.2) : [];
+  const w0 = Math.hypot(wx, wz), dx = (p.vx + (p.kx || 0)) * dt, dz = (p.vz + (p.kz || 0)) * dt, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.3)), near = men ? men.filter((o) => o !== p && !(o.dead > 0) && Math.abs(o.x - p.x) < 2.2 && Math.abs(o.z - p.z) < 2.2) : [];
+  // người chơi: nhớ mình đang ở phía nào của từng người đứng gần; mạng trễ làm lỡ chồng lên nhau thì bị đẩy lùi về đúng phía đó, không lọt sang bên kia
+  const side = men?.hard ? (() => { const S = p.sd, T = (p.sd = new Map()); for (const o of near) { const ax = p.x - o.x, az = p.z - o.z, l = Math.hypot(ax, az), q = S?.get(o.id); T.set(o.id, l > BODY - 0.06 || !q || !touch(p, o) ? [ax / (l || 1), az / (l || 1)] : q); } return T; })() : null;
   for (let i = 0; i < n; i++) {
     let ux = dx / n, uz = dz / n; for (let q = 0; q < 2; q++) for (const o of near) { // chạm người thì bỏ phần đang húc vào, còn lại trượt vòng qua
-      if (!touch(p, o)) continue; const ax = p.x - o.x, az = p.z - o.z, l = Math.hypot(ax, az); if (l < 0.01 || Math.hypot(ax + ux, az + uz) >= BODY) continue; const nx = ax / l, nz = az / l, cut = -(ux * nx + uz * nz) - Math.max(0, l - BODY); if (cut <= 0) continue; ux += nx * cut; uz += nz * cut; const v = -(p.vx * nx + p.vz * nz); if (v > 0) { p.vx += nx * v; p.vz += nz * v; }
+      if (!touch(p, o)) continue; const ax = p.x - o.x, az = p.z - o.z, l = Math.hypot(ax, az); if (l < 0.01 || Math.hypot(ax + ux, az + uz) >= BODY) continue; const sd = l < BODY - 0.06 && side?.get(o.id), nx = sd ? sd[0] : ax / l, nz = sd ? sd[1] : az / l, cut = -(ux * nx + uz * nz) - Math.max(0, l - BODY); if (cut <= 0) continue; ux += nx * cut; uz += nz * cut; const v = -(p.vx * nx + p.vz * nz); if (v > 0) { p.vx += nx * v; p.vz += nz * v; }
+      if (men.hard && w0 > 0.1) { // người chơi: húc gần chính diện thì đứng khựng, muốn qua phải lái sang bên; chỉ sượt vai mới trượt qua
+        const f = Math.min(1, Math.max(0, (0.85 + (wx * nx + wz * nz) / w0) / 0.35)), d = ux * nx + uz * nz; ux = nx * d + (ux - nx * d) * f; uz = nz * d + (uz - nz * d) * f; p.vx *= f; p.vz *= f; }
     }
     if (ux) go(0, ux); if (uz) go(1, uz);
   }
-  for (const o of near) { const ax = p.x - o.x, az = p.z - o.z, l = Math.hypot(ax, az); if (l >= BODY - (wx || wz ? 0.04 : 0.3) || !touch(p, o)) continue; const a = l < 0.01 ? (p.ix ?? 3) * 2.4 : Math.atan2(az, ax), s = Math.min(BODY - l, 3 * dt), { vx, vz } = p; go(0, Math.cos(a) * s); go(1, Math.sin(a) * s); p.vx = vx; p.vz = vz; } // lỡ chồng lên nhau (mạng trễ, rơi trúng đầu) thì tách ra từ từ; đang đứng yên thì không bị xô
+  for (const o of near) { const ax = p.x - o.x, az = p.z - o.z, l = Math.hypot(ax, az); if (l >= BODY - (wx || wz ? 0.04 : 0.3) || !touch(p, o)) continue; const sd = l < BODY - 0.06 && side?.get(o.id), huc = men.hard && w0 > 0.1 && -(wx * (sd ? sd[0] : ax / (l || 1)) + wz * (sd ? sd[1] : az / (l || 1))) / w0 > 0.5, a = huc ? Math.atan2(-wz, -wx) /* đang húc thì lùi thẳng lại, khỏi dạt ngang rồi lọt qua */ : sd ? Math.atan2(sd[1], sd[0]) : l < 0.01 ? (p.ix ?? 3) * 2.4 : Math.atan2(az, ax), s = Math.min(BODY - l, (sd || huc ? 2 : 3) * dt), { vx, vz } = p; go(0, Math.cos(a) * s); go(1, Math.sin(a) * s); p.vx = vx; p.vz = vz; } // lỡ chồng lên nhau (mạng trễ, rơi trúng đầu) thì tách ra từ từ; đang đứng yên thì không bị xô
   p.land = 0; const g = floorAt(p.x, p.z, p.y, 0.02);
   if (p.air || p.y > g + 0.001) {
     if (!p.air && p.y - g <= STEP + 0.05) { p.y = g; p.vy = 0; } else { // bậc thấp thì bước xuống luôn, cao hơn mới rơi

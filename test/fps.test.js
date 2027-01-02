@@ -369,3 +369,21 @@ test('fps vật chạy: máy khựng khung hình hay đồng hồ chỉnh lại 
     assert.ok(Math.hypot(m.c[0] - c0[0], m.c[2] - c0[2]) > 3); assert.ok(Math.abs(p.x - p0.x - (m.c[0] - c0[0])) + Math.abs(p.z - p0.z - (m.c[2] - c0[2])) < 0.05, id + ' đứng yên trên sàn, không trượt');
   } finally { useMap('nga'); } }
 });
+test('fps va chạm: người chơi húc vào người khác thì khựng hẳn, lệch vai cũng không lọt qua; lái sang bên thì đi tiếp được; đồng đội chạm vai vẫn phải thấy', () => {
+  useMap('nga'); const at = (x, z) => ({ x, y: 0, z, vx: 0, vy: 0, vz: 0, air: false, low: false }), b = at(-26, 3), M = Object.assign([b], { hard: true });
+  for (const d of [0, 0.05, 0.1, 0.2, 0.3, 0.4, -0.05, -0.3]) for (const dt of [1 / 60, 1 / 30]) { const a = at(-29, 3 + d); let m = 9; for (let t = 0; t < 3; t += dt) { walk(a, 1, 0, 5.2, false, false, dt, M); m = Math.min(m, Math.hypot(a.x - b.x, a.z - b.z)); } assert.ok(a.x < b.x - 0.6 && m > BODY - 0.02, `lệch ${d} vẫn lọt: ${a.x.toFixed(2)}`); for (let t = 0; t < 0.5; t += dt) walk(a, 0.2, d < 0 ? -1 : 1, 5.2, false, false, dt, M); for (let t = 0; t < 0.6; t += dt) walk(a, 1, 0, 5.2, false, false, dt, M); assert.ok(a.x > b.x + 0.5, 'lái sang bên thì qua được'); }
+  const c = at(-29, 3.8); for (let i = 0; i < 60; i++) walk(c, 1, 0, 5.2, false, false, DT, M); assert.ok(c.x > -24, 'sượt vai thì vẫn qua');
+  const ui = readFileSync(new URL('../public/ui/fps.js', import.meta.url), 'utf8'), m = ui.match(/p\.z - U\.cam\.z\) - ([\d.]+)\) \/ ([\d.]+), 0, 1\) : 1/); assert.ok(m && +m[1] + +m[2] < BODY - 0.05, 'chạm người mà hình đã mờ thì như đi xuyên'); assert.ok(/L\.hard = true/.test(ui));
+});
+test('fps va chạm: bot đồng đội bị người chơi húc thì né sang bên cho qua, bot địch thì không', () => {
+  for (const foe of [0, 1]) { useMap('nga'); const M = new Match(Array.from({ length: 4 }, (_, i) => ({ hero: CHARS[i], team: i % 2 })), [false, true, true, true], { rnd, mode: 'team' }); M.t = 1; const p = M.men[0], b = M.men[foe ? 1 : 2]; M.men.forEach((q, i) => place(q, 28, 0, -15 + i * 2)); place(p, -28, 0, 3.05); place(b, -26.5, 0, 3); p.yaw = 0; const men = Object.assign([b], { hard: true }); let t = 0;
+    for (; t < 3 && p.x < -25; t += DT) { walk(p, 1, 0, 5, false, false, DT, men); M.stride(b, 0, 0, 5, false, false); } assert.equal(p.x >= -25, !foe, `${foe ? 'địch' : 'đồng đội'} ${p.x.toFixed(1)} sau ${t.toFixed(1)}s`); }
+});
+test('fps va chạm: hai người chơi trên hai máy lao vào nhau, mạng trễ tới 0,2 giây, vẫn không lọt qua nhau', () => {
+  useMap('nga'); const at = (x, z) => ({ x, y: 0, z, vx: 0, vy: 0, vz: 0, air: false, low: false });
+  for (const lag of [0.05, 0.1, 0.2, 0.26]) for (const off of [0, 0.1, 0.25, -0.2]) for (const dt of [1 / 60, 1 / 12]) {
+    const a = at(-29, 3), b = at(-23, 3 + off), A = [], B = []; const see = (H, me, t) => { let i = H.length - 1; while (i > 0 && H[i][0] > t - lag) i--; const q = H[i], r = H[Math.max(0, i - 1)], d = q[0] - r[0], vx = d ? (q[1] - r[1]) / d : 0, vz = d ? (q[2] - r[2]) / d : 0, k = Math.min(lag, 0.7 / (Math.hypot(vx, vz) || 1)), ex = vx * k, ez = vz * k, s = Math.min(1, Math.max(0, ((me.x - q[1]) * ex + (me.z - q[2]) * ez) / (ex * ex + ez * ez || 1))); return Object.assign([{ id: 1, x: q[1] + ex * s, y: 0, z: q[2] + ez * s }], { hard: true }); };
+    let sum = 0, n = 0, low = 9; for (let t = 0; t < 8; t += dt) { A.push([t, a.x, a.z]); B.push([t, b.x, b.z]); const sb = see(B, a, t), sa = see(A, b, t); for (let l = dt; l > 1e-4; l -= 0.02) { const h = Math.min(l, 0.02); walk(a, 1, 0, 5, false, false, h, sb); walk(b, -1, 0, 5, false, false, h, sa); } low = Math.min(low, b.x - a.x); if (t > 2) { sum += b.x - a.x; n++; } }
+    assert.ok(low > (lag > 0.1 ? -0.3 : 0.25) && sum / n > BODY - 0.2, `trễ ${lag} lệch ${off} khung ${dt.toFixed(3)}: gần nhất ${low.toFixed(2)}, trung bình ${(sum / n).toFixed(2)}`);
+  }
+});
