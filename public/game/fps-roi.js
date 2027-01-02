@@ -1,7 +1,7 @@
 // 🔫 Súng rơi dưới đất, dùng cho mọi chế độ. Các hàm ở đây được gắn vào lớp Match của fps.js.
 // Riêng chế độ Sinh Tử thì súng nằm đó suốt hiệp, không biến mất.
 // Ai bị hạ (hoặc bị lây) thì rơi súng đang cầm; người chơi cũng tự vứt được. Ô súng trống thì chạy ngang là nhặt, đang có súng thì bấm để đổi, khẩu cũ nằm lại chỗ đó.
-import { GUNS, WKEYS, SIDE } from './fps.js';
+import { GUNS, WKEYS, SIDE, isVip } from './fps.js';
 import { AMMO } from './fps-zombie.js';
 import { floorAt, ray } from './fps-map.js';
 
@@ -17,9 +17,9 @@ export const LOOT = {
   lay(w, x, y, z, mag, res) {
     const G = GUNS[w]; this.loot.push({ id: this.fxId++, w, x, y: floorAt(x, z, y + 0.3, 0.1, 0.1), z, mag: clamp(num(mag), 0, G.mag), res: clamp(num(res), 0, resMax(w, !!this.Z)), t: this.t }); if (this.loot.length > (this.C?.st ? 60 : ROI.max)) this.loot.shift();
   },
-  /** Bị hạ hoặc bị lây: rơi khẩu đang cầm. Súng của Hero thì không rơi */
+  /** Bị hạ hoặc bị lây: rơi khẩu đang cầm. Súng của Hero và súng VIP thì không rơi */
   lose(p) {
-    const held = p.bot ? p.B?.w : WKEYS[p.w], w = held && p.kit.indexOf(held) >= 0 && p.kit.indexOf(held) < 2 ? held : p.kit[0] || p.kit[1]; if (!w || w === HEROGUN || !GUNS[w]?.mag) return;
+    const held = p.bot ? p.B?.w : WKEYS[p.w], w = held && p.kit.indexOf(held) >= 0 && p.kit.indexOf(held) < 2 ? held : p.kit[0] || p.kit[1]; if (!w || w === HEROGUN || isVip(w) || !GUNS[w]?.mag) return;
     this.lay(w, p.x, p.y, p.z, GUNS[w].mag, GUNS[w].spare * ROI.res * (this.Z ? AMMO : 1));
   },
   /** Tự vứt súng ra phía trước mặt */

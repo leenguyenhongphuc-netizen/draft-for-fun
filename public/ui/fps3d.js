@@ -116,7 +116,7 @@ async function make(onPart) {
   const nadeM = unitMat(true), nades = {}, marks = []; const handMat = unitMat(true); handMat.uniforms.rk.value = 0.16;
   const HG = new THREE.Group(), HM = new Proxy({}, { get(o, k) { if (typeof k !== 'string') return undefined; if (!o[k]) { o[k] = gunMesh('g_' + k, handMat); o[k].visible = false; HG.add(o[k]); } return o[k]; } }); hand.add(HG);
   let paws = null, pawKey = ''; // súng nào cầm tới mới dựng
-  const v3 = new THREE.Vector3();
+  const v3 = new THREE.Vector3(), FR = new THREE.Frustum(), PV = new THREE.Matrix4(), BALL = new THREE.Sphere();
   S = { renderer, scene, cam, fx, hx, HG, HM, hcam, map: 'nga',
     /** Đổi sân: sân nào chơi tới mới tải. Trả về lời hứa, xong thì sân đã hiện */
     async area(id) {
@@ -130,7 +130,7 @@ async function make(onPart) {
     fov(v) { if (Math.abs(cam.fov - v) > 0.05) { cam.fov = v; cam.updateProjectionMatrix(); } },
     paws(fur, team) { const k = fur + team; if (k === pawKey) return paws; paws && Object.values(paws).forEach((m) => HG.remove(m)); pawKey = k; paws = { L: new THREE.Mesh(G('pawL', 'body', fur, team), handMat), R: new THREE.Mesh(G('pawR', 'body', fur, team), handMat) }; HG.add(paws.L, paws.R); paws.L.frustumCulled = paws.R.frustumCulled = false; return paws; },
     fur: (h) => UN.h.fur[h],
-    view(x, y, z, yaw, pit, roll) { cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(x + Math.cos(yaw) * Math.cos(pit), y + Math.sin(pit), z + Math.sin(yaw) * Math.cos(pit)); if (roll) cam.rotateZ(roll); cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; fx.R = [e[0], e[1], e[2]]; fx.Q = [e[4], e[5], e[6]]; fx.eye = [x, y, z]; hx.eye = [0, 0, 0]; },
+    view(x, y, z, yaw, pit, roll) { cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(x + Math.cos(yaw) * Math.cos(pit), y + Math.sin(pit), z + Math.sin(yaw) * Math.cos(pit)); if (roll) cam.rotateZ(roll); cam.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements; fx.R = [e[0], e[1], e[2]]; fx.Q = [e[4], e[5], e[6]]; fx.eye = [x, y, z]; hx.eye = [0, 0, 0]; },
     /** Tủ súng: một khẩu xoay chậm bên phải màn hình; t0: lúc vừa đổi súng */
     show(k, t, t0) {
       this.hold(k); if (paws) paws.L.visible = paws.R.visible = false; const m = HM[k], c = (m.mid ||= (HG.updateWorldMatrix(true, true), new THREE.Box3()).setFromObject(m.p.body).applyMatrix4(HG.matrixWorld.clone().invert()).getCenter(new THREE.Vector3())), big = !SIDE.includes(k), SZ = { sn: 0.8, sm: 1.05, pd: 1.05, dm: 0.92, kn: 1.35, vk: 1.1, sp: 1.05, pn: 1.25, zs: 0.86, zh: 1.05, zc: 3.4, helm: 2.5, boot: 2.7, soup: 2.7, bone: 2.6 }[k] || (isNade(k) ? 3.4 : big ? 0.95 : 1.6); for (const n in m.p) { m.p[n].position.set(0, 0, 0); m.p[n].visible = !(k === 'sg' && n === 'mag'); }
@@ -138,6 +138,8 @@ async function make(onPart) {
     },
     /** Nắng chiếu trong khung súng trên tay, đổi theo hướng nhìn */
     handSun() { v3.set(...SUN).applyQuaternion(cam.quaternion.clone().invert()); handMat.uniforms.sun.value.copy(v3); },
+    /** Quả cầu này có nằm trong khung hình không */
+    inView(x, y, z, r) { BALL.center.set(x, y, z); BALL.radius = r; return FR.intersectsSphere(BALL); },
     at(x, y, z) { v3.set(x, y, z).project(cam); return { x: ((v3.x + 1) / 2) * this.W, y: ((1 - v3.y) / 2) * this.H, z: v3.z }; },
     /** Một nhân vật cầm súng */
     unit(hero, t, rim, ar) {

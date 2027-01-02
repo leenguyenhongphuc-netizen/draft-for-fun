@@ -314,3 +314,9 @@ test('fps VIP: Pháo Hoa nổ rộng hơn Lựu Đạn Dưa, Bão Tuyết lạnh
   const at = (k, d) => { const M = calm(2), [a, b] = M.men; place(a, 0, 0, 20); place(b, 0, 0, 15 - d); M.boom({ id: 1, k, by: 0, x: 0, y: 0.3, z: 15 }); return b; }; assert.equal(at('nade', 5.7).hp, HP); assert.ok(at('vn', 5.7).hp < HP); assert.ok(at('vi', 2).slow > at('ic', 2).slow * 1.3);
   const M = calm(2); M.men[0].bag = 1 << NADES.indexOf('vn'); M.toss(M.men[0], 0, 1.5, 15, dir(0, 0), 1, 'nade'); assert.equal(M.nades.length, 0); M.toss(M.men[0], 0, 1.5, 15, dir(0, 0), 1, 'vn'); assert.equal(M.nades.length, 1); go(M, 2); assert.ok(M.fx.some((e) => e.k === 'boom' && e.w === 'vn') || M.nades.length === 0);
 });
+
+test('fps VIP: bị hạ hay bị lây thì súng VIP không rơi ra, súng thường vẫn rơi', () => {
+  for (const mode of ['team', 'zombie']) for (const [k, n] of [['vm', 0], ['ar', 1]]) {
+    const M = new Match([0, 1, 2, 3].map((i) => ({ hero: CHARS[i], team: i % 2, kit: [k, 'pt', 'kn', ['fr']] })), [false, false, false, false], { mode, goal: 5 }); M.t = 1; M.loot.length = 0; const p = M.men[0]; assert.equal(p.kit[0], k); p.w = WKEYS.indexOf(k); M.lose(p); assert.equal(M.loot.length, n, mode + ' ' + k);
+  }
+});
