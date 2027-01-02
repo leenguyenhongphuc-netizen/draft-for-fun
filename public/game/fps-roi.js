@@ -3,7 +3,7 @@
 // Ai bị hạ (hoặc bị lây) thì rơi súng đang cầm; người chơi cũng tự vứt được. Ô súng trống thì chạy ngang là nhặt, đang có súng thì bấm để đổi, khẩu cũ nằm lại chỗ đó.
 import { GUNS, WKEYS, SIDE, isVip } from './fps.js';
 import { AMMO } from './fps-zombie.js';
-import { floorAt, ray } from './fps-map.js';
+import { floorAt, still, ray } from './fps-map.js';
 
 export const ROI = { max: 12, life: 40, r: 2, near: 1.15, res: 0.6 }; // r: tầm bấm nhặt, near: chạy ngang là nhặt, res: phần đạn dự trữ còn trong súng của người bị hạ
 const HEROGUN = 'hr', hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = (v) => (Number.isFinite(v) ? Math.floor(v) : 0);
@@ -15,7 +15,7 @@ export const resMax = (w, zombie) => Math.round(GUNS[w].spare * 1.5 * (zombie ? 
 export const LOOT = {
   /** Đặt một khẩu xuống đất */
   lay(w, x, y, z, mag, res) {
-    const G = GUNS[w]; this.loot.push({ id: this.fxId++, w, x, y: floorAt(x, z, y + 0.3, 0.1, 0.1), z, mag: clamp(num(mag), 0, G.mag), res: clamp(num(res), 0, resMax(w, !!this.Z)), t: this.t }); if (this.loot.length > (this.C?.st ? 60 : ROI.max)) this.loot.shift();
+    const G = GUNS[w]; this.loot.push({ id: this.fxId++, w, x, y: still(() => floorAt(x, z, y + 0.3, 0.1, 0.1)), z, mag: clamp(num(mag), 0, G.mag), res: clamp(num(res), 0, resMax(w, !!this.Z)), t: this.t }); if (this.loot.length > (this.C?.st ? 60 : ROI.max)) this.loot.shift();
   },
   /** Bị hạ hoặc bị lây: rơi khẩu đang cầm. Súng của Hero và súng VIP thì không rơi */
   lose(p) {

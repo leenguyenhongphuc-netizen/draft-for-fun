@@ -3,7 +3,8 @@
 // Người thường bị cào một cái là hoá zombie; Hero có máu riêng. Zombie bị hạ thì đứng dậy với đầy máu; phe người thắng nhờ bắn đẩy lùi và giữ chỗ cao, không phải nhờ zombie yếu đi.
 import { GUNS, PUSH, GEAR, ZCH, NADES, WKEYS, MGS, DT, HP, KNIFE, isNade, kitOf, strike, eye, dir, turn } from './fps.js';
 import { MAPS } from './fps-san.js';
-import { walk, path, sees, claws, CLAWY, floorAt, HOLDS, DROPS, ZSPAWN } from './fps-map.js';
+import { walk, path, sees, claws, CLAWY, floorAt, HOLDS, DROPS, ZSPAWN, MAP, MOV, aboard, dock, nextStop } from './fps-map.js';
+import { THU } from './fps-thu.js';
 
 export const ROUNDS = [3, 5, 7], ZTIMES = [70, 100, 130], PREP = 14, REST = 5;
 export const ZT = { grit: 0.01, boost: 1.08, heal: 0.2, wake: 2, wake2: 2, far: 22, back: 3, high: 4, hunt: 0.7, climb: 0.55, lui: 0.8, bot: [[0.35, 2.4, 0.68, 0.7], [0.45, 2, 0.74, 0.75], [0.5, 1.8, 0.78, 0.75]] }; // climb: phần bot phe người chịu leo chốt cao, số còn lại chạy và đánh dưới đất cho zombie còn có người mà cào. bot: zombie bot theo độ khó [tỉ lệ cào trúng, nhịp cào chậm gấp mấy, tốc độ chạy, máu], vụng hơn người thật để người lái zombie mới là con đáng sợ nhất
@@ -17,6 +18,11 @@ export const AMMO = 2.5;
 export const KICK = { r: 2, cd: 1.4, q: 13 };
 /** Cú lao của zombie, con nào cũng có như nhau. Người thì không ai có kỹ năng bấm nút */
 export const LUNGE = { name: 'Phóng Tới', cd: 9 };
+const BEN = {}; /** Sàn bến của vật chạy i ở bến j: [x, y, z], lấy từ các chốt có ghi ben trong fps-thu.js */
+const ben = (i, j) => { const s = MOV[i].d.stops[j]; return (BEN[MAP + i + '_' + j] ||= THU[MAP].filter((c) => c.ben).map(({ t }) => [(t[0] + t[2]) / 2, t[4], (t[1] + t[3]) / 2]).sort((a, b) => Math.hypot(a[0] - s[0], a[2] - s[2]) - Math.hypot(b[0] - s[0], b[2] - s[2]))[0]); };
+const tren = (p) => { for (let i = 0; i < MOV.length; i++) if (aboard(MOV[i], p.x, p.y, p.z)) return i; return -1; };
+/** Hướng bước từ sàn bến P vào lòng cabin m (k = 1) hoặc bước ra (k = -1): canh thẳng cửa rồi mới đi */
+const sang = (p, m, P, k) => { const c = m.c, z = Math.abs(P[2] - c[2]) > Math.abs(P[0] - c[0]), lat = z ? c[0] - p.x : c[2] - p.z, g = k > 0 ? c : P, go = z ? g[2] - p.z : g[0] - p.x, u = Math.max(-1, Math.min(1, lat * 3)), f = Math.abs(lat) > 0.3 ? 0 : Math.max(-1, Math.min(1, go * 2)); return z ? [u, f] : [f, u]; };
 const cao = (q) => /^c\d/.test(q?.[4] || ''), hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), full = (k) => k[3].reduce((a, q) => a | (1 << NADES.indexOf(q)), 0);
 
 export const ZOMBIE = {
@@ -98,13 +104,26 @@ export const ZOMBIE = {
     const s = Math.min(1, l * 4, (q.l > 1.9 ? 4.2 : 5) / (p.mv || 5)); /* nhảy bằng đúng tốc độ đã thử lúc dò đường, chạy nhanh quá là bay lố bậc */ return [dx * s, dz * s, (l < Math.max(1.1, q.l + 0.35) && !(Math.abs(q.y - p.y) < 0.3 && l < q.l * 0.6)) || (B.stuck > 0.5 && B.stuck < 0.6)];
   },
   zGo(p, g) { const B = p.B; if (p.air && B.way.length && B.way[0].hop) return; if (this.goT !== this.t) { this.goT = this.t; this.goN = 0; } if (this.goN++ >= 2) return; /* mỗi nhịp chỉ tìm đường cho hai bot, bot khác đợi nhịp sau: khỏi dồn cục làm khựng máy chủ phòng */ const L = path(p.x, p.air ? floorAt(p.x, p.z, p.y, 0.02) : p.y, p.z, g[0], g[1], g[2]); B.way = L[1]?.hop || B.back ? L : L.slice(1); B.back = 0; B.near = 1e9; B.stuck = 0; }, // đang bay giữa hai bậc thì giữ đường cũ; bước kế là cú nhảy thì về đúng ô lấy đà trước
+  /** Bot người ở trên bến cáp treo: có biến, hoặc đứng lâu, thì bước lên cabin đang đậu; tới bến sau yên thì xuống. Trả về hướng đi, hoặc null nếu không dính tới cabin */
+  hRide(p) {
+    const B = p.B, i = tren(p), zom = (f) => this.men.some((o) => o.zom && !o.dead && f(o)); if (this.Z.ph !== 'play') return null;
+    if (i < 0) {
+      if (B.rd?.in) { B.rd = null; B.hold = null; B.rdT = this.t + 9; } if (!B.rd) {
+        if (p.air || this.t < (B.rdT || 0)) return null; B.rdT = this.t + 0.3; const near = B.near2 ?? 99; for (let k = 0; k < MOV.length && !B.rd; k++) { const q = dock(MOV[k]), P = q && q[1] > 1.4 && ben(k, q[0]); if (P && Math.abs(p.y - P[1]) < 0.5 && hyp(p.x - P[0], p.z - P[2]) < 3.6 && (near < 15 || this.rnd() < 0.12) && !zom((o) => tren(o) === k) && this.men.filter((o) => !o.dead && !o.zom && (tren(o) === k || o.B?.rd?.i === k)).length < 4) B.rd = { i: k, at: q[0], n: 0 }; } if (!B.rd) return null;
+      } const q = dock(MOV[B.rd.i]); if (!q || q[0] !== B.rd.at || q[1] < 0.2) { B.rd = null; return null; } return sang(p, MOV[B.rd.i], ben(B.rd.i, q[0]), 1);
+    }
+    const m = MOV[i], q = dock(m), rd = B.rd?.i === i ? B.rd : (B.rd = { i, at: -1, n: 0 }); rd.in = 1;
+    if (q && q[0] !== rd.at) { rd.at = q[0]; rd.n++; const P = ben(i, q[0]); rd.off = (rd.n > (p.ix % 2) || zom((o) => tren(o) === i)) && !zom((o) => Math.abs(o.y - P[1]) < 1.6 && hyp(o.x - P[0], o.z - P[2]) < 5); } else if (!q) rd.off = 0;
+    if (q && rd.off) return sang(p, m, ben(i, q[0]), -1); const gx = m.c[0] + (p.ix & 1 ? 0.75 : -0.75), gz = m.c[2] + (p.ix & 2 ? 0.45 : -0.45), l = hyp(gx - p.x, gz - p.z); return l > 0.3 ? [(gx - p.x) / l * 0.5, (gz - p.z) / l * 0.5] : [0, 0];
+  },
   zBrain(p) {
     const B = p.B, G = GUNS[p.kit[4]], R = this.rnd; B.think -= DT; if (this.Z.ph !== 'play') return;
     if (B.think <= 0) { B.think = 0.35 + R() * 0.15; let b = 1e9, t = null; for (const o of this.men) if (!o.zom) { const l = (hyp(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 2 + (o.vip ? 4 : 0) + 5 * Math.min(3, this.men.reduce((a, q) => a + (q !== p && q.zom && !q.dead && q.B?.tgt === o ? 1 : 0), 0)) + (B.skip === o && this.t < B.skipT ? 25 : 0)) * (o === B.tgt ? 0.75 : 1); if (l < b) { b = l; t = o; } } if (t !== B.tgt) { B.tgt = t; B.way = []; B.tgtT = this.t; } else if (t && this.t - B.tgtT > 9) { B.skip = t; B.skipT = this.t + 8; B.tgtT = this.t; } if (t) { B.eye = p.blind <= 0 && this.clear(p.x, p.y + 1.4, p.z, t.x, t.y + 1.1, t.z); if (B.eye || !B.seenAt) B.seenAt = [t.x, t.y, t.z]; else if (!this.smokes.length || !sees(p.x, p.y + 1.4, p.z, t.x, t.y + 1.1, t.z)) B.seenAt = [t.x, t.y, t.z]; } }
-    const t = B.tgt; let wx = 0, wz = 0, jump = false; if (t && B.seenAt && !(p.blind > 0)) {
+    const t = B.tgt; let wx = 0, wz = 0, jump = false, cab = null; if (t && MOV.length) { const i = tren(t); if (i >= 0 && tren(p) !== i) { const m = MOV[i], P = ben(i, nextStop(m)), q = dock(m); B.seenAt = P; if (Math.abs(p.y - P[1]) < 0.5 && hyp(p.x - P[0], p.z - P[2]) < 3.4) cab = q ? sang(p, m, P, 1) : [0, 0]; else B.eye = false; } } /* mồi đi cáp treo thì chạy tới bến kế đợi, cabin vào bến là nhảy lên */
+    if (t && B.seenAt && !(p.blind > 0)) {
       const dx = t.x - p.x, dz = t.z - p.z, l = hyp(dx, dz) || 1, dy = t.y - p.y; B.re = (B.re || 0) - DT;
       if (B.eye && l < 7 && Math.abs(dy) < 0.6 && !(B.block > 0)) { wx = dx / l; wz = dz / l; B.way = []; if (hyp(p.vx, p.vz) < 1 && l > 1.3) { if ((B.jam = (B.jam || 0) + DT) > 0.3) { B.block = 1.5; B.jam = 0; } } else B.jam = 0; } else { B.block = (B.block || 0) - DT; if (!B.way.length || B.re <= 0) { B.re = 1 + R() * 0.5; this.zGo(p, B.seenAt); if (!B.way.length) { wx = dx / l; wz = dz / l; } } if (B.way.length) [wx, wz, jump] = this.zFollow(p); }
-      const face = l < 6 && B.eye ? Math.atan2(dz, dx) : Math.atan2(wz, wx); if (wx || wz) p.yaw += clamp(turn(p.yaw, face), -9 * DT, 9 * DT); p.pit = clamp(Math.atan2(dy, l), -0.8, 0.8);
+      if (cab) { [wx, wz] = cab; B.way = []; jump = false; } const face = l < 6 && B.eye ? Math.atan2(dz, dx) : Math.atan2(wz, wx); if (wx || wz) p.yaw += clamp(turn(p.yaw, face), -9 * DT, 9 * DT); p.pit = clamp(Math.atan2(dy, l), -0.8, 0.8);
       if (B.eye && l > 3.2 && l < 8 && Math.abs(dy) < 1.2 && p.cd <= 0 && R() < 0.012 * (1 + this.lv) && Math.abs(turn(p.yaw, face)) < 0.3) this.skill(p);
       if (!jump && !p.air && l < G.reach + 0.2 && dy >= CLAWY && dy < 3.2) jump = true; // cao quá tầm tay thì nhảy lên cào
       if (!(p.wake > 0) && l < G.reach * 0.95 && B.eye !== false && claws(p.y, t.y) && this.t - p.fireT > G.gap * ZT.bot[this.lv][1]) { p.fireT = this.t; this.stab(p, R() < ZT.bot[this.lv][0] ? t.ix : -1, 0); }
@@ -126,8 +145,9 @@ export const ZOMBIE = {
       const many = this.men.reduce((q, o) => q + (o.zom ? 1 : -2), 0) >= 0, out = play && B.hunt && !many && !B.sup && !flee && this.t > (B.fleeT || 0) && (!B.hold || near > (cao(B.hold) ? 14 : 10)); if (out) { let z = null, m = 1e9; for (const o of this.men) if (o.zom && !o.dead && this.zSee(p, o)) { const d = hyp(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 2 + 6 * this.men.filter((q) => q !== p && !q.zom && q.B?.prey === o).length; if (d < m) { m = d; z = o; } } B.prey = z; B.hold = null; B.side = this.t % 5 < 2.5 ? 1 : -1; if (z && (!B.tgt || B.d > 15)) { if (!B.way.length || this.t > (B.goT || 0)) { B.goT = this.t + 1.5; this.zGo(p, [z.x, z.y, z.z]); } } else if (z) B.way = []; else if (!B.way.length) this.zGo(p, DROPS[Math.floor(R() * DROPS.length)]); } B.out = out; // đang săn: tới gần thì giữ khoảng cách mà bắn
       if (!B.sup && !out && (!B.hold || flee)) { let m = -1e9, g = null; for (const q of HOLDS) { const d = hyp(q[0] - p.x, q[2] - p.z) + Math.abs(q[1] - p.y) * 2, zs = this.men.reduce((a, o) => (o.zom && !o.dead ? Math.min(a, hyp(o.x - q[0], o.z - q[2])) : a), 22), mates = this.men.filter((o) => o !== p && !o.zom && o.B?.hold === q).length; const v = (cao(q) && !B.climb ? -30 : 0) + (flee ? (cao(q) && !perch && d < zs + 1.5 ? 34 - d * 1.6 : zs * 1.6 - d * 0.5 - (d < 5) * 12) : -d * 0.25) + (q.length > 3 ? [6, -7, -16][Math.min(2, mates)] + [0, 1, -9, -16][Math.min(3, this.men.filter((o) => o !== p && !o.zom && o.B?.hold?.[4] === q[4]).length)] - (q[4] === B.left ? 14 : 0) + (cao(q) ? 6 : 0) : [2, 3, -4, -9, -14][Math.min(4, mates)]) + R() * 9; if (v > m) { m = v; g = q; } } B.hold = g; B.fleeT = this.t + 2.6; const j = g.length > 3 ? 0 : 1.2; this.zGo(p, [g[0] + (R() - 0.5) * j, g[1], g[2] + (R() - 0.5) * j]); }
     }
-    let wx = 0, wz = 0, jump = false; const g = B.hold; if (B.way.length) [wx, wz, jump] = this.zFollow(p); else if (g && (hyp(g[0] - p.x, g[2] - p.z) > 2 || Math.abs(g[1] - p.y) > 1.2)) this.zGo(p, g);
-    const t = B.tgt; if (t && B.out && !B.way.length) { const l = hyp(t.x - p.x, t.z - p.z) || 1, ux = (t.x - p.x) / l, uz = (t.z - p.z) / l, f = l > 12 ? 0.7 : l < 9 ? -0.8 : 0; wx = ux * f - uz * B.side * 0.6; wz = uz * f + ux * B.side * 0.6; }
+    let wx = 0, wz = 0, jump = false; const g = B.hold; if (B.way.length) [wx, wz, jump] = this.zFollow(p); else if (g && !B.rd && (hyp(g[0] - p.x, g[2] - p.z) > 2 || Math.abs(g[1] - p.y) > 1.2)) this.zGo(p, g);
+    const ride = MOV.length ? this.hRide(p) : null; if (ride) { B.way = []; [wx, wz] = ride; jump = false; }
+    const t = B.tgt; if (t && B.out && !ride && !B.way.length) { const l = hyp(t.x - p.x, t.z - p.z) || 1, ux = (t.x - p.x) / l, uz = (t.z - p.z) / l, f = l > 12 ? 0.7 : l < 9 ? -0.8 : 0; wx = ux * f - uz * B.side * 0.6; wz = uz * f + ux * B.side * 0.6; }
     if (t) {
       const dx = t.x - p.x, dz = t.z - p.z, l = hyp(dx, dz) || 1, ey = eye(p); B.seen += DT; B.errT -= DT; if (B.errT <= 0) { B.errT = 0.25 + R() * 0.3; const k = S.e * (0.55 + 4 / (l + 3)) * (hyp(t.vx, t.vz) > 3 ? 1.3 : 1); B.err = [(R() * 2 - 1) * k, (R() * 2 - 1) * k * 0.8]; }
       const ty = Math.atan2(dz, dx) + B.err[0], mx = [4, 6, 9][lv] * DT; p.yaw += clamp(turn(p.yaw, ty), -mx, mx); p.pit += clamp(Math.atan2(t.y + 0.75 - ey, l) + B.err[1] - p.pit, -mx, mx) * 0.6;

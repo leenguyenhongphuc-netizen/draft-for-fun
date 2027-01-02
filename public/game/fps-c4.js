@@ -2,11 +2,11 @@
 // Đội công mang một trái C4 (gói bánh chưng) sang đặt ở điểm A hoặc B bên sân nhà đội thủ, rồi giữ cho tới lúc nổ.
 // Đội thủ canh hai điểm; C4 đã đặt thì phải tới gỡ. Mỗi người một mạng mỗi hiệp. Đủ (số hiệp cần thắng − 1) hiệp thì hai đội đổi phe.
 import { DT, turn } from './fps.js';
-import { walk, nav, ray, sees, floorAt, SPAWN, MAP, SITE, WAIT } from './fps-map.js';
+import { walk, nav, ray, sees, floorAt, still, SPAWN, MAP, SITE, WAIT, LECH } from './fps-map.js';
 
 export const CWINS = [3, 4, 6], CTIMES = [75, 100, 130], C4 = { prep: 5, end: 5, plant: 3.2, fix: 6, fuse: 30, R: 2.6, reach: 1.9, blast: 9 };
-/** Hai điểm đặt của sân đang chơi [x, y, z]: SITE là khi đội Đỏ thủ; đội Xanh thủ thì lấy đối xứng qua giữa sân */
-export const sitesOf = (atk) => SITE.map(([x, y, z]) => (atk === 0 ? [x, y, z] : [-x, y, -z]));
+/** Hai điểm đặt của sân đang chơi [x, y, z]: SITE là khi đội Đỏ thủ; đội Xanh thủ thì lấy đối xứng qua giữa sân. Sân lệch thì điểm đặt đứng yên, hai đội đổi nhà cho nhau */
+export const sitesOf = (atk) => SITE.map(([x, y, z]) => (atk === 0 || LECH ? [x, y, z] : [-x, y, -z]));
 /** Đứng ở đây có đặt được không: trả về 0 (A), 1 (B) hoặc -1 */
 export const siteAt = (atk, x, y, z) => sitesOf(atk).findIndex((s) => Math.abs(y - s[1]) <= 1 && Math.hypot(s[0] - x, s[2] - z) < C4.R);
 /** Chỗ đặt trái C4: ngay trước mặt, gặp tường thì lùi vào */
@@ -14,26 +14,26 @@ export const lay = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), POSTS = {};
 /** Chỗ đứng canh quanh một điểm: nhìn thấy điểm đặt, kèm hướng nên ngó [x, y, z, hướng, khoảng cách] */
 function posts(atk, i) {
-  return (POSTS[MAP + atk + i] ||= (() => {
-    const s = sitesOf(atk)[i], out = []; for (const q of nav().open) {
-      const l = hyp(q.x - s[0], q.z - s[2]); if (l < 2 || l > 11 || q.y > 1 || !sees(q.x, q.y + 1.4, q.z, s[0], 0.7, s[2])) continue;
-      let yaw = 0, m = -9; for (let k = 0; k < 20; k++) { const a = (k * Math.PI) / 10, d = Math.min(18, ray(q.x, q.y + 1.4, q.z, Math.cos(a), 0.0001, Math.sin(a), 18)) + 5 * Math.cos(a) * (atk ? 1 : -1); if (d > m) { m = d; yaw = a; } }
+  return (POSTS[MAP + atk + i] ||= still(() => {
+    const s = sitesOf(atk)[i], out = [], H = SPAWN[LECH ? 0 : atk][3]; for (const q of nav().open) {
+      const l = hyp(q.x - s[0], q.z - s[2]); if (l < 2 || l > 11 || q.y - s[1] > 1 || q.y < s[1] - 1 || !sees(q.x, q.y + 1.4, q.z, s[0], s[1] + 0.7, s[2])) continue;
+      let yaw = 0, m = -9; for (let k = 0; k < 20; k++) { const a = (k * Math.PI) / 10, d = Math.min(18, ray(q.x, q.y + 1.4, q.z, Math.cos(a), 0.0001, Math.sin(a), 18)) + 5 * Math.cos(a - Math.atan2(LECH ? H[2] - q.z : 0, LECH ? H[0] - q.x : H[0])); if (d > m) { m = d; yaw = a; } }
       let cover = 0; for (let k = 0; k < 8; k++) if (ray(q.x, q.y + 0.6, q.z, Math.cos(k * 0.785), 0.0001, Math.sin(k * 0.785), 1.6) < 1.6) cover++; out.push([q.x, q.y, q.z, yaw, l, cover]);
     } return out;
-  })());
+  }));
 }
 export const BOMB = {
   cInit() { for (const a of [0, 1]) for (const i of [0, 1]) posts(a, i); this.C = { n: 1, ph: 'prep', left: C4.prep, won: [0, 0], atk: 0, last: -1, why: '' }; this.t = -0.6; this.men.forEach((p) => Object.assign(p, { set: 0, fix: 0, had: 0 })); this.cRound(); },
   cSnap() { const C = this.C, b = C.b, r = (v) => Math.round(v * 100) / 100; return { n: C.n, p: ['prep', 'play', 'set', 'end'].indexOf(C.ph), l: r(C.left), w: C.won, a: C.atk, r: C.last, y: C.why, s: b.s, c: b.by, i: b.i, o: [r(b.x), r(b.y), r(b.z)], u: this.men.filter((p) => p.use).map((p) => [p.ix, r(p.useT / (p.team === C.atk ? C4.plant : C4.fix))]) }; },
   cRound() {
-    const C = this.C; C.ph = 'prep'; C.left = C4.prep; C.why = ''; this.loot = []; this.nades = []; this.smokes = []; for (const t of [0, 1]) { const q = this.rnd() * 8; this.men.filter((p) => p.team === t).forEach((p, i) => { const s = SPAWN[t][Math.floor(q + i * 2 + (i > 3 ? 1 : 0)) % 8]; Object.assign(p, { hero: p.next, x: s[0], y: s[1], z: s[2], yaw: s[3], pit: 0, vx: 0, vy: 0, vz: 0, air: false, low: false, dead: 0, safe: 0, use: 0, useT: 0 }); this.arm(p); }); }
+    const C = this.C; C.ph = 'prep'; C.left = C4.prep; C.why = ''; this.loot = []; this.nades = []; this.smokes = []; for (const t of [0, 1]) { const q = this.rnd() * 8; this.men.filter((p) => p.team === t).forEach((p, i) => { const s = SPAWN[LECH ? (t === C.atk ? 0 : 1) : t][Math.floor(q + i * 2 + (i > 3 ? 1 : 0)) % 8]; Object.assign(p, { hero: p.next, x: s[0], y: s[1], z: s[2], yaw: s[3], pit: 0, vx: 0, vy: 0, vz: 0, air: false, low: false, dead: 0, safe: 0, use: 0, useT: 0 }); this.arm(p); }); }
     const A = this.men.filter((p) => p.team === C.atk), who = A.map((p) => [p, p.had + this.rnd() * 0.9]).sort((a, b) => a[1] - b[1])[0][0]; who.had++; C.b = { s: 0, by: who.ix, x: who.x, y: 0, z: who.z, i: -1 }; C.plan = this.rnd() < 0.5 ? 0 : 1; C.go = this.time - 7 - this.rnd() * 12; C.heat = [0, 0];
     this.men.filter((p) => p.team !== C.atk).forEach((p, i) => { p.B.site = (i + C.n) % 2; });
   },
   /** Bấm nút C4: on 1 bắt đầu, 0 thôi. Bắt đầu được khi đứng đúng chỗ */
   cCan(p) { const C = this.C, b = C.b; if (p.dead || p.air || (C.ph !== 'play' && C.ph !== 'set')) return ''; if (p.team === C.atk) return b.s === 0 && b.by === p.ix && siteAt(C.atk, p.x, p.y, p.z) >= 0 ? 'set' : ''; return b.s === 2 && hyp(p.x - b.x, p.z - b.z) < C4.reach && Math.abs(p.y - b.y) < 1 && !this.men.some((o) => o !== p && o.use && o.team === p.team) ? 'fix' : ''; },
   cUse(p, on) { if (this.C.st) return; if (!on) { p.use = 0; p.useT = 0; return; } if (p.use || !this.cCan(p)) return; p.use = 1; p.useT = 0; p.ux = p.x; p.uz = p.z; this.emit('c4', { a: p.team === this.C.atk ? 'setting' : 'fixing', u: p.ix }); },
-  cDrop(p) { const b = this.C.b; p.use = 0; p.useT = 0; if (b.s === 0 && b.by === p.ix) { Object.assign(b, { s: 1, by: -1, x: p.x, y: floorAt(p.x, p.z, p.y, 0.1), z: p.z }); this.emit('c4', { a: 'drop', u: p.ix }); } },
+  cDrop(p) { const b = this.C.b; p.use = 0; p.useT = 0; if (b.s === 0 && b.by === p.ix) { Object.assign(b, { s: 1, by: -1, x: p.x, y: still(() => floorAt(p.x, p.z, p.y, 0.1)), z: p.z }); this.emit('c4', { a: 'drop', u: p.ix }); } },
   cEnd(w, why) { const C = this.C; if (C.ph === 'end') return; C.ph = 'end'; C.left = C4.end; C.last = w; C.why = why; C.won[w]++; this.kills[w]++; this.men.forEach((p) => { p.use = 0; p.useT = 0; }); this.emit('c4', { a: 'end', w, y: why }); },
   cStep() {
     const C = this.C, b = C.b, D = 1 - C.atk; C.left -= DT; C.heat = C.heat.map((h) => h * (1 - DT * 0.12));
@@ -88,5 +88,5 @@ export const BOMB = {
     const r = this.zFollow(p), a = B.way[Math.min(3, B.way.length - 1)]; if (a && hyp(a.x - p.x, a.z - p.z) > 0.6) p.yaw += clamp(turn(p.yaw, Math.atan2(a.z - p.z, a.x - p.x)), -4 * DT, 4 * DT); p.pit *= 0.9; return [r[0], r[1], r[2], false];
   },
   /** Đội công tản ra giữa sân đợi nhau trước khi ập vào */
-  cWait(p) { const s = p.team ? 1 : -1, L = WAIT, q = L[(p.ix + this.C.n + this.C.plan * 2) % L.length], N = nav().open; let g = null, m = 9; for (const o of N) { const l = hyp(o.x - q[0] * s, o.z - q[1] * s) + Math.abs(o.y) * 3; if (l < m) { m = l; g = o; } } return [g.x, g.y, g.z, p.team ? Math.PI : 0]; },
+  cWait(p) { const s = p.team || LECH ? 1 : -1, L = WAIT, q = L[(p.ix + this.C.n + this.C.plan * 2) % L.length], N = nav().open; let g = null, m = 9; for (const o of N) { const l = hyp(o.x - q[0] * s, o.z - q[1] * s) + Math.abs(o.y) * 3; if (l < m) { m = l; g = o; } } const S = SITE[this.C.plan]; return [g.x, g.y, g.z, LECH ? Math.atan2(S[2] - g.z, S[0] - g.x) : p.team ? Math.PI : 0]; },
 };

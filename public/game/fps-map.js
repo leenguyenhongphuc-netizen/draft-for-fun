@@ -40,12 +40,13 @@ put(9.6, 0, -21.6, 10.8, 1.2, -20.4, 'crate'); put(10.8, 0, -21.6, 12, 1.2, -20.
 put(-27.2, 0, -10.6, -26, 1.2, -9.4, 'crate'); put(-27.2, 0, -9.4, -26, 1.2, -8.2, 'crate'); put(-25.6, 0, 8.4, -23, 1, 9.2, 'planter'); put(-23, 0, -17, -22.3, 2.4, -13.4, 'board'); put(-23, 0, 13.4, -22.3, 2.4, 17, 'board'); put(-28.3, 0, 14.6, -27.5, 4, 15.4, 'tree'); put(-28.6, 0, -16.4, -27.8, 4, -15.6, 'tree');
 }
 const SAN = {};
-export let BOXES = [], MAP = '', HOLDS = [], DROPS = [], ZSPAWN = [], SCATTER = [], SITE = [], WAIT = [], LAY = null; let N = 0, F = null, NAV = null, CE = null, CW = 0;
+export let BOXES = [], MAP = '', HOLDS = [], DROPS = [], ZSPAWN = [], SCATTER = [], SITE = [], WAIT = [], LAY = null, LECH = false; // LECH: sân không đối xứng, SPAWN[0] là nhà đội công, SPAWN[1] là nhà đội thủ
+ let N = 0, NS = 0, F = null, NAV = null, CE = null, CW = 0;
 /** Chia sân thành ô 2 mét, mỗi ô nhớ các khối chạm tới nó (nới 0,5 m): dò va chạm chỉ cần xem vài khối thay vì cả sân */
 const OM = 2, grid = (L, X, Z) => { const w = Math.ceil((X * 2 + 4) / OM), h = Math.ceil((Z * 2 + 4) / OM), C = Array.from({ length: w * h }, () => []); L.forEach((b, i) => { const q = (v, m, n) => Math.max(0, Math.min(n - 1, Math.floor((v + m + 2) / OM))); for (let a = q(b.a[0] - 0.5, X, w), A = q(b.b[0] + 0.5, X, w); a <= A; a++) for (let c = q(b.a[2] - 0.5, Z, h), D = q(b.b[2] + 0.5, Z, h); c <= D; c++) C[c * w + a].push(i * 6); }); return { C, w }; }, NONE = [];
 const near6 = (x, z) => CE[Math.floor((z + ZM + 2) / OM) * CW + Math.floor((x + XM + 2) / OM)] || NONE;
 /** Đổi sân đang chơi: tên trong MAPS */
-export function useMap(id) { if (MAP === id) return; SAN[MAP] && (SAN[MAP].nav = NAV); XM = MAPS[id].size?.[0] || 32; ZM = MAPS[id].size?.[1] || 22; const S = (SAN[id] ||= (() => { B = []; ONE = MAPS[id].one; MAPS[id].build(put, wall); if (MAPS[id].cao) for (const [x0, z0, x1, z1] of [[-XM - 1, -ZM - 1, -XM, ZM + 1], [XM, -ZM - 1, XM + 1, ZM + 1], [-XM, -ZM - 1, XM, -ZM], [-XM, ZM, XM, ZM + 1]]) B.push({ a: [x0, 6, z0], b: [x1, 14, z1], k: 'dc' }); const L = B.concat(chotBoxes(id)), f = new Float32Array(L.length * 6); L.forEach((b, i) => f.set([...b.a, ...b.b], i * 6)); return { L, f, nav: null, H: chotHolds(id), g: grid(L, XM, ZM) }; })()); MAP = id; BOXES = S.L; N = S.L.length; F = S.f; NAV = S.nav; CE = S.g.C; CW = S.g.w; const I = MAPS[id]; HOLDS = [...(I.holds || []), ...S.H]; DROPS = I.drops || []; ZSPAWN = I.zspawn || []; SCATTER = I.scatter || []; SITE = I.site || []; WAIT = I.wait || []; LAY = I.lay || null; datNha(I.spawn || 30.2); }
+export function useMap(id) { if (MAP === id) return; SAN[MAP] && (SAN[MAP].nav = NAV); XM = MAPS[id].size?.[0] || 32; ZM = MAPS[id].size?.[1] || 22; const S = (SAN[id] ||= (() => { B = []; ONE = MAPS[id].one; MAPS[id].build(put, wall); if (MAPS[id].cao) for (const [x0, z0, x1, z1] of [[-XM - 1, -ZM - 1, -XM, ZM + 1], [XM, -ZM - 1, XM + 1, ZM + 1], [-XM, -ZM - 1, XM, -ZM], [-XM, ZM, XM, ZM + 1]]) B.push({ a: [x0, 6, z0], b: [x1, 14, z1], k: 'dc' }); const L = B.concat(chotBoxes(id)), V = (MAPS[id].mov || []).map((d) => ({ d, c: [0, -99, 0], L: null, sd: -1 })), f = new Float32Array((L.length + V.reduce((a, m) => a + m.d.boxes.length, 0)) * 6); L.forEach((b, i) => f.set([...b.a, ...b.b], i * 6)); let o = L.length * 6; for (const m of V) { m.o = o; o += m.d.boxes.length * 6; dat(m, f); } return { L, f, V, nav: null, H: chotHolds(id), g: grid(L, XM, ZM) }; })()); MAP = id; BOXES = S.L; NS = S.L.length; F = S.f; N = F.length / 6; MOV = S.V; NAV = S.nav; CE = S.g.C; CW = S.g.w; const I = MAPS[id]; HOLDS = [...(I.holds || []), ...S.H]; DROPS = I.drops || []; ZSPAWN = I.zspawn || []; SCATTER = I.scatter || []; SITE = I.site || []; WAIT = I.wait || []; LAY = I.lay || null; LECH = Array.isArray(I.spawn); datNha(I.spawn || 30.2); }
 
 /** Tia từ (x,y,z) theo hướng đơn vị d, dài tối đa m. Trả về khoảng cách tới khối đầu tiên (m nếu không vướng); đích ghi vào HIT */
 export const HIT = { i: -1, ax: 1, s: 1 };
@@ -62,19 +63,66 @@ export function ray(x, y, z, dx, dy, dz, m) {
 }
 /** Hai điểm có thấy nhau không */
 export function sees(x0, y0, z0, x1, y1, z1) { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dy, dz) || 1; return ray(x0, y0, z0, dx / l, dy / l, dz / l, l) >= l - 0.01; }
+/** Đạn xuyên: đi tiếp qua các khối miễn tổng bề dày không quá pen mét. Trả về { l: đạn dừng ở đâu, wall: có dừng vì vướng không, ax, s: mặt nó dừng, holes: [[vào, ra, trục vào, phía vào, trục ra, phía ra]] } */
+export function bore(x, y, z, dx, dy, dz, m, pen) {
+  const I = [], ix = 1 / dx, iy = 1 / dy, iz = 1 / dz, d = [dx, dy, dz]; for (let i = 0, o = 0; i < N; i++, o += 6) {
+    let t0 = -1e9, t1 = 1e9, a0 = 0, a1 = 0; for (let k = 0; k < 3; k++) { const p = k === 0 ? x : k === 1 ? y : z, v = k === 0 ? ix : k === 1 ? iy : iz, a = (F[o + k] - p) * v, b = (F[o + 3 + k] - p) * v, lo = a < b ? a : b, hi = a < b ? b : a; if (lo > t0) { t0 = lo; a0 = k; } if (hi < t1) { t1 = hi; a1 = k; } } if (t0 < t1 && t0 >= 0 && t0 < m) I.push([t0, t1, a0, d[a0] > 0 ? -1 : 1, a1, d[a1] > 0 ? 1 : -1]);
+  }
+  I.sort((a, b) => a[0] - b[0]); const G = []; for (const q of I) { const e = G.at(-1); if (e && q[0] < e[1] + 0.02) { if (q[1] > e[1]) { e[1] = q[1]; e[4] = q[4]; e[5] = q[5]; } } else G.push(q); } // khối sát nhau tính là một
+  const gr = dy < 0 ? Math.max(0, -y * iy) : 1e9, holes = []; let sum = 0; for (const q of G) { if (gr < q[1]) break; sum += q[1] - q[0]; if (sum > pen || Math.abs(x + dx * q[1]) > XM || Math.abs(z + dz * q[1]) > ZM /* tường rào ngoài cùng thì không xuyên */) return { l: q[0], wall: true, ax: q[2], s: q[3], holes }; holes.push(q); } return gr < m ? { l: gr, wall: true, ax: 1, s: 1, holes } : { l: m, wall: false, ax: 1, s: 1, holes };
+}
 const over = (o, x, z, r) => x + r > F[o] && x - r < F[o + 3] && z + r > F[o + 2] && z - r < F[o + 5];
 /** Mặt đứng được cao nhất không quá y + lên, tại (x, z) */
-export function floorAt(x, z, y, up = STEP, r = RAD) { let g = 0; for (const o of near6(x, z)) if (F[o + 4] > g && F[o + 4] <= y + up && over(o, x, z, r)) g = F[o + 4]; return g; }
+export function floorAt(x, z, y, up = STEP, r = RAD) { let g = 0; for (const o of near6(x, z)) if (F[o + 4] > g && F[o + 4] <= y + up && over(o, x, z, r)) g = F[o + 4]; for (let o = NS * 6; o < N * 6; o += 6) if (F[o + 4] > g && F[o + 4] <= y + up && over(o, x, z, r)) g = F[o + 4]; return g; }
 /** Tầm với của vuốt theo chiều cao: cứ trong tầm tay là cào tới, từ hướng nào cũng được. Chốt cao an toàn là nhờ tường cao hơn tầm này cộng với sức nhảy, không phải nhờ luật */
 export const CLAWY = 1.6, claws = (ay, by) => Math.abs(by - ay) < CLAWY;
 /** Khối nào chặn người đứng ở (x, y, z) cao h */
-export function blocked(x, y, z, h, r = RAD) { for (const o of near6(x, z)) if (F[o + 1] < y + h - 0.01 && F[o + 4] > y + 0.01 && over(o, x, z, r)) return o / 6; return -1; }
+export function blocked(x, y, z, h, r = RAD) { for (const o of near6(x, z)) if (F[o + 1] < y + h - 0.01 && F[o + 4] > y + 0.01 && over(o, x, z, r)) return o / 6; for (let o = NS * 6; o < N * 6; o += 6) if (F[o + 1] < y + h - 0.01 && F[o + 4] > y + 0.01 && over(o, x, z, r)) return o / 6; return -1; }
+
+// ---------- Vật chạy trên sân: cabin cáp treo, tàu goòng, thuyền ----------
+// Chỗ đứng của vật chạy là hàm của giờ trận và số hạt giống của trận, nên máy nào cũng tự tính ra như nhau, không phải gửi qua mạng.
+// Khai báo trong sân (mov): k hình, stops các bến [x, y, z, chờ ít nhất, chờ nhiều nhất] đi tới rồi đi lui, v [chậm nhất, nhanh nhất], deck [x0, z0, x1, z1] mặt đứng được, top cao của mặt đó, boxes các khối chặn; tất cả tính từ tâm vật.
+export let MOV = []; let TM = 0;
+const may = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const dat = (m, f = F) => m.d.boxes.forEach((b, i) => { const o = m.o + i * 6, c = m.c; for (let k = 0; k < 6; k++) f[o + k] = b[k] + c[k % 3]; });
+/** Chặng đang chạy lúc t: { t0 tới bến, t1 rời bến, t2 tới bến sau, a, b hai bến } */
+function chang(m, t) {
+  const S = m.d.stops, R = m.R; while (m.L.at(-1).t2 <= t) { const p = m.L.at(-1), a = p.b, dir = a + p.dir < 0 || a + p.dir >= S.length ? -p.dir : p.dir, b = a + dir, v = m.d.v[0] + R() * (m.d.v[1] - m.d.v[0]), w = S[a][3] + R() * (S[a][4] - S[a][3]), l = Math.hypot(S[b][0] - S[a][0], S[b][1] - S[a][1], S[b][2] - S[a][2]); m.L.push({ t0: p.t2, t1: p.t2 + w, t2: p.t2 + w + l / v + 1, a, b, v, l, dir }); if (m.L.length > 40) m.L.splice(0, 20); }
+  let i = m.L.length - 1; while (i > 0 && m.L[i].t0 > t) i--; return m.L[i];
+}
+/** Tâm của vật chạy lúc t */
+export function movAt(m, t) {
+  const S = m.d.stops, q = chang(m, t), a = S[q.a], b = S[q.b]; if (t <= q.t1) return [a[0], a[1], a[2]]; const u = t - q.t1, T = q.t2 - q.t1, s = u < 1 ? (q.v * u * u) / 2 : u > T - 1 ? q.l - (q.v * (T - u) * (T - u)) / 2 : q.v * (u - 0.5), k = Math.min(1, s / q.l); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; // một giây lấy đà, một giây hãm
+}
+/** Đang đậu ở bến nào: [bến, còn mấy giây thì chạy] hoặc null */
+export const dock = (m, t = TM) => { const q = chang(m, t); return t < q.t1 ? [q.a, q.t1 - t] : null; };
+/** Bến sắp tới (đang đậu thì là bến đang đậu) */
+export const nextStop = (m, t = TM) => { const q = chang(m, t); return t < q.t1 ? q.a : q.b; };
+/** Đặt mọi vật chạy vào đúng chỗ của giờ t */
+export function setMovers(t, seed = 1) { TM = t; MOV.forEach((m, i) => { if (m.sd !== seed) { m.sd = seed; m.R = may((seed % 1e9) * 7 + i * 7919); const a = m.d.from || 0; m.L = [{ t0: -99, t1: -99, t2: -2 + (m.d.wait || 0), a, b: a, v: 1, l: 1, dir: a ? -1 : 1 }]; } m.c = movAt(m, t); dat(m); }); }
+/** Có đang đứng trong lòng vật chạy lúc t không */
+export const aboard = (m, x, y, z, t = TM) => { const c = t === TM ? m.c : movAt(m, t), K = m.d.deck, lx = x - c[0], lz = z - c[2], ly = y - c[1] - m.d.top; return lx > K[0] - 0.25 && lx < K[2] + 0.25 && lz > K[1] - 0.25 && lz < K[3] + 0.25 && ly > -0.2 && ly < 1.8; };
+/** Tính như không có vật chạy nào: dùng khi dò đường đi và tìm chỗ rơi của đồ */
+export const still = (fn) => { const n = N, v = MOV; N = NS; MOV = []; try { return fn(); } finally { N = n; MOV = v; } };
+const tinh = (x, y, z, h) => { const n = N; N = NS; const b = blocked(x, y, z, h); N = n; return b >= 0; };
+/** Vật chạy chở người đứng trên nó; ai đứng chắn đường thì bị ủi dạt sang bên, không mất máu */
+function cho(p, h, dt) {
+  p.on = -1; for (let i = 0; i < MOV.length; i++) {
+    const m = MOV[i], a = movAt(m, TM - dt), dx = m.c[0] - a[0], dy = m.c[1] - a[1], dz = m.c[2] - a[2];
+    if (aboard(m, p.x, p.y, p.z, TM - dt)) { p.on = i; if (!dx && !dz && !dy) continue; if (!tinh(p.x + dx, p.y + dy, p.z + dz, h)) { p.x += dx; p.z += dz; p.y += dy; } continue; }
+    if (!dx && !dz) continue; for (let o = m.o; o < m.o + m.d.boxes.length * 6; o += 6) {
+      if (!(F[o + 1] < p.y + h - 0.01 && F[o + 4] > p.y + 0.01 && over(o, p.x, p.z, RAD))) continue; if (F[o + 4] <= p.y + STEP) { if (!tinh(p.x, F[o + 4], p.z, h)) p.y = F[o + 4]; continue; } // mạn thấp thì xúc người lên luôn
+      if (!tinh(p.x + dx, p.y, p.z + dz, h)) { p.x += dx; p.z += dz; }
+      const ngang = Math.abs(dx) >= Math.abs(dz), v = ngang ? p.z : p.x, lo = F[o + (ngang ? 2 : 0)] - RAD - 0.01 - v, hi = F[o + (ngang ? 5 : 3)] + RAD + 0.01 - v, ok = (q) => (ngang ? !tinh(p.x, p.y, p.z + q, h) : !tinh(p.x + q, p.y, p.z, h)), L = -lo < hi ? [lo, hi] : [hi, lo], go = ok(L[0]) ? L[0] : ok(L[1]) ? L[1] : 0, s = Math.sign(go) * Math.min(Math.abs(go), 9 * dt); if (ngang) p.z += s; else p.x += s; p.bump = 1; break;
+    }
+  }
+}
 
 /** Hai người chồng chiều cao lên nhau thì mới cản nhau; BODY là khoảng cách gần nhất giữa hai người */
 const touch = (p, o) => p.y < o.y + 1.6 && o.y < p.y + 1.6;
 /** Một bước đi. p: {x,y,z,vx,vy,vz,air,low}; wx, wz: hướng muốn đi (dài tối đa 1); men: những người khác trên sân, ai còn sống thì cản đường; dùng chung cho người và bot */
 export function walk(p, wx, wz, speed, jump, low, dt, men = null) {
-  const tall = () => (p.low ? LOW : TALL);
+  const tall = () => (p.low ? LOW : TALL); if (MOV.length) cho(p, tall(), dt);
   if (low) p.low = true; else if (p.low && blocked(p.x, p.y, p.z, TALL) < 0) p.low = false;
   const k = 1 - Math.exp(-dt * (p.air ? 3.2 : 15)), s = speed * (p.low && !p.air ? 0.5 : 1); p.vx += (wx * s - p.vx) * k; p.vz += (wz * s - p.vz) * k;
   if (jump && !p.air) { p.vy = JUMP * (p.jmp || 1); p.air = true; }
@@ -101,9 +149,9 @@ export function walk(p, wx, wz, speed, jump, low, dt, men = null) {
 
 // ---------- Đường đi cho bot: lưới 1 mét, mỗi ô có thể có nhiều tầng (đất, thùng, sân thượng) ----------
 const HOPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-export function nav() { if (!NAV) { const I = (SAN[MAP].gen ||= navGen()); while (!I.next().done); } return NAV; }
+export function nav() { if (!NAV) still(() => { const I = (SAN[MAP].gen ||= navGen()); while (!I.next().done); }); return NAV; }
 /** Tính dần bản đồ đường đi lúc rảnh ở phòng chờ, mỗi lần vài phần nghìn giây; trả về true khi xong */
-export function warmNav(ms = 5) { const e = performance.now() + ms; while (!NAV && performance.now() < e) for (let k = 0; k < 4 && !NAV; k++) (SAN[MAP].gen ||= navGen()).next(); return !!NAV; }
+export function warmNav(ms = 5) { const e = performance.now() + ms; still(() => { while (!NAV && performance.now() < e) for (let k = 0; k < 4 && !NAV; k++) (SAN[MAP].gen ||= navGen()).next(); }); return !!NAV; }
 function* navGen() {
   const cells = new Map(), V = [], key = (i, j) => i * 100 + j;
   for (let i = -XM; i < XM; i++) for (let j = -ZM; j < ZM; j++) {
@@ -117,7 +165,7 @@ function* navGen() {
   for (const v of V) { if (v.y < 0.9) continue; yield; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const l = Math.hypot(a, b); if (l < 1.9 || l > 3.2) continue; for (const w of cells.get(key(Math.floor(v.x) + a, Math.floor(v.z) + b)) || []) { const d = w.y - v.y; if (w.y < 0.9 || d > 1.15 || d < -1.3 || floorAt(v.x + a / 2, v.z + b / 2, Math.min(v.y, w.y), 0.3, 0.1) > Math.min(v.y, w.y) - 0.8) continue; if (clear(v, w, true, 4.2)) v.to.push([w.i, l + 2.2 + Math.max(0, d), 1]); } } }
   // chỉ giữ phần nối được từ sân nhà
   const near = (x, y, z) => { let b = null, m = 1e9; for (let i = Math.floor(x) - 2; i <= Math.floor(x) + 2; i++) for (let j = Math.floor(z) - 2; j <= Math.floor(z) + 2; j++) for (const v of cells.get(key(i, j)) || []) { if (v.off) continue; const q = (v.x - x) ** 2 + (v.z - z) ** 2 + ((v.y - y) * 3) ** 2 + (Math.abs(v.y - y) > 0.6 ? 60 : 0); if (q < m) { m = q; b = v; } } if (m < 4) return b; /* quanh chân đã có; không có mới dò cả sân */ for (const v of V) { if (v.off) continue; const q = (v.x - x) ** 2 + (v.z - z) ** 2 + ((v.y - y) * 3) ** 2 + (Math.abs(v.y - y) > 0.6 ? 60 : 0); if (q < m) { m = q; b = v; } } return b; };
-  const s = MAPS[MAP].zspawn ? near(...MAPS[MAP].zspawn[0]) : near(SPAWN[0][3][0], 0, 0), seen = new Set([s.i]), Q = [s]; while (Q.length) for (const [j] of Q.pop().to) if (!seen.has(j)) { seen.add(j); Q.push(V[j]); } V.forEach((v) => { v.off = !seen.has(v.i); });
+  const s = MAPS[MAP].zspawn ? near(...MAPS[MAP].zspawn[0]) : LECH ? near(...SPAWN[0][3]) : near(SPAWN[0][3][0], 0, 0), seen = new Set([s.i]), Q = [s]; while (Q.length) for (const [j] of Q.pop().to) if (!seen.has(j)) { seen.add(j); Q.push(V[j]); } V.forEach((v) => { v.off = !seen.has(v.i); });
   NAV = { V, near, open: V.filter((v) => !v.off) }; SAN[MAP].gen = null;
 }
 function sweep(a, b) { for (let t = 0; t <= 1; t += 0.25) if (blocked(a.x + (b.x - a.x) * t, a.y, a.z + (b.z - a.z) * t, TALL) >= 0) return false; return true; }
@@ -131,7 +179,9 @@ export function path(x0, y0, z0, x1, y1, z1) {
   if (seen[e.i] !== k) return []; const L = []; for (let i = e.i; i >= 0; i = from[i]) { const f = from[i]; L.push({ x: V[i].x, y: V[i].y, z: V[i].z, hop: f >= 0 && !!V[f].to.find((q) => q[0] === i)?.[2], l: f >= 0 ? Math.hypot(V[i].x - V[f].x, V[i].z - V[f].z) : 0 }); } return L.reverse();
 }
 /** Chỗ hồi sinh: mỗi đội 8 chỗ ở sân nhà; đấu đơn thì rải khắp sân */
-export const SPAWN = [[], []]; function datNha(X) { if (SPAWN[0][0]?.[0] === -X) return; for (const L of SPAWN) L.length = 0; for (let i = 0; i < 8; i++) { const z = -5.2 + i * 1.5; SPAWN[0].push([-X, 0, z, 0]); SPAWN[1].push([X, 0, -z, Math.PI]); } } // sân rộng thì sân nhà lùi ra xa theo
+export const SPAWN = [[], []]; function datNha(X) {
+  if (Array.isArray(X)) { X.forEach(([x, z, yaw, y = 0], t) => { SPAWN[t].length = 0; const c = Math.cos(yaw), s = Math.sin(yaw); for (let i = 0; i < 8; i++) { const u = (i % 4) * 1.5 - 2.25, v = i < 4 ? 0.8 : -0.8; SPAWN[t].push([x + c * v - s * u, y, z + s * v + c * u, yaw]); } }); return; } // sân lệch: [tâm x, tâm z, hướng nhìn, cao] của từng nhà, hai hàng bốn người
+  if (SPAWN[0][0]?.[0] === -X) return; for (const L of SPAWN) L.length = 0; for (let i = 0; i < 8; i++) { const z = -5.2 + i * 1.5; SPAWN[0].push([-X, 0, z, 0]); SPAWN[1].push([X, 0, -z, Math.PI]); } } // sân rộng thì sân nhà lùi ra xa theo
 const SCATTER0 = [[-30, 0, -18], [-30, 0, 18], [30, 0, -18], [30, 0, 18], [-17, 0, -14], [17, 0, 14], [-14, 3.6, -13], [14, 3.6, 13], [0, 0, -20], [0, 0, 20], [-20.5, 0, 0], [20.5, 0, 0], [13, 0, -19], [-13, 0, 19]];
 Object.assign(MAPS.nga, { build: nga, site: [[15, 0, 9.6], [20.8, 0, -18.5]], wait: [[7, -18.6], [7.4, 0.4], [12, 3.6], [6.6, 12], [3.6, 18.6], [10, -3], [4.2, -7]], scatter: SCATTER0 });
 useMap('nga');

@@ -1,7 +1,7 @@
 # Dựng bốn sân zombie rộng trong public/game/fps-san3.js. Tên khối nói luôn cách dựng: 'T gạch màu [gạch màu mặt trên]' là mặt phẳng, 'P tên' là đồ vật vẽ gọn trong khối.
 import ast
 exec(open(os.path.join(HERE, 'more.py')).read()); exec(open(os.path.join(HERE, 'more2.py')).read())
-SID = os.environ['SAN']; RE = '#ff5f7e'; GR = '#4fb89c'; NE = ('#ff7fb0', '#ffd34d', '#5fe0ff', '#9dff8a', '#c58bff'); PU = '#6a4fd0'
+SID = os.environ['SAN']; MOI5 = ('mo', 'bien', 'deo'); MOI4 = ('keo', 'ruong', 'bay', *MOI5); RE = '#ff5f7e'; GR = '#4fb89c'; NE = ('#ff7fb0', '#ffd34d', '#5fe0ff', '#9dff8a', '#c58bff'); PU = '#6a4fd0'
 def lay(f, names):  # mượn vài hàm dựng của sân khác
     s = open(os.path.join(HERE, f)).read(); [exec(ast.get_source_segment(s, n), globals()) for n in ast.parse(s).body if isinstance(n, ast.FunctionDef) and n.name in names]
 lay('farm.py', ('hay', 'tractor', 'pumpkin', 'sunflower')); lay('school.py', ('phuong', 'hoop', 'books')); lay('park.py', ('neon', 'bulbs', 'post', 'balloon', 'horse'))
@@ -23,7 +23,7 @@ def ground():
             if z1 < d: N.append((m0, z1, m1, d, *q))
         L = N + [(x0, z0, x1, z1, t, col)]
     for x0, z0, x1, z1, t, col in L: rect('y', 1, 0, x0, x1, z0, z1, t, col, 1)
-RAO_ = {'trai': ('siding', '#e0a878', '#fffaf0'), 'hoc': ('brick', '#ffc9a8', '#fffaf0'), 'vien': ('stone', '#a9a0ee', '#ffd34d'), 'cang': ('siding', '#7fb4d8', '#ffcf1f'), 'keo': ('siding', '#ffc2d8', '#ffffff'), 'ruong': ('stone', '#e3c8ae', '#b9764a'), 'bay': ('siding', '#a9c4ee', '#ffffff')}[SID]
+RAO_ = {'trai': ('siding', '#e0a878', '#fffaf0'), 'hoc': ('brick', '#ffc9a8', '#fffaf0'), 'vien': ('stone', '#a9a0ee', '#ffd34d'), 'cang': ('siding', '#7fb4d8', '#ffcf1f'), 'keo': ('siding', '#ffc2d8', '#ffffff'), 'ruong': ('stone', '#e3c8ae', '#b9764a'), 'bay': ('siding', '#a9c4ee', '#ffffff'), 'mo': ('stone', '#e0a888', '#b9764a'), 'bien': ('plaster', '#ffffff', '#6fb4e8'), 'deo': ('siding', '#b9cff2', '#ffffff')}[SID]
 def walls():
     for i, b, k in TB: face(i, lambda n, p: k[2] if n == 'Y' and len(k) > 2 else k[0], lambda p: k[1]) if len(k) < 4 else [face(i, k[0], k[1], 'xXzZy'), face(i, k[2], k[3], 'Y')]
     h = 2.6; t, col, _ = RAO_; X, Z = XM, ZM
@@ -37,7 +37,7 @@ def cay(x, z, i):
     if SID == 'vien':
         cone(.36, .22, 3, (x, -z, 1.5), mat('#7a5a6a', .9), v=10); [blob(r, (x + dx, -(z + dz), y), col, .15, 12, seed=q + i) for q, (dx, y, dz, r, col) in enumerate(((0, 4.5, 0, 1.5, '#4fae8a'), (-1, 3.7, .3, 1.0, '#5fc096'), (1, 3.8, -.3, 1.05, '#459c80'), (.1, 3.6, 1, .95, '#5fc096')))]
         [lit(ball(.1, x + math.cos(t * 2.4) * (1.1 + .4 * (t % 3) / 2), 3.4 + t * .17, z + math.sin(t * 2.4) * (1.1 + .4 * (t % 3) / 2), '#ffffff', seg=6), NE[t % 5], 2.4) for t in range(9)]; return
-    if SID in ('keo', 'ruong', 'bay'): return cay4(x, z, i)
+    if SID in MOI4: return cay4(x, z, i)
     if SID == 'hoc' and i % 2: return phuong(x, z, 3.2, i, .38, .9)
     if SID == 'cang': rod(.2, 4.2, x, 2.1, z, '#b9845a', 10); [beam((x, 4.2, z), (x + math.cos(t) * 1.9, 3.7 + .25 * (q % 2), z + math.sin(t) * 1.9), .13, ('#4fae5b', '#6fc46a')[q % 2], 6) for q in range(8) for t in [q * math.tau / 8]]; [ball(.17, x + math.cos(q * 2.1) * .3, 4.0, z + math.sin(q * 2.1) * .3, '#a8683a', seg=8) for q in range(3)]; return
     tree((x - .4, 0, z - .4), (x + .4, 4.4, z + .4), i * 2)
@@ -115,7 +115,7 @@ def dovat(k, a, c, i):
         box(c[0] - .06, H - .3, a[2], c[0] + .06, H - .06, c[2], '#ffffff', .03); rod(.7, .2, c[0] + .05, 1.1, cz, '#ffd34d', 24, (0, math.pi / 2, 0)); rod(.42, .24, c[0] + .05, 1.1, cz, '#ffffff', 20, (0, math.pi / 2, 0))
     elif k == 'ongkhoi':
         y = a[1]; rod(.95, H - y + .6, cx, (y + H + .6) / 2, cz, '#ff7a5c', 20, bev=.05); rod(.98, .4, cx, H, cz, '#ffffff', 20); rod(.7, .1, cx, H + .62, cz, '#4a3f55', 16); [ball(.5 + .2 * q, cx - q * .7, H + 1.5 + q * .9, cz, '#ffffff', seg=12) for q in range(3)]
-    elif SID in ('keo', 'ruong', 'bay') and dovat4(k, a, c, i): pass
+    elif SID in MOI4 and dovat4(k, a, c, i): pass
     else: print('THIEU', k); box(*a, *c, '#ff00ff', .02)
 
 def cuaso():  # cửa sổ trên các khối nhà đặc ở cao
@@ -137,10 +137,10 @@ def props():
     for i, b in enumerate(BX):
         if b['k'].startswith('P '): dovat(b['k'][2:], b['a'], b['b'], i)
     ks = list({b['k'] for _, b, _ in TB}); frames(ks, {'vien': '#ffe9ff'}.get(SID, '#ffffff')); cuaso()
-    for d in DAU: sign(*d)
+    for d in DAU or (): sign(*d)
     for _, b, k in TB:  # nẹp chân tường, nẹp tầng
         a, c = b['a'], b['b']
-        if a[1] == 0 and c[1] > (.8 if SID in ('keo', 'ruong', 'bay') else 2) and min(c[0] - a[0], c[2] - a[2]) < .4: q = c[0] - a[0] > c[2] - a[2]; x, z = (-.003, .025) if q else (.025, -.003); box(a[0] - x, 0, a[2] - z, c[0] + x, .3, c[2] + z, {'trai': '#8a5a4a', 'hoc': '#e79a5a', 'vien': '#8f6fd8', 'cang': '#4a5a8a', 'keo': '#ff7fa8', 'ruong': '#a8785a', 'bay': '#5b8fe0'}[SID], 0)
+        if a[1] == 0 and c[1] > (.8 if SID in MOI4 else 2) and min(c[0] - a[0], c[2] - a[2]) < .4: q = c[0] - a[0] > c[2] - a[2]; x, z = (-.003, .025) if q else (.025, -.003); box(a[0] - x, 0, a[2] - z, c[0] + x, .3, c[2] + z, {'trai': '#8a5a4a', 'hoc': '#e79a5a', 'vien': '#8f6fd8', 'cang': '#4a5a8a', 'keo': '#ff7fa8', 'ruong': '#a8785a', 'bay': '#5b8fe0', 'mo': '#9a6248', 'bien': '#8fc4ea', 'deo': '#5b7fc0'}[SID], 0)
     X, Z, cap = XM, ZM, RAO_[2]
     for x0, z0, x1, z1 in ((-X - .5, -Z - .5, X + .5, -Z + .05), (-X - .5, Z - .05, X + .5, Z + .5), (-X - .52, -Z - .52, -X + .07, Z + .52), (X - .07, -Z - .52, X + .52, Z + .52)): box(x0, 2.54, z0, x1, 2.78 + (.015 if x1 - x0 < 1.2 else 0), z1, cap, .05)
     globals()['xa_' + SID](X, Z)
@@ -183,9 +183,10 @@ def xa_cang(X, Z):
     for x in range(-44, 46, 11): rod(.22, .7, x, .35, Z - .5 if abs(x + 4) > 15 else Z - .3, '#4a5a8a', 12, bev=.03)
     bunting((-5.8, 7.4, 21), (-4.4, 6.5, -17), 30, 2); bunting((26, 3.4, 6), (13.6, 6.4, -10.6), 16, 1)
 
-if SID in ('keo', 'ruong', 'bay'): exec(open(os.path.join(HERE, 'khu4.py')).read())
+if SID in MOI4: exec(open(os.path.join(HERE, 'khu4.py')).read())
+if SID in MOI5: exec(open(os.path.join(HERE, 'khu5.py')).read())
 P_ = lambda y, e, col, *L: [(x, y, z, e, col) for x, z in L]
-if SID in ('keo', 'ruong', 'bay'): LAMPS = den4(); SKY_ = TROI4
+if SID in MOI4: LAMPS = den4(); SKY_ = TROI4
 elif SID == 'trai': LAMPS = P_(5.2, 260, '#ffdcae', (-22, -12), (-29, -12), (-28, -18), (-22, -18)) + P_(4.1, 170, '#ffe2bc', (18, 12), (18, 9), (25.6, 12)) + P_(2.6, 90, '#ffe2bc', (-27, 10), (-24, 8)); SKY_ = ('#ffd9c9', .82, 56, 8, -52, 4.4, '#ffc98a', '#b7a2ff')
 elif SID == 'hoc': LAMPS = P_(2.9, 150, '#ffe6c4', (-19, -13.6), (-9, -13.6), (2, -13.6), (10, -13.6), (-18, -19.5), (-8, -19.5), (-3, -19.5), (3, -19.5), (9.6, -19.5)) + P_(4.2, 230, '#ffe6c4', (25, 6), (32, 6), (25, 12), (32, 12)) + P_(2.9, 130, '#ffe6c4', (-34, 0), (-30, 1), (-33, 5)); SKY_ = ('#c8e0ff', .8, 42, 8, 150, 4.1, '#ffe4b4', '#ffc9a0')
 elif SID == 'cang': LAMPS = P_(5.2, 250, '#ffe8cc', (-17, -20), (-11, -20), (-14, -26)) + P_(4.6, 200, '#d8ecff', (-2.4, -20), (-2.4, -26)) + P_(2.8, 120, '#ffe6c4', (29, 9), (31, 12)); SKY_ = ('#c4e2ff', .85, 46, 8, -28, 4.3, '#ffe2b8', '#b0c4ff')

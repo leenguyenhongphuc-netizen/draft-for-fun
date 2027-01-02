@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { floorAt, ray } from '../game/fps-map.js';
 import { SIDE, isMelee, isNade } from '../game/fps.js';
+import { MAPS } from '../game/fps-san.js';
 
 const IMG = './img/fps/', V = '?v=10', ver = (f) => (/_(gau|hoc|vien|trai|cang)\./.test(f) ? '?v=12' : /_(dai|nga|pho|ga|mua|st)\./.test(f) ? '?v=9' : V);
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -15,7 +16,8 @@ const SKY = { mua: { sun: sunAt(42, 32), fog: [0.76, 0.88, 1], lo: [0.86, 0.95, 
   cang: { sun: sunAt(44, 38), fog: [0.72, 0.89, 0.98], lo: [0.84, 0.96, 1], hi: [0.2, 0.58, 0.95], glow: [1, 0.9, 0.62], cl: [1, 1, 0.98] },
   vien: { sun: sunAt(48, -35), fog: [0.36, 0.32, 0.68], lo: [0.55, 0.36, 0.72], hi: [0.13, 0.13, 0.42], glow: [0.95, 0.95, 0.8], cl: [0.42, 0.34, 0.66], star: 1 },
   keo: { sun: sunAt(44, -40), fog: [1, 0.86, 0.92], lo: [1, 0.9, 0.93], hi: [0.45, 0.66, 0.98], glow: [1, 0.9, 0.7], cl: [1, 0.96, 0.98] }, ruong: { sun: sunAt(54, 52), fog: [0.98, 0.92, 0.74], lo: [1, 0.93, 0.72], hi: [0.36, 0.68, 0.93], glow: [1, 0.84, 0.46], cl: [1, 0.97, 0.88] }, bay: { sun: sunAt(48, -130), fog: [0.8, 0.88, 1], lo: [0.9, 0.93, 1], hi: [0.28, 0.55, 0.96], glow: [1, 0.9, 0.66], cl: [1, 1, 1] },
-  pho: { sun: sunAt(58, -48), fog: [1, 0.85, 0.76], lo: [1, 0.86, 0.7], hi: [0.46, 0.6, 0.94], glow: [1, 0.78, 0.42], cl: [1, 0.92, 0.88] }, ga: { sun: sunAt(46, 35), fog: [0.78, 0.89, 0.99], lo: [0.87, 0.95, 1], hi: [0.3, 0.62, 0.95], glow: [1, 0.88, 0.6], cl: [1, 1, 0.98] }, gau: { sun: sunAt(45, 120), fog: [0.86, 0.85, 1], lo: [1, 0.88, 0.94], hi: [0.48, 0.66, 0.98], glow: [1, 0.9, 0.7], cl: [1, 0.98, 1] } };
+  pho: { sun: sunAt(58, -48), fog: [1, 0.85, 0.76], lo: [1, 0.86, 0.7], hi: [0.46, 0.6, 0.94], glow: [1, 0.78, 0.42], cl: [1, 0.92, 0.88] }, ga: { sun: sunAt(46, 35), fog: [0.78, 0.89, 0.99], lo: [0.87, 0.95, 1], hi: [0.3, 0.62, 0.95], glow: [1, 0.88, 0.6], cl: [1, 1, 0.98] }, mo: { sun: sunAt(50, 62), fog: [1, 0.82, 0.74], lo: [1, 0.86, 0.72], hi: [0.4, 0.5, 0.93], glow: [1, 0.8, 0.45], cl: [1, 0.9, 0.9] }, bien: { sun: sunAt(42, 24), fog: [0.74, 0.9, 1], lo: [0.84, 0.96, 1], hi: [0.16, 0.5, 0.95], glow: [1, 0.93, 0.7], cl: [1, 1, 1] }, deo: { sun: sunAt(52, -36), fog: [0.84, 0.9, 1], lo: [1, 0.92, 0.94], hi: [0.32, 0.55, 0.96], glow: [1, 0.86, 0.66], cl: [1, 0.98, 1] },
+  gau: { sun: sunAt(45, 120), fog: [0.86, 0.85, 1], lo: [1, 0.88, 0.94], hi: [0.48, 0.66, 0.98], glow: [1, 0.9, 0.7], cl: [1, 0.98, 1] } };
 const SUN = [...SKY.nga.sun], sunU = { value: new THREE.Vector3(...SUN) }, fogU = { value: new THREE.Vector3(...SKY.nga.fog) };
 const FOG = 'varying float vF; uniform vec3 FC; vec3 fogy(vec3 c){ return mix(c, FC, clamp((vF-24.)/110.,0.,.5)); }';
 const TONE = 'vec3 tone(vec3 c){ float p=max(c.r,max(c.g,c.b)); return p>.72? c*(1.-.0784/(p-.44))/p : c; }';
@@ -116,12 +118,13 @@ async function make(onPart) {
   const gunMesh = (k, mat, fur, t) => { const g = new THREE.Group(), p = {}; for (const n of names2(k)) { p[n] = new THREE.Mesh(G(k, n, fur, t), mat); p[n].frustumCulled = false; g.add(p[n]); } g.p = p; return g; };
   const nadeM = unitMat(true), nades = {}, marks = []; const handMat = unitMat(true); handMat.uniforms.rk.value = 0.16;
   const HG = new THREE.Group(), HM = new Proxy({}, { get(o, k) { if (typeof k !== 'string') return undefined; if (!o[k]) { o[k] = gunMesh('g_' + k, handMat); o[k].visible = false; HG.add(o[k]); } return o[k]; } }); hand.add(HG);
+  let XE = null; const xe = []; /* vật chạy trên sân: cabin cáp treo, tàu goòng, thuyền; hình nằm ở xe.bin.gz, sân nào cần mới tải */
   let paws = null, pawKey = ''; // súng nào cầm tới mới dựng
   const v3 = new THREE.Vector3(), FR = new THREE.Frustum(), PV = new THREE.Matrix4(), BALL = new THREE.Sphere();
   S = { renderer, scene, cam, fx, hx, HG, HM, hcam, map: 'nga',
     /** Đổi sân: sân nào chơi tới mới tải. Trả về lời hứa, xong thì sân đã hiện */
     async area(id) {
-      this.want = id; if (!areas[id]) { const pic = (f) => new Promise((ok, no) => L.load(IMG + f + ver(f), ok, undefined, no)), [B, m] = await Promise.all([bin(`level_${id}.bin.gz`), pic(`lm_${id}.webp`)]); if (B.h.tiles.signs2) signs2 ||= await pic('signs2.webp'); if (B.h.tiles.signs3) signs3 ||= await pic('signs3.webp'); if (this.want !== id) { m.dispose(); return; } areas[id] ||= build(B, m, signs2, signs3); } if (this.want !== id) return;
+      this.want = id; if (!areas[id]) { const pic = (f) => new Promise((ok, no) => L.load(IMG + f + ver(f), ok, undefined, no)), [B, m, X] = await Promise.all([bin(`level_${id}.bin.gz`), pic(`lm_${id}.webp`), MAPS[id].mov && !XE ? bin('xe.bin.gz') : XE]); XE ||= X; if (B.h.tiles.signs2) signs2 ||= await pic('signs2.webp'); if (B.h.tiles.signs3) signs3 ||= await pic('signs3.webp'); if (this.want !== id) { m.dispose(); return; } areas[id] ||= build(B, m, signs2, signs3); } if (this.want !== id) return;
       for (const k in areas) if (k !== id && k !== 'nga') { areas[k].off(); delete areas[k]; } // điện thoại chỉ giữ Ngã Tư và sân đang chơi cho nhẹ bộ nhớ
       this.map = id; for (const k in areas) areas[k].visible = k === id; const Y = SKY[id], q = sky.material.uniforms; SUN.splice(0, 3, ...Y.sun); sunU.value.set(...Y.sun); fogU.value.set(...Y.fog); for (const k of ['lo', 'hi', 'glow', 'cl']) q[k].value.set(...Y[k]); q.star.value = Y.star || 0;
     },
@@ -164,6 +167,7 @@ async function make(onPart) {
     },
     /** Đang ở ngoài nắng hay trong bóng */
     lit(x, y, z) { return ray(x, y, z, SUN[0], SUN[1], SUN[2], 40) >= 40 ? 1 : 0; },
+    movers(L) { for (let i = 0; i < Math.max(L.length, xe.length); i++) { const m = L[i], k = m && 'g_' + m.d.k; if (xe[i] && xe[i].k !== k) { scene.remove(xe[i]); xe[i] = null; } if (!m || !XE) continue; if (!xe[i]) { const e = XE.h.m[k].parts[0], q = (xe[i] = new THREE.Mesh(geos[k] ||= partGeo(XE, e, '#ffffff', COL[0][0], COL[0][1]), unitMat())); q.k = k; scene.add(q); } xe[i].position.set(m.c[0], m.c[1], m.c[2]); xe[i].rotation.y = m.d.yaw || 0; } },
     nades(L3) { const n = {}; for (const q of L3) { const k = q.k || 'nade', P = (nades[k] ||= []), i = (n[k] = (n[k] || 0) + 1) - 1; if (!P[i]) { P[i] = gunMesh('g_' + k, nadeM); P[i].scale.setScalar(1.5); scene.add(P[i]); } P[i].position.set(q.x, q.y, q.z); P[i].rotation.order = q.ry == null ? 'XYZ' : 'YXZ'; P[i].rotation.set(q.r, q.ry ?? q.r * 0.7, q.rz || 0); P[i].scale.setScalar(q.sc || 1.5); P[i].visible = true; } for (const k in nades) for (let i = n[k] || 0; i < nades[k].length; i++) nades[k][i].visible = false; },
     draw(t, showHand) { sky.material.uniforms.t.value = t; fx.end(); hx.end(); renderer.clear(); renderer.render(scene, cam); if (showHand) { renderer.clearDepth(); renderer.render(hand, hcam); } },
     floorAt,

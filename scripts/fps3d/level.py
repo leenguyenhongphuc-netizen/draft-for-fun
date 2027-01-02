@@ -265,7 +265,7 @@ def props():
         box(x - .9, y - r * 1.25 - 2.6, z - .9, x + .9, y - r * 1.25 - 1.3, z + .9, '#b9764a', .1); [rod(.05, 2.2, x + e * .8, y - r * 1.25 - .6, z + f * .8, '#8a5a3c', 6) for e in (-1, 1) for f in (-1, 1)]
 
 LAMPS = None; CAMS = (((-20, 1.6, 3), (0, 1.8, -1)), ((2.5, 1.6, 12), (-1, 2, 0)), ((-30, 1.6, -9), (-10, 2, 0)), ((0, 26, 30), (0, 0, 2)))
-SAN = {'trai': 'khu', 'dai': 'station', 'hoc': 'khu', 'vien': 'khu', 'pho': 'pho', 'ga': 'ga', 'gau': 'gau', 'mua': 'mua', 'cang': 'khu', 'keo': 'khu', 'ruong': 'khu', 'bay': 'khu'}.get(os.environ.get('SAN'))
+SAN = {'trai': 'khu', 'dai': 'station', 'hoc': 'khu', 'vien': 'khu', 'pho': 'pho', 'ga': 'ga', 'gau': 'gau', 'mua': 'mua', 'cang': 'khu', 'keo': 'khu', 'ruong': 'khu', 'bay': 'khu', 'mo': 'khu', 'bien': 'khu', 'deo': 'khu'}.get(os.environ.get('SAN'))
 if SAN: exec(open(os.path.join(HERE, SAN + '.py')).read())  # các sân khác, xem public/game/fps-san.js
 CHOT = [b for b in BX if b['k'] in ('ct', 'cb', 'cl', 'cn', 'cc', 'cr')]
 if CHOT: exec(open(os.path.join(HERE, 'thu.py')).read())  # chốt cao trên các sân zombie, xem public/game/fps-thu.js
