@@ -65,7 +65,7 @@ def xa_mo(X, Z):
         for q in range(9): t = math.pi * q / 8; box(x - .3, 3.0 + math.sin(t) * 1.5 - .25, 7 + math.cos(t) * 1.55 - .25, x + .3, 3.0 + math.sin(t) * 1.5 + .25, 7 + math.cos(t) * 1.55 + .25, ('#e0b08a', '#cf9a78')[q % 2], .06)
         lit(ball(.16, x - s * .4, 4.9, 7, '#ffffff', seg=10), '#ff7a5a', 2); phale(x + s * 1.5, 10.6, 3.4, 1.1, PL[s > 0], 2.6, 5, .6, 2)
     for i in range(54):  # vách hẻm núi quanh sân
-        t = i * math.tau / 54; k = 1 / max(abs(math.cos(t)) / (X + 4), abs(math.sin(t)) / (Z + 4)); x, z = math.cos(t) * k, math.sin(t) * k; h = 5 + (i * 7 % 5) * 1.1; w = 3.0 + (i % 3) * .5; [box(x - w * e, y0 * h, z - w * e, x + w * e, y1 * h, z + w * e, c, .3, rot=i * .7) for y0, y1, e, c in ((-.1, .42, 1, '#d98f6a'), (.42, .74, .88, '#eeb088'), (.74, 1, .72, '#cf7f62'))]
+        t = i * math.tau / 54; h = 5 + (i * 7 % 5) * 1.1; w = 3.0 + (i % 3) * .5; ra = max(4, w * (abs(math.cos(i * .7)) + abs(math.sin(i * .7))) + .2); k = 1 / max(abs(math.cos(t)) / (X + ra), abs(math.sin(t)) / (Z + ra)); x, z = math.cos(t) * k, math.sin(t) * k; [box(x - w * e, y0 * h, z - w * e, x + w * e, y1 * h, z + w * e, c, .3, rot=i * .7) for y0, y1, e, c in ((-.1, .42, 1, '#d98f6a'), (.42, .74, .88, '#eeb088'), (.74, 1, .72, '#cf7f62'))]
         i % 4 == 0 and phale(x * .965, z * .965, 2.4, .8, PL[i // 4 % 4], h * .55, 4, .7, i)
     nuixa(X, Z, 15, 32, ('#e59a72', '#d9855f', '#f0b48a'), 24, None, 14)
     for i, (x, z, h, r) in enumerate(((-52, -40, 16, 4), (50, -42, 20, 4.6), (54, 34, 14, 3.8), (-50, 40, 18, 4.2))): phale(x, z, h, r, PL[i], 0, 7, .8, i)
