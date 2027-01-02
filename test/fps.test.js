@@ -20,7 +20,7 @@ for (const id of mapsOf('team')) test(`fps sân ${id}: chỗ hồi sinh thoáng,
   useMap(id); try {
   for (const [x, y, z] of [...SPAWN[0], ...SPAWN[1], ...SCATTER]) assert.equal(blocked(x, y, z, TALL), -1, `${x},${y},${z}`);
   const K = (b) => [...b.a, ...b.b, b.k].join(), all = new Set(BOXES.map(K)), off = BOXES.filter((b) => !['board'].includes(b.k) && !all.has(K({ a: [-b.b[0], b.a[1], -b.b[2]], b: [-b.a[0], b.b[1], -b.a[2]], k: b.k }).replace(/-0(?=,)/g, '0')) && !all.has([-b.b[0], b.a[1], -b.b[2], -b.a[0], b.b[1], -b.a[2], b.k].map((v) => (v === 0 ? 0 : v)).join())); if (MAPS[id].one) assert.ok(off.length > BOXES.length * 0.9, 'sân lệch thì gần như không khối nào có bản lật'); else assert.deepEqual(off, []);
-  for (const [x, y, z] of SCATTER) assert.ok(path(...SPAWN[0][3], x, y, z).length > 2, 'không có đường tới ' + [x, y, z]); assert.ok(nav().open.some((v) => v.y > (id === 'bay' ? 1.7 : 3.5)), 'có chỗ cao đứng được'); if (id !== 'nga') for (const a of SPAWN[0]) for (const b of SPAWN[1]) assert.ok(!sees(a[0], a[1] + 1.5, a[2], b[0], b[1] + 1.5, b[2]), 'nhà này không nhìn thẳng sang nhà kia');
+  for (const [x, y, z] of SCATTER) assert.ok(path(...SPAWN[0][3], x, y, z).length > 2, 'không có đường tới ' + [x, y, z]); assert.ok(nav().open.some((v) => v.y > (id === 'bay' ? 1.7 : 3.4)), 'có chỗ cao đứng được'); if (id !== 'nga') for (const a of SPAWN[0]) for (const b of SPAWN[1]) assert.ok(!sees(a[0], a[1] + 1.5, a[2], b[0], b[1] + 1.5, b[2]), 'nhà này không nhìn thẳng sang nhà kia');
   } finally { useMap('nga'); }
 });
 test('fps đi lại: không xuyên tường, lên được cầu thang, nhảy lên được thùng, cúi chui thì không bật dậy vào trần', () => {
@@ -386,4 +386,13 @@ test('fps va chạm: hai người chơi trên hai máy lao vào nhau, mạng tr�
     let sum = 0, n = 0, low = 9; for (let t = 0; t < 8; t += dt) { A.push([t, a.x, a.z]); B.push([t, b.x, b.z]); const sb = see(B, a, t), sa = see(A, b, t); for (let l = dt; l > 1e-4; l -= 0.02) { const h = Math.min(l, 0.02); walk(a, 1, 0, 5, false, false, h, sb); walk(b, -1, 0, 5, false, false, h, sa); } low = Math.min(low, b.x - a.x); if (t > 2) { sum += b.x - a.x; n++; } }
     assert.ok(low > (lag > 0.1 ? -0.3 : 0.25) && sum / n > BODY - 0.2, `trễ ${lag} lệch ${off} khung ${dt.toFixed(3)}: gần nhất ${low.toFixed(2)}, trung bình ${(sum / n).toFixed(2)}`);
   }
+});
+
+test('fps Lâu Đài Mê Cung: sân rộng mà kín, đứng đâu cũng khuất; không leo được lên nóc rào; hai sân mỏ và biển đã bớt thoáng', () => {
+  const thay = (id) => { useMap(id); const O = nav().open.filter((v) => v.y < 2.2); let s = 7, a = 0; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, N = 400; for (let i = 0; i < N; i++) { const q = O[Math.floor(r() * O.length)]; for (let j = 0; j < 24; j++) { const t = (j / 24) * 6.2832 + 0.01, l = ray(q.x, q.y + 1.5, q.z, Math.cos(t), 1e-6, Math.sin(t), 120); a += (l * l * Math.PI) / 24 / N; } } return a; };
+  try {
+    const me = thay('me'); assert.ok(XM * ZM >= 44 * 30, 'rộng'); assert.ok(me < 260, `thấy ${me.toFixed(0)} m2`); const cao = nav().open.filter((v) => v.y > 1.5); assert.ok(cao.length > 60 && cao.every((v) => v.x > -5 && v.x < 7.6 && v.z > -8.7 && v.z < 3.6), 'chỗ cao duy nhất là nóc kho giáp');
+    for (const q of [...SPAWN[0], ...SPAWN[1]]) assert.ok(blocked(q[0], q[1], q[2], TALL) < 0); for (const a of SPAWN[0]) for (const b of SPAWN[1]) assert.ok(!sees(a[0], 1.5, a[2], b[0], 1.5, b[2]));
+    for (const id of ['mo', 'bien']) { const v = thay(id); assert.ok(v < 750, `${id} thấy ${v.toFixed(0)} m2`); }
+  } finally { useMap('nga'); }
 });

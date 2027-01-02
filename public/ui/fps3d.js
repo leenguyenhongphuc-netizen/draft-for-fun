@@ -5,7 +5,7 @@ import { floorAt, ray } from '../game/fps-map.js';
 import { SIDE, isMelee, isNade } from '../game/fps.js';
 import { MAPS } from '../game/fps-san.js';
 
-const IMG = './img/fps/', V = '?v=10', ver = (f) => (/_(gau|hoc|vien|trai|cang)\./.test(f) ? '?v=12' : /_(dai|nga|pho|ga|mua|st)\./.test(f) ? '?v=9' : V);
+const IMG = './img/fps/', V = '?v=10', ver = (f) => (/^level|lm_(mo|bien|me)\./.test(f) ? '?v=14' : /_(gau|hoc|vien|trai|cang)\./.test(f) ? '?v=12' : /_(dai|nga|pho|ga|mua|st)\./.test(f) ? '?v=9' : V);
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const COL = [['#3f8cff', '#2a5fd0'], ['#ff5a6e', '#cf3148'], ['#c23ad6', '#7d1f9c']]; // xanh, đỏ, tím của zombie
 const SC = 0.74; // nhân vật dựng cao ~2,35 → 1,75 mét
@@ -16,7 +16,7 @@ const SKY = { mua: { sun: sunAt(42, 32), fog: [0.76, 0.88, 1], lo: [0.86, 0.95, 
   cang: { sun: sunAt(44, 38), fog: [0.72, 0.89, 0.98], lo: [0.84, 0.96, 1], hi: [0.2, 0.58, 0.95], glow: [1, 0.9, 0.62], cl: [1, 1, 0.98] },
   vien: { sun: sunAt(48, -35), fog: [0.36, 0.32, 0.68], lo: [0.55, 0.36, 0.72], hi: [0.13, 0.13, 0.42], glow: [0.95, 0.95, 0.8], cl: [0.42, 0.34, 0.66], star: 1 },
   keo: { sun: sunAt(44, -40), fog: [1, 0.86, 0.92], lo: [1, 0.9, 0.93], hi: [0.45, 0.66, 0.98], glow: [1, 0.9, 0.7], cl: [1, 0.96, 0.98] }, ruong: { sun: sunAt(54, 52), fog: [0.98, 0.92, 0.74], lo: [1, 0.93, 0.72], hi: [0.36, 0.68, 0.93], glow: [1, 0.84, 0.46], cl: [1, 0.97, 0.88] }, bay: { sun: sunAt(48, -130), fog: [0.8, 0.88, 1], lo: [0.9, 0.93, 1], hi: [0.28, 0.55, 0.96], glow: [1, 0.9, 0.66], cl: [1, 1, 1] },
-  pho: { sun: sunAt(58, -48), fog: [1, 0.85, 0.76], lo: [1, 0.86, 0.7], hi: [0.46, 0.6, 0.94], glow: [1, 0.78, 0.42], cl: [1, 0.92, 0.88] }, ga: { sun: sunAt(46, 35), fog: [0.78, 0.89, 0.99], lo: [0.87, 0.95, 1], hi: [0.3, 0.62, 0.95], glow: [1, 0.88, 0.6], cl: [1, 1, 0.98] }, mo: { sun: sunAt(50, 62), fog: [1, 0.82, 0.74], lo: [1, 0.86, 0.72], hi: [0.4, 0.5, 0.93], glow: [1, 0.8, 0.45], cl: [1, 0.9, 0.9] }, bien: { sun: sunAt(42, 24), fog: [0.74, 0.9, 1], lo: [0.84, 0.96, 1], hi: [0.16, 0.5, 0.95], glow: [1, 0.93, 0.7], cl: [1, 1, 1] }, deo: { sun: sunAt(52, -36), fog: [0.84, 0.9, 1], lo: [1, 0.92, 0.94], hi: [0.32, 0.55, 0.96], glow: [1, 0.86, 0.66], cl: [1, 0.98, 1] },
+  pho: { sun: sunAt(58, -48), fog: [1, 0.85, 0.76], lo: [1, 0.86, 0.7], hi: [0.46, 0.6, 0.94], glow: [1, 0.78, 0.42], cl: [1, 0.92, 0.88] }, ga: { sun: sunAt(46, 35), fog: [0.78, 0.89, 0.99], lo: [0.87, 0.95, 1], hi: [0.3, 0.62, 0.95], glow: [1, 0.88, 0.6], cl: [1, 1, 0.98] }, mo: { sun: sunAt(50, 62), fog: [1, 0.82, 0.74], lo: [1, 0.86, 0.72], hi: [0.4, 0.5, 0.93], glow: [1, 0.8, 0.45], cl: [1, 0.9, 0.9] }, bien: { sun: sunAt(42, 24), fog: [0.74, 0.9, 1], lo: [0.84, 0.96, 1], hi: [0.16, 0.5, 0.95], glow: [1, 0.93, 0.7], cl: [1, 1, 1] }, me: { sun: sunAt(33, -38), fog: [0.9, 0.9, 1], lo: [1, 0.93, 0.95], hi: [0.3, 0.58, 0.97], glow: [1, 0.9, 0.7], cl: [1, 0.98, 1] }, deo: { sun: sunAt(52, -36), fog: [0.84, 0.9, 1], lo: [1, 0.92, 0.94], hi: [0.32, 0.55, 0.96], glow: [1, 0.86, 0.66], cl: [1, 0.98, 1] },
   gau: { sun: sunAt(45, 120), fog: [0.86, 0.85, 1], lo: [1, 0.88, 0.94], hi: [0.48, 0.66, 0.98], glow: [1, 0.9, 0.7], cl: [1, 0.98, 1] } };
 const SUN = [...SKY.nga.sun], sunU = { value: new THREE.Vector3(...SUN) }, fogU = { value: new THREE.Vector3(...SKY.nga.fog) };
 const FOG = 'varying float vF; uniform vec3 FC; vec3 fogy(vec3 c){ return mix(c, FC, clamp((vF-24.)/110.,0.,.5)); }';
