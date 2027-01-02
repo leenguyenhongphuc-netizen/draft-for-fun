@@ -46,7 +46,7 @@ const useGun = (k) => { if (isNade(k)) { const L = myKit()[3]; if (!L.includes(k
 if (new URLSearchParams(location.search).has('local')) window.__fp = () => { if (U) { U.VM = { BASE, HOLD }; U.cx = C; } return U; }; // chỉ để đo khi thử nghiệm
 
 export function reset() {
-  if (!U) return; const me = U; U = null; me.st?.area('nga'); useMap('nga'); cancelAnimationFrame(me.raf); removeEventListener('resize', me.fit); C?.fast?.onSnap(null); clearUnits(me); if (document.pointerLockElement) document.exitPointerLock();
+  if (!U) return; const me = U; U = null; me.st?.area('nga'); useMap('nga'); cancelAnimationFrame(me.raf); removeEventListener('resize', me.fit); me.thoiKeo(); C?.fast?.onSnap(null); clearUnits(me); if (document.pointerLockElement) document.exitPointerLock();
   me.root.remove(); document.body.classList.remove('moba-on', 'moba-rot');
 }
 export function render(s, prev, ctx) {
@@ -66,8 +66,21 @@ function build() {
   const root = document.createElement('div'); root.id = 'fpsRoot'; document.body.append(root); document.body.classList.add('moba-on'); U = { root, mode: '', id: 0, rot: false, W: 0, H: 0, units: new Map(), parts: [], decals: [], beams: [], t0: performance.now() };
   const me = U; root.innerHTML = '<div class="fp-view"></div><div class="fp-load"><b>Đang dựng sân…</b><i><u></u></i></div><div class="fp-ui"></div>';
   me.fit = () => { const w = innerWidth, h = innerHeight, rot = h > w; me.rot = rot; me.W = rot ? h : w; me.H = rot ? w : h; root.style.width = me.W + 'px'; root.style.height = me.H + 'px'; root.classList.toggle('rot', rot); root.classList.toggle('fp-sm', me.H < 380); me.root.classList.toggle('fp-xs', me.H < 350); document.body.classList.toggle('moba-rot', rot); root.style.transform = rot ? `translateX(${w}px) rotate(90deg)` : ''; root.style.setProperty('--k', clamp(me.H / 400, 0.84, 1.5)); if (me.st) me.st.size(me.W, me.H, me.dpr); me.rest?.(); };
-  addEventListener('resize', me.fit); me.fit(); root.addEventListener('contextmenu', (e) => e.preventDefault()); root.addEventListener('touchmove', (e) => { if (U?.mode === 'fight' && !e.target.closest('.fp-box')) e.preventDefault(); }, { passive: false });
+  addEventListener('resize', me.fit); me.fit(); me.thoiKeo = keoDanhSach(root); root.addEventListener('contextmenu', (e) => e.preventDefault()); root.addEventListener('touchmove', (e) => { if (U?.mode === 'fight' && !e.target.closest('.fp-box')) e.preventDefault(); }, { passive: false });
   stage((k) => { const u = root.querySelector('.fp-load u'); if (u) u.style.width = Math.round(k * 100) + '%'; }).then((st) => { if (U !== me) return; me.st = st; me.dpr = Math.min(2, devicePixelRatio || 1); me.fit(); root.querySelector('.fp-view').append(st.renderer.domElement); root.querySelector('.fp-load').remove(); me.last = performance.now(); me.raf = requestAnimationFrame(frame); }).catch((e) => { console.error(e); const l = root.querySelector('.fp-load'); if (l) { l.innerHTML = '<b>Chưa tải được sân đấu, kiểm tra mạng rồi thử lại nha</b><button class="btn big mint">Thử lại</button><button class="btn big soft">Thoát</button>'; const [a, b] = l.querySelectorAll('button'); a.onclick = () => { const s = me.s; reset(); render(s, null, C); }; b.onclick = leave; } });
+}
+/** Vuốt để cuộn mọi danh sách: màn hình bị game tự xoay 90° thì trình duyệt cuộn sai trục, nên tự cuộn theo ngón tay, thả ra trôi thêm một chút */
+function keoDanhSach(root) {
+  let D = null; const off = new AbortController(), O = { signal: off.signal }, can = (e, x) => { const o = getComputedStyle(e)[x ? 'overflowX' : 'overflowY']; return (o === 'auto' || o === 'scroll') && (x ? e.scrollWidth - e.clientWidth : e.scrollHeight - e.clientHeight) > 2; }, move = (d, dx, dy) => { if (d.ax) d.el.scrollLeft -= dx; else d.el.scrollTop -= dy; };
+  root.addEventListener('pointerdown', (e) => { D = null; if (e.pointerType === 'mouse' || e.target.closest('input')) return; const p = local(e); D = { id: e.pointerId, x: p.x, y: p.y, t: performance.now(), at: e.target, on: false, v: 0 }; }, true);
+  addEventListener('pointermove', (e) => {
+    const d = D; if (!d || e.pointerId !== d.id || U?.root !== root) return; const p = local(e), dx = p.x - d.x, dy = p.y - d.y, n = performance.now();
+    if (!d.on) { if (hyp(dx, dy) < 8) return; d.ax = Math.abs(dx) > Math.abs(dy); let q = d.at; while (q && q !== root && !can(q, d.ax)) q = q.parentElement; if (!q || q === root) { D = null; return; } d.el = q; d.on = true; } move(d, dx, dy); d.v = lerp(d.v, (d.ax ? dx : dy) / Math.max(4, n - d.t), 0.5); d.x = p.x; d.y = p.y; d.t = n;
+  }, O);
+  const up = (e) => {
+    const d = D; if (!d || e.pointerId !== d.id) return; D = null; if (!d.on) return; if (e.type === 'pointerup') { const stop = (q) => { q.stopPropagation(); q.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60); } // vừa vuốt xong thì không tính là bấm
+    let v = performance.now() - d.t > 70 ? 0 : clamp(d.v, -3, 3), t = performance.now(); const run = () => { const n = performance.now(), dt = Math.min(40, n - t); t = n; if (Math.abs(v) < 0.03 || D || !d.el.isConnected) return; move(d, v * dt, v * dt); v *= Math.exp(-dt / 260); requestAnimationFrame(run); }; requestAnimationFrame(run);
+  }; addEventListener('pointerup', up, O); addEventListener('pointercancel', up, O); return () => off.abort();
 }
 const local = (e) => (U.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY });
 const $ = (q) => U.root.querySelector(q);
