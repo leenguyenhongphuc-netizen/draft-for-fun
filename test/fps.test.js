@@ -8,7 +8,7 @@ import { KICK, LUNGE, ZFIRST, ZHP, ZT } from '../public/game/fps-zombie.js';
 import { C4, sitesOf, siteAt } from '../public/game/fps-c4.js';
 import { MAPS, mapsOf } from '../public/game/fps-san.js';
 import { ST, stLoot } from '../public/game/fps-st.js';
-import { BOXES, SPAWN, SCATTER, BODY, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM, useMap, LAY, HOLDS, DROPS, ZSPAWN, warmNav, claws, bore, MOV, setMovers, movAt, dock, aboard, still } from '../public/game/fps-map.js';
+import { BOXES, SPAWN, SCATTER, BODY, nav, path, walk, ray, blocked, floorAt, sees, HIT, TALL, XM, ZM, useMap, LAY, HOLDS, DROPS, ZSPAWN, warmNav, claws, bore, MOV, setMovers, movAt, dock, aboard, still, theo } from '../public/game/fps-map.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const go = (M, s) => { for (let i = 0; i < s * 30; i++) M.step(); };
@@ -359,4 +359,13 @@ test('fps cáp treo: bến nào cũng có sàn sát cabin, đi cabin từ bến 
 });
 test('fps C4 sân lệch: điểm đặt đứng yên, đổi phe thì hai đội đổi nhà, bot đặt được C4', () => {
   for (const id of mapsOf('c4').filter((k) => MAPS[k].one)) { useMap(id); try { assert.deepEqual(sitesOf(0), sitesOf(1)); const M = new Match(Array.from({ length: 10 }, (_, i) => ({ hero: CHARS[i], team: i % 2 })), Array(10).fill(true), { mode: 'c4', map: id, rnd, goal: 4, time: 100 }); let sw = 0, set = 0, n = 0; const e0 = M.emit; M.emit = function (k, o) { if (k === 'c4' && o.a === 'set') { set++; assert.ok(siteAt(0, M.C.b.x, M.C.b.y, M.C.b.z) >= 0); } return e0.apply(this, arguments); }; for (let i = 0; i < 30 * 900 && M.over < 0; i++) { M.step(); M.fx.length = 0; if (M.C.n !== n) { n = M.C.n; sw |= 1 << M.C.atk; for (const p of M.men) { const H = SPAWN[p.team === M.C.atk ? 0 : 1]; assert.ok(H.some((s) => Math.hypot(s[0] - p.x, s[2] - p.z) < 1), 'đúng nhà'); } } } assert.ok(M.over >= 0); if (M.kills[0] + M.kills[1] > 4) assert.equal(sw, 3, 'có đổi phe'); } finally { useMap('nga'); } }
+});
+
+test('fps vật chạy: máy khựng khung hình hay đồng hồ chỉnh lại thì người trên tàu, thuyền, cáp treo vẫn ở trên đó', () => {
+  for (const id of Object.keys(MAPS).filter((k) => MAPS[k].mov)) { useMap(id); try {
+    let t = 0; setMovers(0, 9); const m = MOV[0], T = MAPS[id].mov[0]; while (!(Math.hypot(...[0, 2].map((i) => movAt(m, t)[i])) < 20 && !dock(m, t))) t += DT; setMovers(t, 9);
+    const p = { x: m.c[0], y: m.c[1] + T.top, z: m.c[2] + (T.yaw ? -1.5 : 0), vx: 0, vy: 0, vz: 0, air: false, low: false }, p0 = { ...p }, c0 = [...m.c]; let w = t;
+    for (const real of [0.11, 0.4, 0.016, 0.9, 0.11, 0.3]) { t += real; const dt = Math.min(real, 0.05); theo(p, w, t - dt); w = t; for (let left = dt; left > 1e-4; ) { const h = Math.min(left, 0.02); setMovers(t - left + h, 9); walk(p, 0, 0, 5, false, false, h); left -= h; } assert.ok(aboard(m, p.x, p.y, p.z), `${id} rớt khi khựng ${real}s`); }
+    assert.ok(Math.hypot(m.c[0] - c0[0], m.c[2] - c0[2]) > 3); assert.ok(Math.abs(p.x - p0.x - (m.c[0] - c0[0])) + Math.abs(p.z - p0.z - (m.c[2] - c0[2])) < 0.05, id + ' đứng yên trên sàn, không trượt');
+  } finally { useMap('nga'); } }
 });

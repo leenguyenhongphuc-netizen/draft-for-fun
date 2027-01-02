@@ -118,6 +118,9 @@ function cho(p, h, dt) {
   }
 }
 
+/** Giờ trên máy nhảy từ t0 tới t1 (khung hình bị khựng, đồng hồ chỉnh lại): ai đang đứng trên vật chạy thì đi theo đúng đoạn đó, kẻo bị bỏ lại */
+export function theo(p, t0, t1) { if (t0 === t1 || Math.abs(t1 - t0) > 8) return; for (const m of MOV) if (aboard(m, p.x, p.y, p.z, t0)) { const a = movAt(m, t0), b = movAt(m, t1), x = p.x + b[0] - a[0], y = p.y + b[1] - a[1], z = p.z + b[2] - a[2]; if (!tinh(x, y, z, p.low ? LOW : TALL)) { p.x = x; p.y = y; p.z = z; } return; } }
+
 /** Hai người chồng chiều cao lên nhau thì mới cản nhau; BODY là khoảng cách gần nhất giữa hai người */
 const touch = (p, o) => p.y < o.y + 1.6 && o.y < p.y + 1.6;
 /** Một bước đi. p: {x,y,z,vx,vy,vz,air,low}; wx, wz: hướng muốn đi (dài tối đa 1); men: những người khác trên sân, ai còn sống thì cản đường; dùng chung cho người và bot */
